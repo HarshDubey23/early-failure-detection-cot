@@ -253,8 +253,82 @@ def tables() -> None:
     tex.write_text(t, encoding="utf-8")
 
 
+HY_RUNS = [("Qwen2.5-1.5B MATH / PRM", "math_qwen15_prm"), ("Qwen2.5-1.5B MATH / judge", "math_judge_qwen15"),
+           ("Phi-3.5-mini MATH / PRM", "math_phi35"), ("R1 Qwen2.5-7B MATH / PRM", "r1_math_qwen7b_prm"),
+           ("R1 Qwen2.5-7B MATH / judge", "r1_math_qwen7b_judge"), ("R2 Qwen2.5-1.5B GSM8K / PRM", "r2_gsm8k_qwen15_prm"),
+           ("R2 Qwen2.5-1.5B GSM8K / judge", "r2_gsm8k_qwen15_judge"),
+           ("R3 Qwen2.5-Math-1.5B GSM8K / PRM", "r3_gsm8k_qwenmath15_prm"),
+           ("R3 Qwen2.5-Math-1.5B GSM8K / judge", "r3_gsm8k_qwenmath15_judge"),
+           ("R4 deepseek-math-7b MATH / PRM$^\\dagger$", "r4_math_dsmath7b_prm")]
+G_RUNS = [(f"G{g} {lab} / {c}", f"{d}_{c.lower().replace(' ', '')}") for g, lab, d in (
+    ("2", "Qwen2.5-1.5B MATH", "g2_qwen15"), ("2", "Phi-3.5-mini MATH", "g2_phi35"), ("3", "Qwen2.5-1.5B n32", "g3_qwen15"),
+    ("3", "Qwen2.5-7B n32", "g3_qwen7b"), ("4", "Qwen2.5-7B Olympiad", "g4_qwen7b")) for c in ("QPRM", "Sky")]
+
+
+def fig5() -> None:
+    """Stage 87 (amendment 9), eps = 0.2: learned checker-free loop, share loop, VC-loop and the hybrid, against
+    generator calls (top) and FLOPs (bottom)."""
+    runs = [(lab, d) for lab, d in HY_RUNS if d in ("math_qwen15_prm", "r1_math_qwen7b_prm", "r2_gsm8k_qwen15_prm")]
+    runs += [(lab, d) for lab, d in G_RUNS if (ROOT / "results/hybrid" / d / "summary.json").exists()][:3]
+    fig, axs = plt.subplots(2, len(runs), figsize=(7.0, 3.4), sharey=True, squeeze=False)
+    for j, (label, d) in enumerate(runs):
+        s = json.loads((ROOT / "results/hybrid" / d / "summary.json").read_text())
+        r, rho = s["rules"], s["rho"]
+        for i, flops in enumerate((False, True)):
+            ax = axs[i, j]
+            for fam, col, mk, name in (("ac@", "0.6", "o", "share loop"), ("lac@", "0.2", "o", "learned free loop"),
+                                       ("vc_loop@", "#3b7d3b", "^", "VC-loop"), ("hyb@", "#b5452a", "D", "hybrid")):
+                ks = sorted((k for k in r if k.startswith(fam)), key=lambda k: r[k]["calls"])
+                ax.plot([r[k]["calls"] + flops * rho * r[k]["checks"] for k in ks], [r[k]["coverage"] for k in ks],
+                        marker=mk, ms=2.5, lw=1, color=col, label=name)
+            ax.tick_params(labelsize=6)
+            ax.set_xlim(left=0)
+            if i == 0:
+                ax.set_title(label.replace(" MATH", "\nMATH").replace(" GSM8K", "\nGSM8K"), fontsize=6)
+            ax.set_xlabel("FLOPs (generator calls)" if flops else "generator calls", fontsize=6.5)
+    for i in range(2):
+        axs[i, 0].set_ylabel(r"answered at $\varepsilon=0.2$", fontsize=7)
+    axs[1, 0].legend(fontsize=5.5, frameon=False, loc="lower right")
+    fig.tight_layout()
+    fig.savefig(ROOT / "paper2/figures/fig5_hybrid.pdf")
+
+
+def hyb_tables() -> None:
+    """Stage 87 rows for paper2/main.tex (Table hyb), written between %HYBROWS markers; G runs if present."""
+    import re
+    f = lambda g: f"${g['gain']:+.3f}$ [${g['ci95'][0]:+.2f}$, ${g['ci95'][1]:+.2f}$]"  # noqa: E731
+    b = lambda g: ("\\textbf{" + f(g) + "}") if g["ci95"][0] > 0 or g["ci95"][1] < 0 else f(g)  # noqa: E731
+    rs = lambda v: ("$\\infty$" if v["rho_star"] == float("inf") else f"{v['rho_star']:+.2f}") + (  # noqa: E731
+        " [" + ", ".join("$\\infty$" if x == float("inf") else f"{x:+.2f}" for x in v["ci95"]) + "]")
+    rows = []
+    for lab, d in HY_RUNS + G_RUNS:
+        p = ROOT / "results/hybrid" / d / "summary.json"
+        if not p.exists():
+            continue
+        s = json.loads(p.read_text())
+        R, G, rho = s["rules"], s["gains"], s["rho"]
+        lk = [k for k in R if k.startswith("lac@")]
+        best = max(lk, key=lambda k: R[k]["coverage"])
+        v, h = R["vc_loop@4"], R["hyb@4"]
+        if d.startswith("g2") and not rows[-1].startswith("\\midrule") and not any(r.startswith("G") for r in rows):
+            rows.append("\\midrule")
+        rows.append(f"{lab} & {s['accuracy']:.2f} & {v['coverage']:.3f} ({v['calls'] * (1 + rho):.1f}) & "
+                    f"{h['coverage']:.3f} ({h['calls'] + rho * h['checks']:.1f}) & {R[best]['coverage']:.3f} ({R[best]['calls']:.1f}) & "
+                    f"{b(G['vc-lac(calls)'])} & {b(G['vc-lac(flops)'])} & {b(G['hyb-lac(flops)'])} & {b(G['hyb-vc(flops)'])} & "
+                    f"{rs(s['break_even']['vc'])} ({rho:.2f})\\\\")
+    tex = ROOT / "paper2/main.tex"
+    t = tex.read_text(encoding="utf-8")
+    t = re.sub(r"%HYBROWS-BEGIN\n.*?%HYBROWS-END", lambda m: "%HYBROWS-BEGIN\n" + "\n".join(rows) + "\n%HYBROWS-END", t,
+               flags=re.S)
+    tex.write_text(t, encoding="utf-8")
+
+
 if __name__ == "__main__":
     import sys
+    if sys.argv[1:] == ["hybrid"]:
+        fig5()
+        hyb_tables()
+        sys.exit()
     if sys.argv[1:] == ["tables"]:
         tables()
     elif sys.argv[1:] == ["cc"]:

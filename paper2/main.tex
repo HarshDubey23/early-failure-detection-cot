@@ -12,9 +12,12 @@
 \setlist{nosep,leftmargin=*}
 \graphicspath{{figures/}}
 \newtheorem{proposition}{Proposition}
+\newtheorem{theorem}{Theorem}
 \newtheorem{corollary}{Corollary}
 \theoremstyle{definition}
 \newtheorem{assumption}{Assumption}
+\newtheorem{remark}{Remark}
+\newtheorem{example}{Example}
 \newcommand{\E}{\mathbb{E}}
 \newcommand{\Prob}{\mathbb{P}}
 
@@ -73,7 +76,7 @@ RAGTruth; retry inflation appears in every run (Fig.~\ref{fig:inflation}, Table~
 \item \textbf{Calibrating the loop fixes it.} One bar chosen by Learn-then-Test on the loop's delivered answers is
 covered by Prop.~\ref{prop:fixed} and held its budget everywhere. Attempt-indexed thresholds (our earlier ``CAR'') are
 valid with disjoint folds, but each attempt sees only the questions of its fold that reach it, and
-Prop.~\ref{prop:size} gives a necessary condition that late attempts fail at our sizes; they were never better than
+a counting argument (Remark~\ref{prop:size}) shows why late attempts starve at our sizes; they were never better than
 the loop-level bar.
 \item \textbf{A checker buys early stopping, not FLOPs} (\S\ref{sec:vote}, \S\ref{sec:ac}). Against risk-controlled
 self-consistency and against a checker-free adaptive-consistency loop with the same loop-level calibration, checker
@@ -185,34 +188,108 @@ population conditioned on reaching $k$; apply Prop.~\ref{prop:fixed} and a union
 Our first version calibrated every $\tau_k$ on the same questions (``same-data CAR''); no proposition covers it and we
 report it only as an ablation.
 
-\paragraph{How much calibration data attempt-indexed thresholds need.} Loop-level calibration is Learn-then-Test
-applied to the loop's output, so its validity is not new. The next result explains why the per-attempt construction
-that a retry loop seems to call for starves in practice. Let $n$ be the number of calibration questions, $m_{\min}$
-the least number of accepted questions at which a threshold is tested (thresholds with fewer are skipped; we use 20),
-and $m^\star(\varepsilon,\delta)=\max\{m_{\min},\lceil\log\delta/\log(1-\varepsilon)\rceil\}$. Under per-attempt
-bars, $r_k$ is the probability that a question reaches attempt $k$ given the bars of the earlier attempts.
-\begin{proposition}[A necessary condition for per-attempt bars]\label{prop:size}
-Under Prop.~\ref{prop:valid} with $K$ equal folds, attempt $k$ receives any non-zero bar with probability at most
-$n\,r_k/(K\,m^\star(\varepsilon,\delta/K))$.
-\end{proposition}
+\begin{remark}[Why attempt-indexed bars starve]\label{prop:size}
+Under Prop.~\ref{prop:valid} with $K$ equal folds of $n/K$ calibration questions, a Clopper--Pearson bound from $m$
+accepted questions is at least $1-\delta^{1/m}$, so attempt $k$ can receive a non-zero bar only if at least
+$m^\star=\max\{m_{\min},\lceil\log(\delta/K)/\log(1-\varepsilon)\rceil\}$ questions of its fold reach it ($m_{\min}=20$
+is the least number of accepted questions at which we test a threshold). With $r_k$ the probability of reaching
+attempt $k$, the expected number that do is $n r_k/K$. On our MATH-500 runs ($n=250$, $K=4$, $m^\star=20$) attempts
+reached by fewer than a third of the questions are expected to see fewer than 20, which is the starvation we observe
+(\S\ref{sec:attempt}). This is an elementary counting observation, not a result; an earlier version stated it as a
+proposition together with sufficient conditions and a ``$K$ times more data'' claim, which we have withdrawn. The
+loop-level bar pools every attempt into one test and does not split $\delta$.
+\end{remark}
+
+\paragraph{Optimal stopping with an optional checker.}
+The propositions above say which rules are \emph{valid}. The next result says what an \emph{optimal} retry policy
+looks like, and why neither a single bar nor per-attempt bars are optimal in general. The loop's information is a
+history $h$ in a finite set $\mathcal H$ (answers grouped into finitely many classes, checker scores at finite
+precision, which samples were checked); it starts at $h_0$. At a non-terminal $h$ the loop may take a continuation
+action $a\in\mathcal A(h)$ (draw a sample; call the checker on a sample already drawn), moving to $h'$ with
+probability $P(h'\mid h,a)$ (the population law under Assumption~\ref{ass:exch}) at cost $c(a)\ge0$ (1 per sample,
+$\rho$ per check, in generator calls), or stop: abstain, or deliver one of finitely many candidates $d\in D(h)$ (the
+plurality answer, a checked sample). Every path reaches a terminal history, where only stopping is allowed, within a
+bounded number of actions. Let $p(h,d)=\Prob(d\text{ wrong}\mid h)$. A policy $\pi$, possibly randomised with
+randomness independent of the question, has coverage $\mathrm{Cov}=\Prob(\text{deliver})$, error
+$\mathrm{Err}=\Prob(\text{deliver a wrong answer})$ and expected cost $\mathrm{Cost}$. For $\varepsilon\in(0,1)$ and a
+price $\mu\ge0$ per generator call consider
+\begin{equation}\label{eq:P}
+\max_\pi\ \mathrm{Cov}(\pi)-\mu\,\mathrm{Cost}(\pi)\quad\text{s.t.}\quad \mathrm{Err}(\pi)\le\varepsilon\,\mathrm{Cov}(\pi),
+\end{equation}
+i.e.\ delivered risk at most $\varepsilon$. For $\lambda\ge0$ let $V_\lambda=0$ beyond terminal histories and
+\begin{equation}\label{eq:V}
+V_\lambda(h)=\max\Bigl\{0,\ \max_{d\in D(h)}\bigl[1-\lambda\bigl(p(h,d)-\varepsilon\bigr)\bigr],\
+\max_{a\in\mathcal A(h)}\bigl[-\mu c(a)+\textstyle\sum_{h'}P(h'\mid h,a)V_\lambda(h')\bigr]\Bigr\},
+\end{equation}
+the last term absent at terminal $h$. Call a policy \emph{$\lambda$-greedy} if at every history it reaches with
+positive probability it takes only actions attaining the maximum in \eqref{eq:V}, and let
+$C_\lambda(h)=\max\{0,\max_a[\,\cdots]\}$ be the value of not delivering at $h$.
+\begin{theorem}[Lagrangian optimal stopping]\label{thm:dp}
+(i) There is $\lambda^\star\ge0$ such that every solution of \eqref{eq:P} is $\lambda^\star$-greedy, and
+$\lambda^\star(\mathrm{Err}-\varepsilon\mathrm{Cov})=0$ at every solution. (ii) For $\lambda>0$, a $\lambda$-greedy policy
+delivers $d$ at $h$ only if $p(h,d)\le\tau_\lambda(h)\equiv\varepsilon+(1-C_\lambda(h))/\lambda$, and it delivers some
+answer whenever $\min_d p(h,d)<\tau_\lambda(h)$. (iii) If $\lambda_1<\lambda_2$ and $\pi_i$ is $\lambda_i$-greedy, then
+$g(\pi_1)\ge g(\pi_2)$ and $f(\pi_1)\ge f(\pi_2)$, where $g=\mathrm{Err}-\varepsilon\mathrm{Cov}$ and
+$f=\mathrm{Cov}-\mu\mathrm{Cost}$.
+\end{theorem}
 \begin{proof}
-A Clopper--Pearson upper bound from $m$ accepted questions with $w$ wrong is at least its value at $w=0$,
-$1-\delta^{1/m}$, which is $\le\varepsilon$ only if $m\ge\log\delta/\log(1-\varepsilon)$; and no threshold with
-fewer than $m_{\min}$ is tested. So a bar $\tau_k>0$ at attempt $k$ requires
-$M_k(\tau_k)\ge m^\star(\varepsilon,\delta/K)$ accepted questions in fold $D_k$, and $M_k(\tau_k)\le N_k$, the
-number of questions of $D_k$ that reach attempt $k$. Given $\tau_1..\tau_{k-1}$ (fixed by the other folds),
-$N_k\sim\mathrm{Bin}(n/K,r_k)$, and Markov's inequality gives $\Prob(N_k\ge m^\star)\le n r_k/(K m^\star)$.
+Let $x(h,a)$ be the probability that $\pi$ reaches $h$ and takes action $a$ there (stopping actions included). Because
+$\pi$ sees the question only through $h$, $\Prob(\text{wrong}\mid\text{reach }h,\text{deliver }d)=p(h,d)$, so
+$\mathrm{Err}=\sum_{h,d}x(h,d)p(h,d)$; $\mathrm{Cov}$ and $\mathrm{Cost}$ are also linear in $x$. On a finite horizon
+the occupation measures of all randomised policies form the polytope $X$ cut out by $x\ge0$ and flow conservation
+($\sum_a x(h,a)=\sum_{h^-,a^-}x(h^-,a^-)P(h\mid h^-,a^-)$, with mass 1 at $h_0$), and every $x\in X$ is induced by the
+policy $\pi(a\mid h)\propto x(h,a)$ \cite{altman1999}. So \eqref{eq:P} is the linear programme
+$\max\{f(x):x\in X,\ g(x)\le0\}$, which is feasible (abstain at $h_0$) and bounded. By linear-programming duality
+there is $\lambda^\star\ge0$ with $\max\{f:g\le0\}=\max_{x\in X}L(x)$, $L=f-\lambda^\star g$. For a solution $x^\star$,
+$L(x^\star)=f(x^\star)-\lambda^\star g(x^\star)\ge f(x^\star)=\max_X L\ge L(x^\star)$, so $x^\star$ maximises $L$ and
+$\lambda^\star g(x^\star)=0$. Maximising $L$ over $X$ is an unconstrained finite-horizon decision problem with terminal
+reward $1-\lambda^\star(p(h,d)-\varepsilon)$ for delivering $d$, $0$ for abstaining, and running cost $\mu c(a)$; its
+value from $h$ is $V_{\lambda^\star}(h)$ by backward induction, and a policy attains it if and only if it takes
+maximising actions at every history it reaches with positive probability \cite{puterman1994}. This is (i).
+(ii): delivering $d$ maximises \eqref{eq:V} only if $1-\lambda(p(h,d)-\varepsilon)\ge C_\lambda(h)$, which rearranges
+to $p(h,d)\le\tau_\lambda(h)$; if $\min_d p(h,d)<\tau_\lambda(h)$ that delivery strictly beats abstaining and
+continuing, so a maximiser delivers. (iii): $\pi_1$ maximises $f-\lambda_1g$ and $\pi_2$ maximises $f-\lambda_2g$, so
+$f_1-\lambda_1g_1\ge f_2-\lambda_1g_2$ and $f_2-\lambda_2g_2\ge f_1-\lambda_2g_1$. Adding gives
+$(\lambda_2-\lambda_1)(g_1-g_2)\ge0$; then $f_1-f_2\ge\lambda_1(g_1-g_2)\ge0$.
 \end{proof}
-The loop-level bar faces the same kind of limit with $n$ in place of $n/K$ and the loop's delivery probability in
-place of $r_k$: it pools every attempt's acceptances into one test and does not split $\delta$. On our MATH-500 runs
-($n=250$, $K=4$, $m^\star=20$) attempt $k$ can be certified at all only in draws where at least 20 of the 62 questions
-of its fold reach it, so for attempts reached by fewer than a third of the questions the expected count is below the
-minimum; this is the starvation we observe (\S\ref{sec:attempt}). The proposition is a necessary condition only. An
-earlier version of this paper also stated Hoeffding-type sufficient conditions and concluded that per-attempt bars
-need ``about $K$ times more data''; at our sample sizes those conditions require a margin below $\varepsilon$ of about
-0.29, larger than $\varepsilon=0.2$ itself, so they say nothing here, and comparing two sufficient conditions does not
-show that one construction needs more data than the other. We have withdrawn that claim; the evidence that the
-loop-level bar answers more is empirical (Table~\ref{tab:attempt}).
+The finite history space is what makes the linear-programme argument elementary; we do not claim the result for
+general measurable histories (that needs measurable selection). An optimal policy may need to randomise where the
+maximum in \eqref{eq:V} is tied, as constrained Markov decision problems generally do \cite{altman1999}. The theorem
+assumes the true posterior $p$; in practice $p$ is estimated.
+\begin{corollary}[Certifying a fitted posterior]\label{cor:cert}
+Fit $\hat p$ (and $\hat P$) on one half of the calibration questions, let $\hat\pi_\lambda$ be $\lambda$-greedy for the
+plug-in programme, and run fixed-sequence Learn-then-Test over a grid of $\lambda$ from large to small on the other
+half. With probability at least $1-\delta$ the chosen policy has delivered risk at most $\varepsilon$, whatever
+$\hat p$ is. If $\hat p=p$, the set of $\lambda$ with $g(\pi_\lambda)\le0$ is an up-set by (iii), so testing from large
+to small loses nothing in the population limit.
+\end{corollary}
+\begin{proof}
+The family $\{\hat\pi_\lambda\}$ and its order are fixed before the second half is seen, so Prop.~\ref{prop:fixed}
+applies; the second claim is (iii).
+\end{proof}
+\textbf{Consequences.} By (ii), one bar on the posterior for every history is optimal exactly when the value of not
+delivering, $C_\lambda(h)$, is the same wherever delivery is in question; at the last attempt $C_\lambda=0$ and the bar
+is $\varepsilon+1/\lambda$, and where continuing is valuable the bar is stricter. Retry inflation means the posterior's
+distribution, and with it the value of continuing, changes with the attempt, so neither a single bar nor per-attempt
+bars that equalise the risk of each attempt (CAR) need be optimal:
+\begin{example}\label{ex:dp}
+$\varepsilon=0.2$, no costs, two samples. After the first, $p=0$ (probability $\tfrac12$; a second sample changes
+nothing) or $p=0.5$ (probability $\tfrac12$; a second sample moves it to $0.3$ or $0.7$, each with probability
+$\tfrac12$). The optimum continues every $p=0.5$ history and delivers $p=0$, $p=0.3$ and 60\% of the $p=0.7$ histories:
+coverage $0.9$, risk exactly $0.2$ ($\lambda^\star=2$). The best single bar (with randomisation at $p=0.5$) reaches
+$0.857$, and the best per-attempt risk-equalising bars reach $0.833$ (the second attempt holds only $p\ge0.3$, so it
+can deliver nothing on its own budget).
+\end{example}
+\begin{corollary}[Value of the checker]\label{cor:voi}
+If checking is among the continuation actions, the optimum of \eqref{eq:P} is non-increasing in the checker's cost
+$\rho$ and never below the optimum without it, since policies that never check remain available. Hence, with the
+true posterior, the break-even checker cost $\rho^\star$ of an \emph{optimal} checker policy is non-negative, and
+$\rho^\star$ is the checker's value of information at that coverage. A negative measured $\rho^\star$ (a checker-free
+loop reaching the same coverage with fewer generator calls) shows that the measured checker rule is not optimal (for
+instance, it checks every sample), not that the checker has negative value.
+\end{corollary}
+The proof is the inclusion of policy classes. The theorem suggests a \textbf{hybrid} policy: call the checker only
+where agreement among the samples drawn so far is inconclusive (\S\ref{sec:hybrid}).
 
 \section{Rules and protocol}
 \label{sec:method}
@@ -648,6 +725,8 @@ question our rescoring runs will answer. Agreement helps where wrong answers sca
 \bibitem{aggarwal2023} P.~Aggarwal, A.~Madaan, Y.~Yang, and Mausam, ``Let's sample step by step: Adaptive-Consistency for efficient reasoning and coding with LLMs,'' in \emph{EMNLP}, 2023 (arXiv:2305.11860).
 \bibitem{brown2024} B.~Brown, J.~Juravsky, R.~Ehrlich, R.~Clark, Q.~V.~Le, C.~R\'e, and A.~Mirhoseini, ``Large language monkeys: Scaling inference compute with repeated sampling,'' arXiv:2407.21787, 2024.
 \bibitem{snell2024} C.~Snell, J.~Lee, K.~Xu, and A.~Kumar, ``Scaling LLM test-time compute optimally can be more effective than scaling model parameters,'' arXiv:2408.03314, 2024.
+\bibitem{altman1999} E.~Altman, \emph{Constrained Markov Decision Processes}. Chapman \& Hall/CRC, 1999.
+\bibitem{puterman1994} M.~L.~Puterman, \emph{Markov Decision Processes: Discrete Stochastic Dynamic Programming}. Wiley, 1994.
 \bibitem{kim2025} E.~Kim, A.~Garg, K.~Peng, and N.~Garg, ``Correlated errors in large language models,'' in \emph{ICML}, 2025.
 \bibitem{quach2024} V.~Quach, A.~Fisch, T.~Schuster, \emph{et al.}, ``Conformal language modeling,'' in \emph{ICLR}, 2024.
 \bibitem{angelopoulos2022ltt} A.~N.~Angelopoulos, S.~Bates, E.~J.~Cand\`es, \emph{et al.}, ``Learn then test: Calibrating predictive algorithms to achieve risk control,'' arXiv:2110.01052, 2022.

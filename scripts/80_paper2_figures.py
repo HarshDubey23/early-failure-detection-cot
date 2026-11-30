@@ -199,13 +199,13 @@ def fig4() -> None:
                         marker=mk, color=col, ms=3, lw=1, label=name)
             ax.tick_params(labelsize=6)
             if i == 0:
-                ax.set_title(label, fontsize=6)
+                ax.set_title(label.replace(" MATH", "\nMATH").replace(" GSM8K", "\nGSM8K"), fontsize=6)
             ax.set_xlabel("FLOPs (generator calls)" if flops else "generator calls", fontsize=6.5)
         axs[0, j].set_xlim(left=0)
         axs[1, j].set_xlim(left=0)
     for i in range(2):
         axs[i, 0].set_ylabel(r"answered at $\varepsilon=0.2$", fontsize=7)
-    axs[1, 0].legend(fontsize=5.5, frameon=False, loc="lower right")
+    axs[1, 0].legend(fontsize=5.5, frameon=False, loc="upper right")
     fig.tight_layout()
     fig.savefig(ROOT / "paper2/figures/fig4_ac_loop.pdf")
 

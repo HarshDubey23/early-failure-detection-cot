@@ -38,13 +38,15 @@ $\varepsilon=0.15,0.2,0.3$, in up to 69\% on pre-registered runs, and in 16--36\
 modest (on Qwen2.5-7B, mean delivered risk 0.207 and 90th percentile 0.240 at $\varepsilon=0.2$) but systematic, and
 its cause, retry inflation, appears in every run. (b)~Calibrating one threshold on the loop's \emph{delivered}
 answers (Learn-then-Test applied to the loop, a single-answer special case of conformal language modeling) holds the
-budget everywhere ($P(\text{risk}>\varepsilon)\le0.10$). We prove why per-attempt thresholds, which a retry loop
-seems to call for, should not be used: they need about $K$ times more calibration data per attempt, and late attempts
-cannot be certified at all at realistic sizes. (c)~Is the checker worth it? Against a checker-free adaptive-consistency
-loop calibrated the same way, a value-conditioned checker loop answers 20--55 points more at matched generator calls,
-but at matched FLOPs the difference is between $-4$ and $+3$ points on every run, with no interval excluding 0, and the
-checker-free loop often gets there with less compute. These comparisons were pre-registered, but on runs we had already
-analysed, so they are exploratory; the confirmatory runs (a cheap 1.5B PRM, 32 samples, OlympiadBench) are queued.
+budget everywhere ($P(\text{risk}>\varepsilon)\le0.10$); per-attempt thresholds are valid with disjoint folds but
+starve, and we give a necessary condition showing why. (c)~Is the checker worth it? Against a checker-free
+adaptive-consistency loop calibrated the same way, a value-conditioned checker loop answers more at matched generator
+calls only where it can stop after one sample (Qwen2.5-7B on MATH-500 and Qwen2.5-1.5B on GSM8K: $+15$ to $+25$
+points; the older MATH-500 runs: $+1$ to $+9$, not distinguishable from 0), and at matched FLOPs it ties on eight of
+ten run/checker pairs (the exceptions: $+5$ points with one GSM8K PRM, and a run whose PRM saw corrupted text). Our previous
+version reported $+20$ to $+55$ points per call; that came from a randomised baseline score that made the
+checker-free loop stop calibrating too early, and is withdrawn. All of (c) is exploratory: the confirmatory runs
+(a 1.5B PRM, 32 samples, OlympiadBench) finished generating, but their checker passes crashed and are being rerun.
 Our own learned agreement-plus-checker score is a negative result. Code, pre-registration and every failed
 hypothesis: \url{https://github.com/HarshDubey23/early-failure-detection-cot}.
 \end{abstract}
@@ -73,11 +75,12 @@ covered by Prop.~\ref{prop:fixed} and held its budget everywhere. Attempt-indexe
 valid with disjoint folds, but each attempt sees only the questions of its fold that reach it, and
 Prop.~\ref{prop:size} gives a necessary condition that late attempts fail at our sizes; they were never better than
 the loop-level bar.
-\item \textbf{A checker pays only per generator call, not per FLOP} (\S\ref{sec:vote}, \S\ref{sec:ac}). Against
-risk-controlled self-consistency and against a checker-free adaptive-consistency loop with the same loop-level
-calibration, checker rules win at matched generator calls and tie at matched FLOPs (exploratory); our learned
-combination of agreement and checker is a negative result; agreement fails where wrong answers repeat
-(Prop.~\ref{prop:collision}, \S\ref{sec:collision}).
+\item \textbf{A checker buys early stopping, not FLOPs} (\S\ref{sec:vote}, \S\ref{sec:ac}). Against risk-controlled
+self-consistency and against a checker-free adaptive-consistency loop with the same loop-level calibration, checker
+rules win at matched generator calls only where they let the loop stop after one sample, and tie at matched FLOPs on
+eight of ten pairs (exploratory). We correct our previous headline, which rested on a weak randomised baseline, and
+report the break-even checker cost and full Pareto frontiers. Our learned combination of agreement and checker is a
+negative result; agreement fails where wrong answers repeat (Prop.~\ref{prop:collision}, \S\ref{sec:collision}).
 \end{itemize}
 
 \paragraph{What is not new.} Retry inflation is published \cite{stroebl2026}; we confirm it. Self-consistency as a
@@ -113,7 +116,7 @@ the delivered calibration questions are i.i.d.\ from the delivered subpopulation
 other: CLM never abstains but may return several answers; ours returns one answer or none. Methodologically, then,
 loop-level calibration is CLM's idea specialised to single-answer delivery with abstention; our contribution is the
 measurement that the single-bar practice breaks and that this specialisation, not attempt indexing, repairs it. We
-run CLM as a baseline in \S\ref{sec:ac}.
+discuss CLM as a baseline in \S\ref{sec:ac}.
 
 \section{Model and theory}
 \label{sec:theory}
@@ -628,11 +631,12 @@ and loop-level calibration is a special case of CLM.
 \section{Conclusion}
 In a generate--verify--retry loop the checker's ``yes'' gets less reliable with every retry, so a threshold calibrated
 on first answers does not keep its promise; the overshoot is a few points of risk, systematically. Calibrating one
-threshold against what the loop delivers keeps it, with an exact Learn-then-Test guarantee, and needs far less
-calibration data than attempt-indexed thresholds. Once compute is counted, a checker about as costly as the generator
-did not pay for itself in any of our runs, either against risk-controlled voting or against a checker-free
-adaptive-consistency loop calibrated the same way; whether a much cheaper checker does is the pre-registered question
-our queued runs will answer. Agreement helps where wrong answers scatter and fails where they repeat.
+threshold against what the loop delivers keeps it, with an exact Learn-then-Test guarantee and without attempt
+indexing; this is conformal language modeling specialised to selective delivery. Once compute is counted, a 7B
+checker did not beat a properly calibrated checker-free adaptive-consistency loop on eight of ten pairs; its value is
+early stopping, which matters when latency rather than compute is the cost. Our previous, larger claim for the checker
+was an artefact of a weak baseline. Whether a much cheaper checker changes the picture is the pre-registered
+question our rescoring runs will answer. Agreement helps where wrong answers scatter and fails where they repeat.
 
 \begin{thebibliography}{99}\small
 \bibitem{stroebl2026} B.~Stroebl, S.~Kapoor, and A.~Narayanan, ``Inference scaling fLaws: The limits of LLM resampling with imperfect verifiers,'' arXiv:2411.17501, 2024.

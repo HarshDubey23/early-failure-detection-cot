@@ -285,7 +285,16 @@ already been launched by a co-author when amendment 3 was written, and amendment
 had been seen. Amendments 5 and 6 (k-normalised weighted vote, randomised vote, disjoint-fold and loop-level rules,
 FLOPs cost; H11, H12, H15) were committed before any R1--R4 output was downloaded. Amendment 7 (the checker-free
 adaptive-consistency loop and the CLM baseline, H16--H18; \S\ref{sec:ac}) was committed after R1--R4 had been
-analysed, so on R1--R4 those comparisons are exploratory; its confirmatory runs are G2--G4.
+analysed, so on R1--R4 those comparisons are exploratory; its confirmatory runs are G2--G4. Amendment~8 (the
+deterministic score for every checker-free baseline, frontiers and the break-even cost; \S\ref{sec:ac}) was committed
+after a review found the randomised score of amendment~7 to be a weak baseline, and before any G2--G4 output was
+downloaded.
+\textbf{G2--G4 status.} G2 (rescoring stored samples), G3 with Qwen2.5-1.5B (32 samples) and G4 (OlympiadBench)
+ran to completion, but both checkers crashed on Kaggle's current \texttt{transformers} (one model class lacks a
+\texttt{device} attribute, the other's remote code reads a configuration default that was removed), so no checker
+score exists for any of them. The kernels are fixed and relaunched as rescoring jobs on the stored generations; G3
+with Qwen2.5-7B was still generating. H13, H14 and H16--H18 are therefore still untested in their registered scope.
+For the record, without a checker: G3 1.5B accuracy 0.524 (pass@32 0.866), G4 accuracy 0.399 (pass@8 0.619).
 \textbf{R4 repair.} R4's stored solutions turned out to be byte-level encoded (vLLM returned deepseek-math's raw
 byte-level tokens: spaces as the character U+0120, newlines as U+010A; 3{,}990 of 4{,}000 samples). We decode them, re-extract
 and regrade the answers (72 labels change; accuracy 0.445 $\to$ 0.461) and report R4 with the regraded labels. Its
@@ -422,7 +431,7 @@ weighted vote and combo at $k=3$ is at most 1.0 generator call on these runs (0.
 because vote uses whole samples): a checker would have to cost less than about one generator call to pay for itself,
 against 2--5 for ours. On the pre-registered runs (Table~\ref{tab:conf}, last column) the checker rules and voting tie at equal FLOPs:
 no difference has an interval excluding 0, including R1 and R4, where the PRM costs about one generator call. Whether a checker much cheaper than the generator reverses this is the question of our
-1.5B-PRM runs (G2--G3), which were launched but had not finished at the time of writing.
+1.5B-PRM runs (G2--G3), whose checker passes have to be rerun (\S\ref{sec:data}).
 
 \begin{table}[t]\centering\small
 \caption{Answered share at $\varepsilon=0.2$, $k=3$ unless stated (exact population, mean of 200 draws), exploratory
@@ -580,9 +589,9 @@ a heuristic on top. Certificates should be read with these caveats.
 The guarantees hold for traffic exchangeable with the calibration data. Our math generators are 1.5--7B models on
 MATH-500 and GSM8K, and every checker is about as large as the generator or larger. The runs that would test the
 cost conclusion where it could flip (a 1.5B PRM and Qwen2.5-Math-PRM-7B rescoring MATH-500, G2; 32 samples with token
-log-probs, G3; OlympiadBench, G4) are pre-registered with the AC-loop comparison (amendment 7) but were still queued on
-Kaggle at the time of writing and their code has not yet run on a GPU; until they report, H16--H18 are untested in
-their registered scope and the AC-loop results are exploratory. R4's PRM scores are from corrupted input. RAGTruth
+log-probs, G3; OlympiadBench, G4) are pre-registered (amendments 7 and 8) but their checker passes crashed on Kaggle
+and are being rerun, so H16--H18 are untested in their registered scope and every AC-loop result here is
+exploratory. R4's PRM scores are from corrupted input. RAGTruth
 retries are other generators' answers, not resamples. FLOPs ignore that prefill is faster than decoding; the
 break-even ratio is given so readers can plug in their own cost. Single-draw differences remain wide; we report
 expected gains with question-bootstrap intervals. HotpotQA was graded automatically against gold. The

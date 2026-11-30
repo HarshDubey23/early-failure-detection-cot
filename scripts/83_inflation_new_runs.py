@@ -15,7 +15,10 @@ spec.loader.exec_module(s80)
 K = ROOT / "data/external/kaggle"
 out = {}
 for run in ("cc-math-qwen7b", "cc-gsm8k-qwen15", "cc-gsm8k-qwenmath15", "cc-math500-dsmath7b"):
-    d = pd.read_json(K / run / "exp/samples.jsonl", lines=True)
+    f = "exp/samples_decoded.jsonl" if run == "cc-math500-dsmath7b" else "exp/samples.jsonl"   # R4: stage 86
+    d = pd.read_json(K / run / f, lines=True)
+    if "judge" not in d:
+        d["judge"] = np.nan
     for chk in ("prm", "judge"):
         if d[chk].isna().all():
             continue

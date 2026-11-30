@@ -85,7 +85,9 @@ RESCORE_PY = r'''
 import glob, json
 items = {it["id"]: it["problem"] for it in json.load(open("/kaggle/working/exp/problems.json"))}
 with open("/kaggle/working/exp/generations.jsonl", "w") as f:
-    for path in sorted(glob.glob("/kaggle/input/cc-rescore-samples/*.jsonl")):
+    paths = sorted(glob.glob("/kaggle/input/**/*.jsonl", recursive=True))   # mount path differs across Kaggle images
+    assert paths, "no input samples under /kaggle/input"
+    for path in paths:
         run = path.split("/")[-1].replace(".jsonl", "")
         for l in open(path):
             r = json.loads(l)

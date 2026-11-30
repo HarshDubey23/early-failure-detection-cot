@@ -26,6 +26,7 @@ from __future__ import annotations
 import argparse
 import importlib.util
 import json
+from functools import lru_cache
 from pathlib import Path
 
 import numpy as np
@@ -37,6 +38,7 @@ s81 = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(s81)
 risk = s81.risk
 risk.TAUS = np.round(np.linspace(0.005, 0.995, 199), 3)          # finer grid (amendment 7)
+risk.cp_upper = lru_cache(maxsize=None)(risk.cp_upper)           # same (k, n, delta) recur across replicates
 
 K, NC, EPS, DELTA = 4, 20, (0.1, 0.15, 0.2, 0.3), risk.DELTA
 N_VAL, B_OUT, B_IN = 500, 200, 20

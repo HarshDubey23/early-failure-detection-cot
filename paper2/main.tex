@@ -84,8 +84,8 @@ budget in a retry loop, and which one to use at equal compute.
 \section{Related work}
 \textbf{Risk control for LLM outputs.} Learn-then-Test \cite{angelopoulos2022ltt} turns a family of thresholds into
 a risk-controlling choice; conformal risk control \cite{angelopoulos2024crc} controls expected monotone losses;
-conformal language modeling \cite{quach2024} calibrates a sample-until-stop process, the closest prior treatment of a
-loop; conformal factuality \cite{mohri2024} removes claims to meet a guarantee. Conformal abstention
+conformal language modeling (CLM) \cite{quach2024} calibrates a sample-until-stop process, the closest prior treatment
+of a loop (compared formally below); conformal factuality \cite{mohri2024} removes claims to meet a guarantee. Conformal abstention
 \cite{yadkori2024} uses the agreement of resamples as a score; our vote rules are instances of it. Conformal alignment
 \cite{gui2024}, building on conformal selection \cite{jin2023}, certifies outputs with any learned score; our combo
 rule is a score of that kind. \textbf{Imperfect verifiers and repeated sampling.} Resampling against a verifier with
@@ -94,6 +94,19 @@ false positives has limits \cite{stroebl2026}; coverage grows with repeated samp
 self-consistency} \cite{aggarwal2023,esc2024} saves calls without certifying an error rate. \textbf{Correlated errors}
 across LLMs are measured in \cite{kim2025}. \textbf{Selective prediction}: \cite{geifman2017}. \textbf{Label shift}:
 \cite{lipton2018}.
+
+\textbf{Relation to CLM.} CLM samples $y_1,y_2,\dots$, adds $y_j$ to an output set $C$ if its quality is at least
+$\lambda_q$ and it is not a near-duplicate, stops when a set statistic exceeds $\lambda_s$ or at a budget, and picks
+$\lambda$ by Learn-then-Test so that $\Prob(\text{no acceptable }y\in C)\le\varepsilon$ with probability
+$1-\delta$. Our loop-level bar is the special case in which the set holds the first sample with quality above
+$1-\tau$ and the loop stops there, with two changes: the loop may abstain (empty output after $K$ attempts), and the
+controlled quantity is the \emph{selective} risk $\Prob(\text{wrong}\mid\text{delivered})$ rather than the
+unconditional miss rate of a set. Prop.~\ref{prop:fixed} handles the conditional risk because, for a fixed $\tau$,
+the delivered calibration questions are i.i.d.\ from the delivered subpopulation. Neither guarantee implies the
+other: CLM never abstains but may return several answers; ours returns one answer or none. Methodologically, then,
+loop-level calibration is CLM's idea specialised to single-answer delivery with abstention; our contribution is the
+measurement that the single-bar practice breaks and that this specialisation, not attempt indexing, repairs it. We
+run CLM as a baseline in \S\ref{sec:ac}.
 
 \section{Model and theory}
 \label{sec:theory}
@@ -162,6 +175,52 @@ population conditioned on reaching $k$; apply Prop.~\ref{prop:fixed} and a union
 Our first version calibrated every $\tau_k$ on the same questions (``same-data CAR''); no proposition covers it and we
 report it only as an ablation.
 
+\paragraph{How much calibration data each needs.} Loop-level calibration is Learn-then-Test applied to the loop's
+output, so its validity is not new. What the next result adds is why it should be preferred over the per-attempt
+construction that a retry loop seems to call for: per-attempt calibration pays for its finer guarantee with data it
+usually does not have. Let $n$ be the number of calibration questions, $m_{\min}$ the least number of accepted
+questions at which a threshold is tested (thresholds with fewer are skipped; we use 20), and
+$m^\star(\varepsilon,\delta)=\max\{m_{\min},\lceil\log\delta/\log(1-\varepsilon)\rceil\}$.
+For a common bar $\tau$ write $q(\tau)$ for the probability that the loop delivers and $R(\tau)$ for its delivered
+risk; for attempt $k$ under per-attempt bars, $r_k$ is the probability that a question reaches attempt $k$ given
+the bars of the earlier attempts.
+\begin{proposition}[Calibration size]\label{prop:size}
+(i) \emph{Necessary, per attempt.} Under Prop.~\ref{prop:valid} with $K$ equal folds, attempt $k$ receives any
+non-zero bar with probability at most $n\,r_k/(K\,m^\star(\varepsilon,\delta/K))$.
+(ii) \emph{Sufficient, loop.} Let $\tau_1<\dots<\tau_j=\tau$ be the grid points up to $\tau$ and
+$c=\sqrt{\log(2j/\beta)}+\sqrt{\log(1/\delta)}$. If for every $i\le j$, $n\,q(\tau_i)\ge8\log(2j/\beta)$ and
+$R(\tau_i)\le\varepsilon-c/\sqrt{n\,q(\tau_i)}$, then the loop-level bar is at least $\tau$ with probability at
+least $1-\beta$.
+(iii) The per-attempt bar at attempt $k$ satisfies (ii) with $n$ replaced by $n/K$, $\delta$ by $\delta/K$ and
+$q(\tau_i)$ by $q_k(\tau_i)$, the probability of being accepted at attempt $k$.
+\end{proposition}
+\begin{proof}
+(i) A Clopper--Pearson upper bound from $m$ accepted questions with $w$ wrong is at least its value at $w=0$,
+$1-\delta^{1/m}$, which is $\le\varepsilon$ only if $m\ge\log\delta/\log(1-\varepsilon)$; and no threshold with
+fewer than $m_{\min}$ is tested. So a bar $\tau_k>0$ at attempt $k$ requires
+$M_k(\tau_k)\ge m^\star(\varepsilon,\delta/K)$ accepted questions in fold $D_k$, and $M_k(\tau_k)\le N_k$, the
+number of questions of $D_k$ that reach attempt $k$. Given $\tau_1..\tau_{k-1}$ (fixed by the other folds),
+$N_k\sim\mathrm{Bin}(n/K,r_k)$, and Markov's inequality gives
+$\Prob(N_k\ge m^\star)\le n r_k/(K m^\star)$.
+(ii) Fix $i$. By a Chernoff bound, $M_i\ge n q(\tau_i)/2$ except with probability $e^{-nq(\tau_i)/8}\le\beta/(2j)$.
+Given $M_i=m$, the delivered calibration questions are i.i.d.\ from the delivered subpopulation, so the wrong count
+is $\mathrm{Bin}(m,R(\tau_i))$ and, by Hoeffding, $\hat R_i\le R(\tau_i)+\sqrt{\log(2j/\beta)/(2m)}$ except with
+probability $\beta/(2j)$. Hoeffding's inequality also bounds the Clopper--Pearson upper bound itself: at
+$u=\hat R_i+\sqrt{\log(1/\delta)/(2m)}$ the binomial tail $\Prob(\mathrm{Bin}(m,u)\le m\hat R_i)$ is at most $\delta$,
+so the bound is at most $u$. On both events the bound at $\tau_i$ is at most
+$R(\tau_i)+c/\sqrt{2m}\le R(\tau_i)+c/\sqrt{nq(\tau_i)}\le\varepsilon$, so $\tau_i$ passes (or is skipped). A union
+bound over the $2j$ events gives probability $\ge1-\beta$ that every $\tau_i$, $i\le j$, passes, so fixed-sequence
+testing reaches $\tau$. (iii) is (ii) applied to fold $D_k$ at level $\delta/K$.
+\end{proof}
+With a common bar the loop's delivery probability is $q=\sum_k q_k$, so (ii)--(iii) say that the margin below
+$\varepsilon$ needed to certify attempt $k$ is larger than the loop's by a factor
+$\sqrt{Kq/q_k}\cdot c_{K}/c$ (with $c_K$ the constant at $\delta/K$): at least $K$ for an attempt that carries an
+average share of the acceptances, and more for late attempts, which carry few. (i) is a hard limit: on our MATH-500
+runs ($n=250$, $K=4$, $m^\star=20$) attempt $k$ can be certified at all only in draws where at least 20 of the 62
+questions of its fold reach it, so for attempts reached by fewer than a third of the questions the expected count is
+below the minimum. This is the starvation we observe (\S\ref{sec:attempt}); the loop-level bar pools all attempts'
+acceptances into one test and does not split $\delta$. Both are sufficient/necessary bounds, not tight rates.
+
 \section{Rules and protocol}
 \label{sec:method}
 \textbf{Answer grouping.} Math answers are grouped by \texttt{math-verify} equivalence (after light string
@@ -212,10 +271,18 @@ deepseek-math-7b-rl (R4); \textbf{GSM8K} test, pre-registered: Qwen2.5-1.5B-Inst
 judge ($P(\text{Yes})$); for R1 the judge is the generator itself; R4's judge pass failed (the judge prompt exceeded its
 3{,}072-token context on some long solutions) and R4 is PRM-only, a deviation we report. \textbf{HotpotQA}
 \cite{yang2018hotpotqa}: 1{,}000 dev questions with gold and distractor paragraphs, eight short answers from
-Qwen2.5-7B-Instruct and Phi-3.5-mini, checker LettuceDetect. Generation used vLLM \cite{vllm} on two T4 GPUs. R1--R4 were
-specified with hypotheses H5--H10 before any of their data existed; amendments 5 and 6 (k-normalised weighted vote,
-randomised vote, disjoint-fold and loop-level rules, FLOPs cost; H11, H12, H15) were committed before any R1--R4 output
-was downloaded. The five earlier runs had been analysed before and are exploratory for every rule in this paper; two
+Qwen2.5-7B-Instruct and Phi-3.5-mini, checker LettuceDetect. Generation used vLLM \cite{vllm} on two T4 GPUs.
+R2--R4 and their hypotheses H5--H10 were registered before those runs' outputs existed. R1 was not: its kernel had
+already been launched by a co-author when amendment 3 was written, and amendment 4 records this; none of its output
+had been seen. Amendments 5 and 6 (k-normalised weighted vote, randomised vote, disjoint-fold and loop-level rules,
+FLOPs cost; H11, H12, H15) were committed before any R1--R4 output was downloaded. Amendment 7 (the checker-free
+adaptive-consistency loop and the CLM baseline, H16--H18; \S\ref{sec:ac}) was committed after R1--R4 had been
+analysed, so on R1--R4 those comparisons are exploratory; its confirmatory runs are G2--G4.
+\textbf{R4 repair.} R4's stored solutions turned out to be byte-level encoded (vLLM returned deepseek-math's raw
+byte-level tokens: spaces as \texttt{\.G}, newlines as \texttt{\.C}; 3{,}990 of 4{,}000 samples). We decode them, re-extract
+and regrade the answers (72 labels change; accuracy 0.445 $\to$ 0.461) and report R4 with the regraded labels. Its
+PRM, however, scored the encoded text, which has no line breaks for step splitting; we cannot rescore without a GPU, so
+R4's checker results measure a checker fed corrupted input and are reported only for completeness. The five earlier runs had been analysed before and are exploratory for every rule in this paper; two
 earlier runs (Qwen2.5-Math-1.5B and SmolLM2 on MATH-500) are no longer reported because their raw samples are not
 available to recheck.
 
@@ -389,9 +456,12 @@ This matches Prop.~\ref{prop:collision}; with two domains it is a consistent obs
 answers with LettuceDetect risk below 0.02, 20--26\% are wrong, so the checker itself sets an error floor near 20\%.
 
 \section{System}
-The loop-level rule ships as \texttt{choke}, an OpenAI-compatible proxy: an application changes its base URL, and each
-response carries a certificate (budget, threshold) or a refusal. The shipped RAGTruth calibration is still the
-same-data CAR of our first version; replacing it with the loop-level bar is a one-line change we have not yet made.
+The rules run in \texttt{choke}, an OpenAI-compatible proxy: an application changes its base URL, and each response
+carries a certificate (budget, threshold) or a refusal. \emph{The shipped calibration is not the loop-level bar.} It
+is the same-data CAR of our first version (per-attempt thresholds fitted on the same RAGTruth questions), which no
+proposition in this paper covers; on RAGTruth it stayed within budget empirically and answers less than the loop-level
+bar (\S\ref{sec:attempt}). Its certificates should be read as empirical, not as the guarantee of
+Prop.~\ref{prop:fixed}; switching the proxy to the loop-level bar is future work.
 
 \section{Limitations}
 The guarantees hold for traffic exchangeable with the calibration data. Our math generators are 1.5--7B models on

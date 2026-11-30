@@ -179,3 +179,51 @@ delivered whether the first accepted answer is wrong; one Bernoulli per question
 - H15. At eps = 0.2, K = 4, `loop` and `vc_loop` have P(risk > eps) <= 0.10 under the exact-population check on every
   run, and `loop` answers more than `car` (interval excludes 0). Both are compared with vote_rt at matched
   generator calls and at matched cost (descriptive).
+
+## Amendment 7 (2026-11-30, round 3 of review; G2-G4 are all still queued on Kaggle and no output of them exists)
+Written before any G2-G4 output exists (status checked 2026-11-30: all four kernels `QUEUED`). R1-R4 and the five
+earlier runs have been analysed; for every comparison below they are **exploratory**. G2-G4 are the confirmatory set.
+
+### New baseline: checker-free risk-controlled adaptive consistency (`ac_loop`)
+Sample one solution at a time from the same random order as the checker rules. From k = 2 on, stop when the
+randomised vote score of amendment 5 (1 - plurality share + U / k) is below a bar tau, and deliver the plurality
+answer (random tie-break); after Kmax samples without stopping, abstain. One bar for all k, chosen by Learn-then-Test
+on the loop's delivered answers (one Bernoulli per calibration question, exactly as `loop`, Prop. 3). No checker.
+`ac_loop@Kmax` is computed for every Kmax = 2..KV (KV = 8, or 32 on G3).
+
+### Quach et al. (conformal language modeling) baseline (`clm`), descriptive
+Sample up to K = 4; a sample enters the output set if its checker quality (P(correct)) is >= lambda_q and its answer is
+not equivalent to one already in the set; stop when the set's best quality is >= lambda_s, or at K. Loss = no correct
+answer in the set. lambda_q, lambda_s on a 10 x 10 grid {0, 0.1, ..., 0.9}; every configuration tested with a
+Clopper-Pearson bound on the miss rate (all calibration questions) at delta / 100 (Bonferroni); among valid
+configurations the one with the smallest mean set size on calibration is used. Reported: P(miss > eps), mean set
+size, share of singleton sets, mean calls. Its guarantee (set coverage, no abstention) differs from ours (risk of a
+single delivered answer), so no hypothesis compares coverage.
+
+### Estimands and intervals (stage 85)
+Thresholds on a finer grid: tau in {0.005, 0.010, ..., 0.995} (199 values), MIN_PASS 20, delta 0.1. Calibration on
+half the questions (i.i.d. draw), exact risk on the population of NC = 20 orders per question, as before.
+- Validity: 500 calibration draws; reported P(risk > eps), P(risk > eps + 0.02), mean, 90th percentile and maximum of
+  the delivered risk.
+- Coverage gains: the expected paired gain E[cov_A - cov_B] over calibration draws (both rules calibrated on the same
+  draw). 95% interval: 200 bootstrap resamples of the questions (outer), each averaging the paired difference over 20
+  calibration draws (inner); percentile interval. The spread of single-draw differences is reported separately.
+- Matched generator calls: `ac_loop@Kmax` with the smallest Kmax whose mean generator calls are >= those of
+  `vc_loop` (KV if none). Matched FLOPs: the smallest Kmax whose mean calls are >= the mean FLOPs cost of `vc_loop`
+  in generator-call units, calls x (1 + rho), with rho the stage-82 FLOPs ratio of that (generator, checker) pair
+  (KV if none). Both choices give the checker-free loop at least as much compute as `vc_loop`.
+
+### Hypotheses (confirmatory on every (run, checker) pair of G2-G4; eps = 0.2, K = 4)
+- H16. `vc_loop` answers more than `ac_loop` at matched generator calls (95% interval of the expected gain > 0).
+- H17. `vc_loop` answers more than `ac_loop` at matched FLOPs (95% interval of the expected gain > 0).
+- H18. `ac_loop` at both matched budgets has P(risk > eps) <= 0.10.
+- Decision rule: the paper claims that a checker beats checker-free adaptive consistency only if H17 passes on at
+  least two thirds of the confirmatory pairs; otherwise it states that checker-free adaptive consistency is at least
+  as good at equal FLOPs on these runs. Pairs whose generator accuracy exceeds 0.85 are reported but flagged as
+  saturated. A run whose kernel fails is reported as missing, not replaced.
+
+### Disclosure found while writing this amendment
+R4's stored solution texts are byte-level-encoded (vLLM returned raw byte-level tokens for deepseek-math: spaces as
+`Ġ`, newlines as `Ċ`; 3,990 of 4,000 samples). Its answers were extracted from the encoded text and its PRM scored the
+encoded text (no step breaks). Labels are regraded on CPU after decoding (stage 85 note); the R4 PRM scores cannot be
+repaired without a GPU, so R4 checker results are reported as compromised.

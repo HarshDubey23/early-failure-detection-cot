@@ -325,7 +325,7 @@ agreement signal that is itself weak, and on Phi-3.5 at $k=3,4$ for some budgets
 breaking the budget (vote / combo). --: nothing certifiable.}
 \label{tab:vote}
 \setlength{\tabcolsep}{2.5pt}
-\begin{tabular}{lcc}\toprule
+\resizebox{\columnwidth}{!}{\begin{tabular}{lcc}\toprule
 run & $\varepsilon=0.15$, $k=3$ & $\varepsilon=0.2$, $k=2$\\\midrule
 Qwen2.5-1.5B / PRM & .396 $\to$ .573 [.06/.12] & .436 $\to$ .508 [.00/.02]\\
 Qwen2.5-Math / PRM & .661 $\to$ .771 [.04/.08] & .705 $\to$ .819 [.00/.18]\\
@@ -333,7 +333,7 @@ Phi-3.5 / PRM & .260 $\to$ .227 [.00/.06] & .233 $\to$ .261 [.00/.10]\\
 Qwen2.5-1.5B / judge & .396 $\to$ .541 [.06/.04] & .436 $\to$ .472 [.00/.02]\\
 SmolLM2 / PRM & -- & --\\
 HotpotQA Qwen-7B / LD & -- & .113 $\to$ .022 [.20/.02]\\\bottomrule
-\end{tabular}
+\end{tabular}}
 \end{table}
 
 \textbf{Validity.} Averaged over cells with coverage above 1\%, the share of splits breaking the budget is 1.8\% for
@@ -365,8 +365,8 @@ model family by default, and the first threshold refits to live traffic without 
 \section{Limitations}
 The guarantee holds for traffic exchangeable with the calibration data; the label-free shift step assumes the
 checker's error rates transfer across generators, which failed for MiniCheck on Mistral-7B. Our per-question
-weighting of the confidence bound is an approximation (\S\ref{sec:theory}); empirical violation rates stayed within
-$\delta$ except one CAR cell at 12\%. Math gains come from four small generators and one dataset; the RAG evidence
+weighting of the confidence bound is an approximation (\S\ref{sec:theory}); empirical violation rates for CAR
+stayed within $\delta$ except one cell at 12\%; for certified consistency see \S\ref{sec:vote}. Math gains come from four small generators and one dataset; the RAG evidence
 for value-conditioning is negative; HotpotQA answers were graded automatically against gold, not by people. Certified consistency beats voting by a few points at moderate
 budgets and loses on HotpotQA; its validity is supported on average, not in every cell, and the checker alone failed
 validity in some cells for reasons we have not isolated. Retry

@@ -112,3 +112,12 @@ runs, so on those runs it is exploratory; these runs test it.
 - H9. Retry inflation (H4) holds in R1-R3 with both checkers.
 - H10. The per-question wrong-answer collision c(q) (unbiased, from each question's wrong-answer histogram)
   is lower on these math runs than on the HotpotQA runs (0.85-0.96 on the old metric).
+
+## Amendment 4 (2026-11-30, same day, before any output of the runs it names was seen)
+- Correction to amendment 3: the R1 configuration (`Qwen/Qwen2.5-7B-Instruct`, MATH-500, identical kernel code) was
+  already running as `harshdubey123/cc-math-qwen7b` (launched 04:49 UTC by a co-author, before amendment 3 was
+  written); none of its output has been seen. R1 is that kernel; no duplicate is launched. Everything else in
+  amendment 3 applies to it unchanged.
+- R4 (new, a second model family at 7B): `deepseek-ai/deepseek-math-7b-rl` on MATH-500, same kernel, settings,
+  grading, checkers (PRM and the Qwen2.5-7B-Instruct judge; here the judge is not the generator) and analysis as
+  R1. Checker ratio 7.2 / 6.9 = 1.0. Kernel `harshdubey123/cc-math500-dsmath7b`. H5-H10 apply to it as written.

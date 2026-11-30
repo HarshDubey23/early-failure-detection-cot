@@ -1,7 +1,7 @@
 {
-  "id": "harshitsaini1/cc-math500-qwen7b",
-  "title": "cc-math500-qwen7b",
-  "code_file": "cc-math500-qwen7b.py",
+  "id": "harshdubey123/cc-math500-dsmath7b",
+  "title": "cc-math500-dsmath7b",
+  "code_file": "cc-math500-dsmath7b.py",
   "language": "python",
   "kernel_type": "script",
   "is_private": true,

@@ -339,9 +339,12 @@ checker prefill is cheap relative to sequential decoding (the assumption: latenc
 sequential decoding steps, and the checker runs once per attempt on hardware that is otherwise idle). \emph{Matched
 FLOPs} prices it at its compute. The \emph{break-even checker cost} $\rho^\star$ is the cost per checker call, in
 generator calls, at which the checker rule and the checker-free rule tie: for a loop rule with mean coverage $c$ and
-mean calls $n$, $\rho^\star=n_{\mathrm{AC}}(c)/n-1$, where $n_{\mathrm{AC}}(c)$ is the fewest mean generator calls at
-which the checker-free adaptive-consistency frontier (linear interpolation between adjacent $K_{\max}$, which a
-randomised $K_{\max}$ achieves) reaches coverage $c$. A checker is worth deploying when its actual cost per call, in
+mean calls $n$ and mean checker calls $n_c$, $\rho^\star=(n_{\mathrm{free}}(c)-n)/n_c$, where $n_{\mathrm{free}}(c)$ is
+the fewest mean generator calls at which the checker-free frontier (linear interpolation between adjacent $K_{\max}$,
+which a randomised $K_{\max}$ achieves; validity of the mixture then holds at $2\delta$) reaches coverage $c$; for
+VC-loop, which checks every sample, $n_c=n$. In \S\ref{sec:ac} the frontier is the share loop (amendment 8); from
+\S\ref{sec:hybrid} on it is the learned checker-free loop (amendment 9), with bootstrap intervals, and a frontier
+that never reaches $c$ within the sample cap gives $\rho^\star=\infty$, which we report as censored, not as a value. A checker is worth deploying when its actual cost per call, in
 whatever unit the deployment cares about, is below $\rho^\star$; $\rho^\star<0$ means the checker-free loop
 reaches the same coverage with fewer generator calls even if checking were free, and $\rho^\star=\infty$ means the
 checker-free loop never reaches it within our 8 samples. For the rules on $k$ samples (\S\ref{sec:vote}) the
@@ -461,7 +464,7 @@ $K_{\max}=2..8$ and the range of the mean delivered risk.}
 \label{tab:exceed}
 \setlength{\tabcolsep}{3pt}
 \resizebox{\textwidth}{!}{\begin{tabular}{lcccc}\toprule
-run / checker & single bar & loop & VC-loop & AC loop (max $P$ / mean risk)\\\midrule
+run / checker & single bar & loop & VC-loop & share loop (max $P$ / mean risk)\\\midrule
 %EXROWS-BEGIN
 Qwen2.5-1.5B / PRM & 0.51 / 0.39 / 0.172 / 0.269 / 0.354 & 0.07 / 0.01 / 0.133 / 0.182 / 0.241 & 0.06 / 0.03 / 0.135 / 0.186 / 0.248 & 0.00 / 0.00 / 0.084--0.133\\
 Qwen2.5-1.5B / judge & 0.58 / 0.45 / 0.184 / 0.281 / 0.347 & 0.03 / 0.01 / 0.019 / 0.000 / 0.258 & 0.07 / 0.02 / 0.120 / 0.191 / 0.275 & 0.00 / 0.00 / 0.084--0.133\\
@@ -535,43 +538,44 @@ Randomised vote: $k=2..8$ samples, no checker; weighted vote and combo: $k=2,3,4
 \label{fig:cost}
 \end{figure*}
 
-\subsection{Against a checker-free adaptive-consistency loop}
+\subsection{Against a checker-free share loop (amendments 7--8)}
 \label{sec:ac}
-The fairest checker-free competitor to a calibrated loop is a calibrated loop without a checker. \textbf{AC loop}
-(adaptive consistency \cite{aggarwal2023} with loop-level risk control): draw samples one at a time from the same
+The fairest checker-free competitor to a calibrated loop is a calibrated loop without a checker. \textbf{Share loop}
+(called ``AC loop'' in earlier versions; it is \emph{not} Aggarwal et al.'s adaptive consistency \cite{aggarwal2023},
+whose Beta stopping statistic we add in \S\ref{sec:hybrid}): draw samples one at a time from the same
 orders as the checker rules; from $k=2$ on, stop when the vote score $1-\text{share}$ is below one bar $\tau$ and
 deliver the plurality answer; abstain after $K_{\max}$ samples. $\tau$ is chosen by Learn-then-Test on the loop's
 delivered answers (Prop.~\ref{prop:fixed}); no checker is called. This comparison was registered as amendment 7
-(H16: VC-loop answers more than the AC loop at matched generator calls; H17: at matched FLOPs; H18: the AC loop is
+(H16: VC-loop answers more than the share loop at matched generator calls; H17: at matched FLOPs; H18: the share loop is
 valid) while G2--G4 were queued; every run reported here had been analysed before, so all of Table~\ref{tab:ac} is
-\emph{exploratory}. Matched budgets give the AC loop at least the checker loop's mean generator calls (matched calls)
+\emph{exploratory}. Matched budgets give the share loop at least the checker loop's mean generator calls (matched calls)
 or its mean FLOPs (matched FLOPs), using the smallest such $K_{\max}\le8$, or 8 if none reaches it. Intervals are for
 the \emph{expected} paired gain over calibration draws: 200 bootstrap resamples of the questions, each averaging the
 paired difference over 20 calibration draws, on a 199-point grid.
 
-\textbf{Correction.} The previous version of this paper scored the AC loop with the randomised vote score
+\textbf{Correction.} The previous version of this paper scored the share loop with the randomised vote score
 $1-\text{share}+U/k$ and reported that VC-loop answers 20--55 points more at matched generator calls. That was an
 artefact of the baseline. With a randomised score the fixed-sequence search starts at the first grid point with 20
 accepted questions, which are a random subsample of the unanimous ones; one or two wrong answers among them push the
-Clopper--Pearson bound over $\varepsilon$ and the search stops at a tiny bar (on R1 the median bar of AC@2 was 0.05).
+Clopper--Pearson bound over $\varepsilon$ and the search stops at a tiny bar (on R1 the median bar of share@2 was 0.05).
 The deterministic score $1-\text{share}$ is equally covered by Prop.~\ref{prop:fixed} and admits all unanimous
 questions at once. Amendment~8 (committed before any G2--G4 output was seen) makes it the registered AC score; the
-randomised version is kept as an ablation. With it, AC@2 on R1 answers 0.697 instead of 0.466, and every number in
+randomised version is kept as an ablation. With it, share@2 on R1 answers 0.697 instead of 0.466, and every number in
 Table~\ref{tab:ac} changes.
 
 \begin{table*}[t]\centering\small
-\caption{Loop rules against the checker-free adaptive-consistency (AC) loop at $\varepsilon=0.2$ (exploratory, see
-text). VC-loop: answered share (mean generator calls; mean FLOPs in generator calls). AC@4: same maximum of four
-generator calls. Matched calls / FLOPs: $K_{\max}$ and answered share of the AC loop given at least VC-loop's calls /
-FLOPs (8 if the AC loop never uses that much; it then uses less compute than VC-loop). Gains: expected
+\caption{Loop rules against the checker-free share loop (formerly ``AC loop'') at $\varepsilon=0.2$ (exploratory, see
+text). VC-loop: answered share (mean generator calls; mean FLOPs in generator calls). share@4: same maximum of four
+generator calls. Matched calls / FLOPs: $K_{\max}$ and answered share of the share loop given at least VC-loop's calls /
+FLOPs (8 if the share loop never uses that much; it then uses less compute than VC-loop). Gains: expected
 paired difference in answered share, 95\% interval over question resamples; bold excludes 0. $\rho^\star$:
-break-even checker cost of VC-loop in generator calls ($\infty$: the AC loop never reaches VC-loop's coverage with 8
+break-even checker cost of VC-loop in generator calls ($\infty$: the share loop never reaches VC-loop's coverage with 8
 samples), with the FLOPs ratio $\rho$ in brackets; the checker pays for itself in FLOPs only if $\rho<\rho^\star$.
-AC loop: deterministic score $1-$share (amendment 8). $^\dagger$R4's checker scored corrupted text (\S\ref{sec:data}).}
+share loop: deterministic score $1-$share (amendment 8). $^\dagger$R4's checker scored corrupted text (\S\ref{sec:data}).}
 \label{tab:ac}
 \setlength{\tabcolsep}{2.5pt}
 \resizebox{\textwidth}{!}{\begin{tabular}{lcccccccc}\toprule
-run / checker & acc. & VC-loop & AC@4 & AC, matched calls & AC, matched FLOPs & VC-loop$-$AC (calls) & VC-loop$-$AC (FLOPs) & $\rho^\star$ ($\rho$)\\\midrule
+run / checker & acc. & VC-loop & share@4 & share, matched calls & share, matched FLOPs & VC-loop$-$share (calls) & VC-loop$-$share (FLOPs) & $\rho^\star$ ($\rho$)\\\midrule
 %ACROWS-BEGIN
 Qwen2.5-1.5B / PRM & 0.53 & 0.597 (2.67; 15.9) & 0.596 (2.97) & 4: 0.596 & 8: 0.623 (4.54) & $+0.008$ [$-0.05$, $+0.06$] & $-0.019$ [$-0.08$, $+0.03$] & +0.12 (4.95)\\
 Qwen2.5-1.5B / judge & 0.53 & 0.606 (2.73; 16.4) & 0.596 (2.97) & 4: 0.596 & 8: 0.623 (4.54) & $+0.020$ [$-0.01$, $+0.07$] & $-0.007$ [$-0.04$, $+0.05$] & +0.20 (5.02)\\
@@ -592,26 +596,26 @@ R4 deepseek-math-7b MATH / PRM$^\dagger$ & 0.46 & 0.311 (3.48; 7.3) & 0.121 (3.7
 \includegraphics[width=0.95\textwidth]{fig4_ac_loop.pdf}
 \caption{Pareto frontiers at $\varepsilon=0.2$ (exact population, exploratory). Top: answered share against mean
 generator calls (checker free); bottom: against FLOPs in generator calls (checker priced at its FLOPs ratio). Grey:
-checker-free AC loop (deterministic score), $K_{\max}=2..8$; squares: raw-risk loop bar; triangles: VC-loop; both
+checker-free share loop (deterministic score), $K_{\max}=2..8$; squares: raw-risk loop bar; triangles: VC-loop; both
 with attempt budgets $K'=2,3,4,6,8$.}
 \label{fig:ac}
 \end{figure*}
 
 \textbf{Result.} At matched generator calls, the latency-favourable comparison for the checker, VC-loop answers
-more than the AC loop on R1 ($+0.15$ with either checker), R2 ($+0.25$, $+0.22$) and R4 ($+0.19$), with intervals
+more than the share loop on R1 ($+0.15$ with either checker), R2 ($+0.25$, $+0.22$) and R4 ($+0.19$), with intervals
 excluding 0, and is level with it on the three older MATH-500 runs ($+0.01$, $+0.02$, $+0.09$, intervals including
 0) and on the saturated R3. The gain comes almost entirely from stopping after one sample: VC-loop uses 1.3--1.8
-calls on R1 and R2, while the AC loop needs at least two. At matched FLOPs the gain is between $-0.02$ and $+0.08$
+calls on R1 and R2, while the share loop needs at least two. At matched FLOPs the gain is between $-0.02$ and $+0.08$
 with no interval excluding 0 on eight of ten pairs; the exceptions are R2 with the PRM ($+0.053$ [$+0.03$, $+0.07$])
-and R4 ($+0.18$ [$+0.03$, $+0.30$]; its checker scored corrupted text and its AC loop answers only 13\%).
-Fig.~\ref{fig:ac} shows the whole frontiers: VC-loop and the AC loop trace nearly the same curve against generator
+and R4 ($+0.18$ [$+0.03$, $+0.30$]; its checker scored corrupted text and its share loop answers only 13\%).
+Fig.~\ref{fig:ac} shows the whole frontiers: VC-loop and the share loop trace nearly the same curve against generator
 calls on the three older runs, VC-loop sits above at low call counts on R1 and R2, and once the checker's FLOPs are
-counted the curves meet. The raw-risk loop bar (no value conditioning) is below the AC loop at matched FLOPs on all
+counted the curves meet. The raw-risk loop bar (no value conditioning) is below the share loop at matched FLOPs on all
 three older MATH-500 runs and on R1 with the PRM (e.g.\ $-0.145$ [$-0.25$, $-0.06$] on R1).
 
 \textbf{Break-even cost.} On the older Qwen2.5-1.5B runs $\rho^\star$ is 0.12 (PRM) and 0.20 (judge): the checker
 would pay for itself only if a call cost less than a fifth of a generator call, against 4.95--5.02 in FLOPs. On R1
-and R2, $\rho^\star=\infty$ because the deterministic AC loop does not reach VC-loop's coverage within 8 samples;
+and R2, $\rho^\star=\infty$ because the deterministic share loop does not reach VC-loop's coverage within 8 samples;
 there the comparison is limited by our sample budget and by a property of the deterministic score: the share takes
 few values, so its delivered risk sits well below the budget (mean 0.06--0.13 at $\varepsilon=0.2$,
 Table~\ref{tab:exceed}) and at $K_{\max}=8$ the randomised ablation answers more (R1: 0.878 against 0.844, at 2.98
@@ -619,7 +623,7 @@ calls; R2: 0.942 against 0.891). Neither checker-free score dominates: the deter
 $K_{\max}$, the randomised one at $K_{\max}=8$ on R1, R2 and R4. Against the better of the two at each $K_{\max}$
 (not a registered comparison), VC-loop at matched FLOPs is behind on R1 ($0.852$ vs $0.878$) and level on R2.
 
-\textbf{Validity and CLM.} The AC loop is valid on every run (largest $P(\text{risk}>\varepsilon)$ over $K_{\max}$
+\textbf{Validity and CLM.} The share loop is valid on every run (largest $P(\text{risk}>\varepsilon)$ over $K_{\max}$
 0.08; H18 holds as an exploratory check), as are VC-loop and the loop bar (at most 0.10). CLM is reported only in the
 stage-85 outputs: its registered loss is the unconditional miss rate of a set, not the selective risk the other
 rules control, and with Bonferroni over 100 configurations it certifies nothing at $\varepsilon=0.2$ on most
@@ -628,7 +632,7 @@ MATH-500 runs; specialised to one delivered answer with abstention it becomes th
 \textbf{Reading.} Inside a properly calibrated loop, a 7B checker buys early stopping: it is worth up to about 15--25
 points of answered share per generator call when the checker's cost is ignored (a latency view with cheap prefill),
 nothing on the weaker MATH-500 generators, and, once its FLOPs are counted, it ties a checker-free
-adaptive-consistency loop on eight of ten pairs. Whether a cheap 1.5B checker changes this is what G2--G3 test.
+share loop on eight of ten pairs. Whether a cheap 1.5B checker changes this is what G2--G3 test.
 
 \subsection{Pre-registered runs}
 \label{sec:conf}

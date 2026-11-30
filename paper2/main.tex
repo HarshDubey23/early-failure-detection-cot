@@ -634,6 +634,58 @@ points of answered share per generator call when the checker's cost is ignored (
 nothing on the weaker MATH-500 generators, and, once its FLOPs are counted, it ties a checker-free
 share loop on eight of ten pairs. Whether a cheap 1.5B checker changes this is what G2--G3 test.
 
+\subsection{Equal tuning: a learned checker-free loop, adaptive consistency, and the hybrid}
+\label{sec:hybrid}
+VC-loop's posterior is learned while the share loop's score is fixed, so \S\ref{sec:ac} compares a tuned checker rule
+with an untuned checker-free one. Amendment~9 (committed before any checker score of G2--G4 existed) adds the
+equally tuned comparator and repairs the matching. \textbf{Learned free loop}: a logistic
+$P(\text{plurality wrong}\mid\text{share},k,\text{distinct}/k,\text{margin}/k)$ fitted on one half of the calibration
+questions, one bar chosen by fixed-sequence Learn-then-Test on the loop's delivered answers on the other half, from
+$k=2$ to $K_{\max}$: VC-loop's protocol exactly, without the checker. \textbf{Adaptive consistency} \cite{aggarwal2023}:
+the Beta stopping statistic $\Prob(p_{\text{second}}\ge p_{\text{top}})$ under $\mathrm{Beta}(n_{\text{top}}+1,
+n_{\text{second}}+1)$, used as a score with one Learn-then-Test bar (their fixed bar 0.05 without risk control is
+also computed). \textbf{Hybrid} (from Thm.~\ref{thm:dp} with flat continuation values, i.e.\ one bar on the
+posterior): at attempt $k$ deliver the plurality if the learned free posterior is below the bar; otherwise call the
+checker on the new sample and deliver it if VC-loop's posterior is below the same bar; otherwise continue. It checks
+only where agreement is inconclusive, and its cost counts only the checks it makes. We also computed the plug-in
+solution of Thm.~\ref{thm:dp}'s programme on a discretised state (20$\times$10 posterior bins; ``DP''). \textbf{Matching}:
+a comparison is made at the \emph{lower} of the two rules' budgets, reading each rule's coverage off its own frontier
+(linear interpolation through $(0,0)$, i.e.\ randomising between adjacent budgets or abstaining; such mixtures are valid
+at $2\delta$), so neither side is credited with compute it cannot spend. $\rho^\star$ is now computed against the
+learned free loop, with question-bootstrap intervals; a frontier that never reaches the checker rule's coverage within
+the sample cap is censored ($\infty$). Intervals: 150 question resamples $\times$ 8 calibration draws; validity: 300
+draws. All runs in Table~\ref{tab:hyb} had been analysed before, so the table is exploratory; the hybrid's design
+was tried on R1, R2 and the Qwen2.5-1.5B run before the amendment.
+
+\begin{table*}[t]\centering\small
+\caption{Equal tuning at $\varepsilon=0.2$ (stage 87, exploratory). Coverage (FLOPs in generator calls) of VC-loop
+($K=4$) and the hybrid ($K=4$); best learned free loop over $K_{\max}\le8$ (mean generator calls). Gains: coverage
+difference at the lower of the two budgets on interpolated frontiers, 95\% interval over question resamples; bold
+excludes 0. $\rho^\star$: break-even checker cost of VC-loop against the learned free loop, bootstrap 95\% interval
+($\infty$: censored at 8 samples), with the FLOPs ratio $\rho$. $^\dagger$R4's checker scored corrupted text.}
+\label{tab:hyb}
+\setlength{\tabcolsep}{2.5pt}
+\resizebox{\textwidth}{!}{\begin{tabular}{lccccccccc}\toprule
+run / checker & acc. & VC-loop & hybrid & learned free & VC$-$free (calls) & VC$-$free (FLOPs) & hybrid$-$free (FLOPs) & hybrid$-$VC (FLOPs) & $\rho^\star$ [95\%] ($\rho$)\\\midrule
+%HYBROWS-BEGIN
+Qwen2.5-1.5B MATH / PRM & 0.53 & 0.591 (16.0) & 0.588 (15.0) & 0.625 (4.8) & $+0.077$ [$-0.02$, $+0.14$] & \textbf{$-0.394$ [$-0.48$, $-0.32$]} & \textbf{$-0.372$ [$-0.46$, $-0.31$]} & $+0.009$ [$-0.03$, $+0.04$] & +0.33 [-0.10, $\infty$] (4.95)\\
+R1 Qwen2.5-7B MATH / PRM & 0.73 & 0.852 (3.6) & 0.829 (3.6) & 0.890 (3.0) & \textbf{$+0.233$ [$+0.11$, $+0.38$]} & \textbf{$-0.072$ [$-0.14$, $-0.02$]} & \textbf{$-0.096$ [$-0.14$, $-0.06$]} & $-0.022$ [$-0.08$, $+0.02$] & +0.41 [+0.22, +0.80] (1.00)\\
+R1 Qwen2.5-7B MATH / judge & 0.73 & 0.854 (3.3) & 0.834 (3.4) & 0.890 (3.0) & \textbf{$+0.290$ [$+0.15$, $+0.44$]} & $-0.048$ [$-0.11$, $+0.01$] & \textbf{$-0.073$ [$-0.12$, $-0.03$]} & $-0.023$ [$-0.06$, $+0.02$] & +0.55 [+0.26, $\infty$] (1.01)\\
+R2 Qwen2.5-1.5B GSM8K / PRM & 0.73 & 0.944 (8.0) & 0.878 (9.1) & 0.951 (2.8) & \textbf{$+0.480$ [$+0.43$, $+0.52$]} & \textbf{$-0.587$ [$-0.62$, $-0.55$]} & \textbf{$-0.641$ [$-0.68$, $-0.59$]} & \textbf{$-0.085$ [$-0.11$, $-0.06$]} & +0.98 [+0.83, $\infty$] (4.95)\\
+%HYBROWS-END
+\bottomrule\end{tabular}}
+\end{table*}
+
+\begin{figure*}[t]\centering
+\includegraphics[width=0.95\textwidth]{fig5_hybrid.pdf}
+\caption{Frontiers at $\varepsilon=0.2$ (stage 87, exploratory): share loop, learned free loop ($K_{\max}=2..8$),
+VC-loop and the hybrid ($K=2,3,4,6,8$); top against generator calls, bottom against FLOPs.}
+\label{fig:hyb}
+\end{figure*}
+
+%HYBTEXT-BEGIN
+%HYBTEXT-END
+
 \subsection{Pre-registered runs}
 \label{sec:conf}
 Table~\ref{tab:conf} reports the hypotheses of amendments 3, 5 and 6 on R1--R4, under the registered definitions

@@ -42,7 +42,7 @@ budget everywhere ($P(\text{risk}>\varepsilon)\le0.10$). We prove why per-attemp
 seems to call for, should not be used: they need about $K$ times more calibration data per attempt, and late attempts
 cannot be certified at all at realistic sizes. (c)~Is the checker worth it? Against a checker-free adaptive-consistency
 loop calibrated the same way, a value-conditioned checker loop answers 20--55 points more at matched generator calls,
-but at matched FLOPs the difference is between $-3$ and $+3$ points on every run, with no interval excluding 0, and the
+but at matched FLOPs the difference is between $-4$ and $+3$ points on every run, with no interval excluding 0, and the
 checker-free loop often gets there with less compute. These comparisons were pre-registered, but on runs we had already
 analysed, so they are exploratory; the confirmatory runs (a cheap 1.5B PRM, 32 samples, OlympiadBench) are queued.
 Our own learned agreement-plus-checker score is a negative result. Code, pre-registration and every failed
@@ -292,7 +292,7 @@ FLOPs cost; H11, H12, H15) were committed before any R1--R4 output was downloade
 adaptive-consistency loop and the CLM baseline, H16--H18; \S\ref{sec:ac}) was committed after R1--R4 had been
 analysed, so on R1--R4 those comparisons are exploratory; its confirmatory runs are G2--G4.
 \textbf{R4 repair.} R4's stored solutions turned out to be byte-level encoded (vLLM returned deepseek-math's raw
-byte-level tokens: spaces as \texttt{\.G}, newlines as \texttt{\.C}; 3{,}990 of 4{,}000 samples). We decode them, re-extract
+byte-level tokens: spaces as the character U+0120, newlines as U+010A; 3{,}990 of 4{,}000 samples). We decode them, re-extract
 and regrade the answers (72 labels change; accuracy 0.445 $\to$ 0.461) and report R4 with the regraded labels. Its
 PRM, however, scored the encoded text, which has no line breaks for step splitting; we cannot rescore without a GPU, so
 R4's checker results measure a checker fed corrupted input and are reported only for completeness. The five earlier runs had been analysed before and are exploratory for every rule in this paper; two
@@ -385,7 +385,9 @@ Phi-3.5-mini / PRM & 0.29 / 0.21 / 0.142 / 0.254 / 0.364 & 0.04 / 0.01 / 0.086 /
 R1 Qwen2.5-7B MATH / PRM & 0.66 / 0.34 / 0.207 / 0.240 / 0.267 & 0.08 / 0.01 / 0.155 / 0.195 / 0.240 & 0.07 / 0.02 / 0.146 / 0.193 / 0.247 & 0.10 / 0.02\\
 R1 Qwen2.5-7B MATH / judge & 0.73 / 0.39 / 0.211 / 0.237 / 0.242 & 0.08 / 0.02 / 0.157 / 0.196 / 0.242 & 0.07 / 0.02 / 0.145 / 0.191 / 0.241 & 0.10 / 0.02\\
 R2 Qwen2.5-1.5B GSM8K / PRM & 0.77 / 0.22 / 0.209 / 0.227 / 0.247 & 0.07 / 0.00 / 0.179 / 0.197 / 0.235 & 0.07 / 0.01 / 0.170 / 0.198 / 0.229 & 0.10 / 0.01\\
+R2 Qwen2.5-1.5B GSM8K / judge & 0.72 / 0.24 / 0.209 / 0.227 / 0.238 & 0.08 / 0.01 / 0.175 / 0.198 / 0.238 & 0.09 / 0.01 / 0.167 / 0.199 / 0.229 & 0.10 / 0.01\\
 R3 Qwen2.5-Math-1.5B GSM8K / PRM & 0.00 / 0.00 / 0.141 / 0.141 / 0.141 & 0.00 / 0.00 / 0.141 / 0.141 / 0.141 & 0.00 / 0.00 / 0.141 / 0.141 / 0.141 & 0.00 / 0.00\\
+R3 Qwen2.5-Math-1.5B GSM8K / judge & 0.00 / 0.00 / 0.128 / 0.128 / 0.128 & 0.00 / 0.00 / 0.128 / 0.128 / 0.128 & 0.00 / 0.00 / 0.140 / 0.141 / 0.141 & 0.00 / 0.00\\
 R4 deepseek-math-7b MATH / PRM$^\dagger$ & 0.31 / 0.20 / 0.132 / 0.251 / 0.332 & 0.05 / 0.01 / 0.099 / 0.182 / 0.282 & 0.06 / 0.02 / 0.090 / 0.186 / 0.242 & 0.07 / 0.02\\
 %EXROWS-END
 \bottomrule\end{tabular}}
@@ -483,7 +485,9 @@ Phi-3.5-mini / PRM & 0.46 & 0.426 (3.19; 9.6) & 0.225 (3.64) & 4: 0.225 & 8: 0.4
 R1 Qwen2.5-7B MATH / PRM & 0.73 & 0.852 (1.79; 3.6) & 0.714 (2.68) & 2: 0.499 & 8: 0.873 (3.01) & \textbf{$+0.378$ [$+0.16$, $+0.58$]} & $-0.016$ [$-0.07$, $+0.08$] & 1.66/0.04\\
 R1 Qwen2.5-7B MATH / judge & 0.73 & 0.857 (1.61; 3.2) & 0.714 (2.68) & 2: 0.499 & 8: 0.873 (3.01) & \textbf{$+0.382$ [$+0.17$, $+0.58$]} & $-0.012$ [$-0.07$, $+0.09$] & --/0.00\\
 R2 Qwen2.5-1.5B GSM8K / PRM & 0.73 & 0.945 (1.34; 8.0) & 0.797 (2.55) & 2: 0.415 & 8: 0.941 (2.67) & \textbf{$+0.548$ [$+0.31$, $+0.78$]} & $+0.003$ [$-0.01$, $+0.04$] & 1.14/0.99\\
+R2 Qwen2.5-1.5B GSM8K / judge & 0.73 & 0.908 (1.44; 8.7) & 0.797 (2.55) & 2: 0.415 & 8: 0.941 (2.67) & \textbf{$+0.510$ [$+0.28$, $+0.74$]} & $-0.036$ [$-0.06$, $+0.00$] & 1.23/0.01\\
 R3 Qwen2.5-Math-1.5B GSM8K / PRM & 0.86 & 1.000 (1.00; 5.9) & 0.928 (2.15) & 2: 0.799 & 8: 1.000 (2.00) & \textbf{$+0.228$ [$+0.05$, $+0.45$]} & $-0.001$ [$-0.00$, $+0.00$] & 0.93/1.00\\
+R3 Qwen2.5-Math-1.5B GSM8K / judge & 0.86 & 1.000 (1.00; 6.1) & 0.928 (2.15) & 2: 0.799 & 8: 1.000 (2.00) & \textbf{$+0.229$ [$+0.05$, $+0.45$]} & $-0.000$ [$-0.00$, $+0.00$] & 0.97/1.00\\
 R4 deepseek-math-7b MATH / PRM$^\dagger$ & 0.46 & 0.291 (3.50; 7.4) & 0.083 (3.88) & 4: 0.083 & 8: 0.267 (6.68) & \textbf{$+0.207$ [$+0.07$, $+0.34$]} & $+0.027$ [$-0.12$, $+0.18$] & --/0.00\\
 %ACROWS-END
 \bottomrule\end{tabular}}
@@ -500,7 +504,8 @@ the checker's FLOPs counted.}
 \textbf{Result.} At matched generator calls VC-loop answers more than the AC loop on every run
 (Table~\ref{tab:ac}; e.g.\ R1 with the PRM $+0.38$ [$+0.16$, $+0.58$]): the checker lets the loop stop after one or two
 samples, while agreement needs at least two. At matched FLOPs the advantage disappears on every run: the expected
-gains are between $-0.03$ and $+0.03$ and no interval excludes 0, and on most runs the AC loop at $K_{\max}=8$ reaches
+gains are between $-0.04$ and $+0.03$ and no interval excludes 0 (closest: R2 with the judge,
+$-0.036$ [$-0.062$, $+0.001$], in the AC loop's favour), and on most runs the AC loop at $K_{\max}=8$ reaches
 VC-loop's answered share while spending less compute (R1: 3.0 against 3.6 generator calls of FLOPs; Qwen2.5-1.5B: 4.7
 against 15.9). The raw-risk loop bar is worse than the AC loop at matched FLOPs on all three exploratory MATH-500 runs
 and on R1 with the PRM. The AC loop is valid on every run (largest $P(\text{risk}>\varepsilon)$ over $K_{\max}$

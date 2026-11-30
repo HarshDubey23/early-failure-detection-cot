@@ -247,7 +247,7 @@ pass R1 judge, R2 PRM, R2 judge; fail R3 x2. H7 now passes on R1 PRM (max 0.070)
 
 ### Stage 85 (exploratory), eps 0.2
 See results/loop_baselines/*/summary.md and paper Table 5. VC-loop minus AC loop at matched generator calls: +0.20 to
-+0.55, all intervals > 0 (AC needs >= 2 samples; VC-loop stops at 1.3-3.5). At matched FLOPs: -0.033 to +0.027, no
++0.55, all intervals > 0 (AC needs >= 2 samples; VC-loop stops at 1.3-3.5). At matched FLOPs: -0.036 (R2 judge, [-0.062, +0.001]) to +0.027, no
 interval excludes 0; the AC loop at Kmax = 8 usually spends less compute than VC-loop (R1: 3.0 vs 3.6; Qwen-1.5B MATH:
 4.7 vs 15.9). Raw-risk loop bar loses to AC at matched FLOPs on the three old MATH runs and R1 PRM. AC valid
 everywhere (max P(viol) 0.10). CLM: at eps 0.2 on MATH-500 almost never certifies (unconditional miss rate, pass@4 0.84

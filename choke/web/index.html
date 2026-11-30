@@ -1,0 +1,591 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>choke console</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&family=Newsreader:opsz,wght@6..72,400;6..72,500;6..72,600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#f5f2ea; --sheet:#fbf9f4; --ink:#1c1b18; --ink-2:#4a4740; --muted:#6f6b61; --rule:#ddd7ca; --rule-2:#e9e4d8;
+  --pass:#1d6b47; --pass-bg:#e3efe6; --fail:#b8400f; --fail-bg:#f6e4da; --bar:#29467a; --bar-bg:#e2e8f2;
+  --focus:#29467a; --shadow:0 1px 2px rgba(40,34,20,.06),0 8px 24px -12px rgba(40,34,20,.18);
+  --serif:"Newsreader",Georgia,serif; --sans:"Schibsted Grotesk",ui-sans-serif,system-ui,sans-serif; --mono:"IBM Plex Mono",ui-monospace,monospace;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --paper:#131312; --sheet:#1b1a18; --ink:#ece8de; --ink-2:#c9c4b8; --muted:#9b968b; --rule:#34322d; --rule-2:#272622;
+  --pass:#5fbf8c; --pass-bg:#1c2b22; --fail:#ec8a5b; --fail-bg:#33221a; --bar:#8fb0e6; --bar-bg:#1e2533;
+  --focus:#8fb0e6; --shadow:0 1px 2px rgba(0,0,0,.4),0 10px 30px -14px rgba(0,0,0,.7); color-scheme:dark}}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.55 var(--sans);font-feature-settings:"ss01"}
+::selection{background:var(--bar);color:var(--sheet)}
+:focus-visible{outline:2px solid var(--focus);outline-offset:2px;border-radius:6px}
+*{scrollbar-width:thin;scrollbar-color:var(--rule) transparent}
+a{color:var(--bar);text-underline-offset:3px}
+.num{font-family:var(--mono);font-variant-numeric:tabular-nums;font-size:.86em;letter-spacing:-.01em}
+
+/* frame */
+header{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--paper) 88%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--rule)}
+.bar{max-width:1240px;margin:0 auto;padding:0 24px;height:58px;display:flex;align-items:center;gap:28px}
+.mark{display:flex;align-items:center;gap:10px;font:600 19px/1 var(--serif);letter-spacing:-.01em;color:var(--ink);text-decoration:none}
+.mark svg{width:22px;height:22px}
+nav{display:flex;gap:4px}
+nav button{all:unset;cursor:pointer;padding:7px 12px;border-radius:8px;color:var(--muted);font-weight:500}
+nav button:hover{color:var(--ink)}
+nav button[aria-current="page"]{color:var(--ink);background:var(--rule-2)}
+.status{margin-left:auto;display:flex;align-items:center;gap:8px;color:var(--muted);font-size:13px}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--muted)}
+.dot.on{background:var(--pass)} .dot.off{background:var(--fail)}
+main{max-width:1240px;margin:0 auto;padding:32px 24px 80px}
+section[hidden]{display:none}
+
+/* console layout */
+.console{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:32px;align-items:start}
+h1{font:500 44px/1.04 var(--serif);letter-spacing:-.025em;margin:0 0 14px;text-wrap:balance}
+.lede{color:var(--ink-2);margin:0 0 26px;max-width:62ch}
+.panel{background:var(--sheet);border:1px solid var(--rule);border-radius:14px;box-shadow:var(--shadow)}
+.source{padding:20px;position:sticky;top:82px}
+label,.label{display:block;font-size:13px;font-weight:500;color:var(--ink-2);margin:0 0 7px}
+.hint{font-weight:400;color:var(--muted)}
+textarea,input[type=text]{width:100%;font:inherit;color:var(--ink);background:var(--paper);border:1px solid var(--rule);border-radius:10px;padding:11px 13px;resize:vertical;transition:border-color .15s}
+textarea:focus,input:focus{outline:none;border-color:var(--bar);box-shadow:0 0 0 3px color-mix(in srgb,var(--bar) 18%,transparent)}
+textarea::placeholder,input::placeholder{color:var(--muted)}
+#doc{min-height:200px;font:16px/1.6 var(--serif)}
+.field{margin-bottom:16px}
+.seg{display:grid;grid-template-columns:repeat(4,1fr);background:var(--paper);border:1px solid var(--rule);border-radius:10px;padding:3px;gap:3px}
+.seg button{all:unset;cursor:pointer;text-align:center;padding:7px 4px;border-radius:7px;font-size:13px;color:var(--ink-2);line-height:1.25}
+.seg button b{display:block;font:500 14px var(--mono);color:var(--ink)}
+.seg button[aria-pressed="true"]{background:var(--sheet);box-shadow:0 1px 2px rgba(0,0,0,.08),0 0 0 1px var(--rule)}
+.seg button:focus-visible{outline:2px solid var(--focus)}
+.modes{display:flex;gap:18px;margin-bottom:14px;border-bottom:1px solid var(--rule)}
+.modes button{all:unset;cursor:pointer;padding:0 0 9px;color:var(--muted);font-weight:500;border-bottom:2px solid transparent;margin-bottom:-1px}
+.modes button[aria-pressed="true"]{color:var(--ink);border-color:var(--ink)}
+.go{all:unset;box-sizing:border-box;cursor:pointer;width:100%;text-align:center;background:var(--ink);color:var(--sheet);font-weight:600;padding:12px;border-radius:10px;display:flex;align-items:center;justify-content:center;gap:9px;transition:transform .12s,opacity .15s}
+.go:hover{opacity:.9} .go:active{transform:translateY(1px)}
+.go[disabled]{opacity:.45;cursor:not-allowed}
+.go kbd{font:12px var(--mono);opacity:.6}
+.note{font-size:13px;color:var(--muted);margin:10px 0 0}
+.note.warn{color:var(--fail)}
+.sample{all:unset;cursor:pointer;color:var(--bar);font-size:13px;text-decoration:underline;text-underline-offset:3px}
+
+/* run area */
+.run{min-height:420px}
+.empty{padding:34px 34px 30px}
+.empty h2{font:500 22px/1.25 var(--serif);margin:0 0 10px;letter-spacing:-.01em}
+.empty p{color:var(--ink-2);max-width:56ch;margin:0 0 18px}
+.legend{display:grid;gap:14px}
+.legend div{display:grid;grid-template-columns:28px 1fr;gap:12px;align-items:start;color:var(--ink-2);font-size:14px}
+.legend svg{width:22px;height:22px;margin-top:1px}
+.ladder{padding:8px 0}
+.rung{padding:18px 24px 20px;border-top:1px solid var(--rule-2);animation:rise .5s cubic-bezier(.16,1,.3,1) both}
+.rung:first-child{border-top:0}
+@keyframes rise{from{opacity:0;transform:translateY(6px);filter:blur(3px)}}
+.rhead{display:flex;align-items:baseline;gap:12px;margin-bottom:12px}
+.rk{font:500 12px var(--mono);color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.rmodel{font-weight:600}
+.rmodel{min-width:0;overflow-wrap:anywhere}
+.verdict{white-space:nowrap;margin-left:auto;font-size:13px;font-weight:600;display:inline-flex;gap:6px;align-items:center}
+.verdict.pass{color:var(--pass)} .verdict.fail{color:var(--fail)} .verdict.wait{color:var(--muted);font-weight:500}
+.verdict svg{width:15px;height:15px}
+.scale{position:relative;height:40px;margin:4px 0 4px}
+.track{position:absolute;left:0;right:0;top:15px;height:10px;border-radius:3px;background:var(--fail-bg);overflow:hidden}
+.track::before{content:"";position:absolute;inset:0;z-index:1;background:repeating-linear-gradient(90deg,transparent 0 calc(10% - 1px),color-mix(in srgb,var(--ink) 16%,transparent) calc(10% - 1px) 10%)}
+.ghost{position:absolute;top:9px;bottom:9px;border-left:2px dashed color-mix(in srgb,var(--bar) 40%,transparent);transform:translateX(-1px)}
+.tight{white-space:nowrap;display:inline-flex;align-items:center;gap:6px;font:500 12px var(--mono);color:var(--bar);background:var(--bar-bg);padding:2px 8px;border-radius:99px}
+.zone{position:absolute;left:0;top:0;bottom:0;background:var(--pass-bg);transition:width .7s cubic-bezier(.16,1,.3,1)}
+.tau{position:absolute;top:4px;bottom:4px;width:2px;background:var(--bar);transform:translateX(-1px);transition:left .7s cubic-bezier(.16,1,.3,1)}
+.tau span{position:absolute;top:-17px;left:50%;transform:translateX(-50%);white-space:nowrap;font:500 11px var(--mono);color:var(--bar)}
+.mk{position:absolute;top:12px;width:16px;height:16px;border-radius:50%;transform:translateX(-8px);z-index:2;background:var(--sheet);border:3px solid var(--ink);transition:left 1s cubic-bezier(.16,1,.3,1),border-color .3s;left:0}
+.mk.pass{border-color:var(--pass)} .mk.fail{border-color:var(--fail)}
+.scanning .track{opacity:.55}
+.ticks{display:flex;justify-content:space-between;font:11px var(--mono);color:var(--muted)}
+.rmeta{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;color:var(--muted);margin-top:8px}
+.rmeta b{color:var(--ink);font-weight:500}
+.prose{font:17px/1.65 var(--serif);color:var(--ink);margin:14px 0 0;max-width:68ch}
+.prose.dim{color:var(--muted)}
+.s{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:4px;text-decoration-color:color-mix(in srgb,var(--pass) 45%,transparent);cursor:help}
+.s.bad{text-decoration-color:var(--fail);background:var(--fail-bg);border-radius:3px}
+.s.mid{text-decoration-color:color-mix(in srgb,var(--fail) 55%,var(--pass))}
+details.txt summary{cursor:pointer;color:var(--muted);font-size:13px;margin-top:10px;list-style:none}
+details.txt summary::before{content:"+ ";font-family:var(--mono)}
+details.txt[open] summary::before{content:"\2212  "}
+.thinking{display:flex;gap:9px;align-items:center;color:var(--muted);font-size:14px;margin-top:12px}
+.pulse{width:8px;height:8px;border-radius:50%;background:var(--bar);animation:pulse 1.1s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.25;transform:scale(.7)}}
+
+/* certificate */
+.cert{position:relative;overflow:hidden;margin:6px 16px 16px;border-radius:12px;padding:26px 26px 20px;border:1px solid var(--rule);background:var(--paper);animation:rise .6s cubic-bezier(.16,1,.3,1) both}
+.cert.ok{border-color:color-mix(in srgb,var(--pass) 40%,var(--rule))}
+.cert.no{border-color:color-mix(in srgb,var(--fail) 40%,var(--rule))}
+.cert.ok{background:linear-gradient(var(--pass-bg),var(--pass-bg)) top/100% 5px no-repeat,var(--paper)}
+.cert.no{background:linear-gradient(var(--fail-bg),var(--fail-bg)) top/100% 5px no-repeat,var(--paper)}
+.serial{font:500 11.5px var(--mono);color:var(--muted);letter-spacing:.02em;margin:0 0 12px}
+.stamp{position:absolute;right:20px;top:20px;width:64px;height:64px;transform:rotate(-9deg);opacity:.9}
+.cert.ok .stamp{color:var(--pass)} .cert.no .stamp{color:var(--fail)}
+.cert h3{font:500 28px/1.15 var(--serif);margin:0 0 6px;display:flex;align-items:center;gap:10px;letter-spacing:-.01em}
+.cert h3 svg{display:none}
+.cert.ok h3{color:var(--pass)} .cert.no h3{color:var(--fail)}
+.claim{color:var(--ink-2);margin:0 0 16px;font-size:14px;max-width:66ch}
+.answer{font:18px/1.65 var(--serif);margin:0 0 18px;max-width:66ch}
+dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:14px 20px;margin:0;padding-top:14px;border-top:1px solid var(--rule-2)}
+dt{font-size:12px;color:var(--muted)} dd{margin:2px 0 0;font-weight:500}
+.basis{font-size:12.5px;color:var(--muted);margin:14px 0 0}
+
+/* traffic */
+.thead{display:flex;align-items:baseline;gap:14px;margin-bottom:18px}
+.thead p{color:var(--muted);margin:0}
+.rows{display:grid;gap:10px}
+.trace{padding:0}
+.trace>button{all:unset;cursor:pointer;box-sizing:border-box;width:100%;display:grid;grid-template-columns:90px 1fr auto auto;gap:16px;align-items:center;padding:14px 18px}
+.trace>button:hover{background:var(--rule-2);border-radius:14px}
+.q{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pill{font-size:12px;font-weight:600;padding:3px 9px;border-radius:99px}
+.pill.ok{background:var(--pass-bg);color:var(--pass)} .pill.no{background:var(--fail-bg);color:var(--fail)}
+.trace .body{border-top:1px solid var(--rule-2)}
+.blank{padding:40px;text-align:center;color:var(--muted)}
+
+/* integrate */
+.cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px}
+.card{padding:22px}
+.card h2{font:500 21px/1.25 var(--serif);margin:0 0 6px}
+.card p{color:var(--ink-2);margin:0 0 14px;max-width:60ch}
+pre{position:relative;margin:0;background:var(--paper);border:1px solid var(--rule);border-radius:10px;padding:14px 16px;overflow:auto;font:13px/1.6 var(--mono);color:var(--ink)}
+pre .c{color:var(--muted)} pre .h{color:var(--bar);font-weight:500}
+.copy{all:unset;cursor:pointer;position:absolute;top:8px;right:8px;font:12px var(--sans);color:var(--muted);padding:4px 8px;border-radius:6px;background:var(--sheet);border:1px solid var(--rule)}
+.copy:hover{color:var(--ink)}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{font-weight:500;color:var(--muted);text-align:left;font-size:12.5px;padding:0 10px 8px 0;border-bottom:1px solid var(--rule)}
+td{padding:9px 10px 9px 0;border-bottom:1px solid var(--rule-2)}
+.steps{display:flex;gap:6px;align-items:center}
+.steps i{display:block;height:6px;border-radius:3px;background:var(--bar)}
+.wide{grid-column:1/-1}
+
+@media (max-width:900px){
+  .console,.cols{grid-template-columns:1fr}
+  .source{position:static}
+  .bar{padding:0 16px;gap:14px} main{padding:22px 16px 60px}
+  .status{display:none} nav{overflow-x:auto;scrollbar-width:none} nav button{padding:7px 9px}
+  h1{font-size:28px}
+  .rung{padding:16px} .empty{padding:24px 20px}
+  .rhead{flex-wrap:wrap;row-gap:2px} .rk{flex-basis:100%}
+  dl{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .trace>button{grid-template-columns:1fr auto;gap:8px} .trace .t,.trace .a{display:none}
+}
+/* overview */
+.hero{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:40px;align-items:center;margin:8px 0 36px}
+h1.big{font:500 clamp(40px,5.4vw,68px)/1.0 var(--serif);letter-spacing:-.03em;margin:0 0 20px}
+.thesis .lede{font-size:16.5px;line-height:1.6;max-width:58ch}
+.thesis .lede b{font-weight:600;color:var(--ink)}
+.ctas{display:flex;gap:12px;flex-wrap:wrap}
+.go.inline{width:auto;padding:12px 20px}
+.ghostbtn{all:unset;cursor:pointer;padding:12px 18px;border-radius:10px;border:1px solid var(--rule);font-weight:600;color:var(--ink)}
+.ghostbtn:hover{background:var(--rule-2)}
+.fig{margin:0;padding:22px 22px 16px}
+figcaption{color:var(--ink-2);font-size:14px;margin:0 0 14px;max-width:62ch}
+figcaption b{font:500 20px/1.3 var(--serif);color:var(--ink);display:block;margin-bottom:3px}
+.src{font-size:12.5px;color:var(--muted);margin:12px 0 0}
+.plot svg{width:100%;height:auto;display:block;overflow:visible}
+.plot text{font-family:var(--sans);fill:var(--ink-2);font-size:13px}
+.plot .lbl{font:600 16px var(--mono)}
+.plot .val{font:500 13px var(--mono)}
+.plot .grid{stroke:var(--rule-2)} .plot .axis{fill:var(--muted);font:12px var(--mono)}
+.plot .draw{stroke-dasharray:400;stroke-dashoffset:400;animation:draw 1.2s .2s cubic-bezier(.16,1,.3,1) forwards}
+@keyframes draw{to{stroke-dashoffset:0}}
+.figs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px}
+.mx{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px}
+.mx h4{margin:0 0 10px;font-size:14px;font-weight:600;display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.mx h4 span{font:500 12.5px var(--mono);white-space:nowrap}
+.mx h4 .bad{color:var(--fail)} .mx h4 .good{color:var(--pass)}
+.mxg{display:grid;grid-template-columns:auto repeat(4,24px);gap:6px 8px;align-items:center;font-size:12.5px}
+.mxg .hd{font:11px var(--mono);color:var(--muted);text-align:center}
+.mxg .nm{color:var(--ink-2);white-space:nowrap}
+.cell{width:22px;height:22px;border-radius:5px;display:grid;place-items:center}
+.cell.v{background:var(--fail);color:var(--sheet)} .cell.h{border:1.5px solid color-mix(in srgb,var(--pass) 55%,transparent);color:var(--pass)}
+.cell svg{width:13px;height:13px}
+.oc{display:grid;gap:16px}
+.ocr .on{display:flex;justify-content:space-between;gap:10px;font-weight:600;margin-bottom:6px}
+.ocr .on span{font-weight:400;color:var(--muted);font-size:13px}
+.ocr.us .on{color:var(--pass)}
+.bars{display:grid;gap:5px}
+.bars div{display:grid;grid-template-columns:150px 1fr 52px;gap:10px;align-items:center;font-size:12.5px;color:var(--muted)}
+.bars i{display:block;height:10px;border-radius:3px;background:var(--rule-2);position:relative;overflow:hidden}
+.bars i b{position:absolute;inset:0 auto 0 0;border-radius:3px;transition:width 1.1s cubic-bezier(.16,1,.3,1)}
+.bars .h b{background:var(--fail)} .bars .c b{background:var(--bar)}
+.bars em{font:500 12.5px var(--mono);font-style:normal;color:var(--ink);text-align:right}
+@media (max-width:900px){.hero,.figs{grid-template-columns:1fr;gap:22px}.mx{grid-template-columns:1fr}.bars div{grid-template-columns:110px 1fr 46px}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M7 7l10 10M17 7L7 17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></symbol>
+  <symbol id="i-seal" viewBox="0 0 24 24"><circle cx="12" cy="10" r="6.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M9.2 10.2l2 2 3.6-3.8M8.5 15.5L7 21l5-2.2 5 2.2-1.5-5.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-stop" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M8.5 15.5l7-7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+  <symbol id="i-ladder" viewBox="0 0 24 24"><path d="M4 6h16M4 12h11M4 18h6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+  <symbol id="i-fork" viewBox="0 0 24 24"><path d="M6 4v6a4 4 0 004 4h4a4 4 0 014 4v2M18 4v4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="18" cy="9" r="0" /></symbol>
+</svg>
+
+<header><div class="bar">
+  <a class="mark" href="#" aria-label="choke console"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18M6 12h12M10 19h4" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>choke</a>
+  <nav aria-label="Sections">
+    <button data-tab="overview" aria-current="page">Overview</button>
+    <button data-tab="console">Console</button>
+    <button data-tab="traffic">Traffic</button>
+    <button data-tab="integrate">Integrate</button>
+  </nav>
+  <div class="status" id="status"><i class="dot"></i><span>Connecting…</span></div>
+</div></header>
+
+<main>
+<section id="overview">
+  <div class="hero">
+    <div class="thesis">
+      <h1 class="big">Every retry makes a checker&rsquo;s &ldquo;yes&rdquo; less true.</h1>
+      <p class="lede">AI apps retry until their checker says the answer is fine. We measured what that &ldquo;fine&rdquo; is worth: it gets worse with every retry, because the questions that reach a retry are the hard ones. <b>choke</b> is a trust layer in front of any LLM. It checks answers against their sources, retries the way the evidence says to, and certifies what it lets through, with a hallucination budget that held on all six unseen models we tested.</p>
+      <div class="ctas"><button class="go inline" data-goto="console">Watch it decide live</button><button class="ghostbtn" data-goto="integrate">Add it in one line</button></div>
+    </div>
+    <figure class="panel fig" id="figA"><figcaption><b>Retry inflation</b>Of the outputs a checker passed, the share that were actually wrong.</figcaption><div class="plot" id="slope"></div>
+      <p class="src" id="srcA"></p></figure>
+  </div>
+  <div class="figs">
+    <figure class="panel fig"><figcaption><b>Does the promise hold on an LLM it never saw?</b>Calibrate on five generators, put the sixth first. A filled square means its hallucination budget was broken.</figcaption><div id="matrix"></div><p class="src">Human labels, RAGTruth. Standard: thresholds calibrated on single answers, as guardrails are today. choke: per-attempt bars plus label-free adaptation to the new model.</p></figure>
+    <figure class="panel fig"><figcaption><b>What reaches the user</b>Hallucinated answers delivered, and how many questions still get an answer.</figcaption><div id="outcome"></div><p class="src">429 questions &times; 6 LLMs, every answer labelled by humans. Detector: LettuceDetect-base, trained on RAGTruth's training split, so it has a home advantage here.</p></figure>
+  </div>
+</section>
+
+<section id="console" hidden>
+  <div class="console">
+    <div>
+      <h1>Ask, and only get what the source supports.</h1>
+      <p class="lede">Every sentence is checked against your document. A failed check triggers a retry on a different model family against a stricter bar, because a pass after a failure is less trustworthy. What gets through comes with a certificate; what can't be verified is declined.</p>
+      <form class="panel source" id="form">
+        <div class="modes" role="group" aria-label="Mode">
+          <button type="button" data-mode="ask" aria-pressed="true">Ask a model</button>
+          <button type="button" data-mode="check" aria-pressed="false">Check my answer</button>
+        </div>
+        <div class="field">
+          <label for="doc">Source document <span class="hint">· pasted text, up to ~2,500 words</span></label>
+          <textarea id="doc" placeholder="Paste the document the answer must come from"></textarea>
+        </div>
+        <div class="field">
+          <label for="q">Question</label>
+          <input type="text" id="q" placeholder="What do you want to know from it?">
+        </div>
+        <div class="field" id="ansField" hidden>
+          <label for="ans">Answer to check <span class="hint">· from any model or person</span></label>
+          <textarea id="ans" rows="4" placeholder="Paste an answer; each sentence is checked against the document"></textarea>
+        </div>
+        <div class="field">
+          <span class="label" id="budgetLabel">Hallucination budget <span class="hint">· max share of certified answers that may be wrong</span></span>
+          <div class="seg" role="group" aria-labelledby="budgetLabel" id="budgets"></div>
+        </div>
+        <button class="go" id="go" type="submit"><span id="goText">Run through choke</span><kbd>Ctrl ↵</kbd></button>
+        <p class="note" id="note"><button type="button" class="sample" id="sample">Load an example</button> with a deliberately wrong answer to see a rejection.</p>
+      </form>
+    </div>
+    <div class="panel run" id="run" aria-live="polite">
+      <div class="empty">
+        <h2>Watch the layer decide</h2>
+        <p>Each attempt is a rung: the answer is scored for unsupported claims, and its marker must land left of that rung's bar.</p>
+        <div class="legend">
+          <div><svg aria-hidden="true" style="color:var(--bar)"><use href="#i-ladder"/></svg><span><b>The bar tightens on every retry.</b> A question that already failed once is a hard one, and on hard questions a checker's "pass" is wrong more often (retry inflation, measured on human-labelled data).</span></div>
+          <div><svg aria-hidden="true" style="color:var(--bar)"><use href="#i-fork"/></svg><span><b>Retries switch model family.</b> Failures are shared within a family: when one Llama hallucinates on a question, another does 65% of the time; across families, 41%.</span></div>
+          <div><svg aria-hidden="true" style="color:var(--pass)"><use href="#i-seal"/></svg><span><b>Certified or declined.</b> An answer that clears its bar carries the budget it was certified under. Nothing unverified is shown as an answer.</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="traffic" hidden>
+  <div class="thead"><h1>Traffic</h1><p id="tcount"></p></div>
+  <div class="rows" id="rows"></div>
+</section>
+
+<section id="integrate" hidden>
+  <h1>Put choke in front of what you already run</h1>
+  <p class="lede">One base URL for any OpenAI-compatible client, or the Python <code>Guard</code> around any generate-and-verify loop.</p>
+  <div class="cols">
+    <div class="panel card">
+      <h2>Change one line</h2>
+      <p>Requests pass through unchanged; responses gain a <code>choke</code> field with the certificate and every attempt. Unverifiable answers come back as a refusal.</p>
+      <pre id="snipProxy"></pre>
+    </div>
+    <div class="panel card">
+      <h2>Wrap any retry loop</h2>
+      <p>Bring your own models and checker: unit tests for code, a detector for documents, a vote for math. choke supplies the per-attempt bars, the fallback order and the certificate.</p>
+      <pre id="snipSdk"></pre>
+    </div>
+    <div class="panel card wide">
+      <h2>Calibration</h2>
+      <p>Bars per attempt for each budget, fitted on 2,675 human-labelled RAGTruth answers from six generators. The first bar refits itself to your traffic, without labels, as requests come in.</p>
+      <table><thead><tr><th>Budget</th><th>Bars, attempt 1 → 3</th><th>Wrong among certified (held-out)</th><th>Answered (held-out)</th><th>Calls / question</th></tr></thead><tbody id="calRows"></tbody></table>
+      <p class="note" id="drift"></p>
+    </div>
+  </div>
+</section>
+</main>
+
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const pct = (x, d = 0) => (100 * x).toFixed(d) + "%";
+const icon = id => `<svg aria-hidden="true"><use href="#i-${id}"/></svg>`;
+const NAMES = {"0.1": "Strictest", "0.15": "Strict", "0.2": "Balanced", "0.3": "Lenient"};
+let CFG = null, mode = "ask", budget = "0.2", lastTau;
+
+const SAMPLE = {
+  doc: "The Bhakra Dam is a concrete gravity dam on the Sutlej River in Himachal Pradesh, India. Construction began in 1948 and the dam was completed in 1963. It is 226 metres tall, and its reservoir, Gobind Sagar, can store about 9.3 billion cubic metres of water. The dam supplies irrigation water to Punjab, Haryana and Rajasthan, and its power stations have an installed capacity of 1,325 megawatts.",
+  q: "How tall is the Bhakra Dam and when was it finished?",
+  bad: "The Bhakra Dam is 226 metres tall and was completed in 1963. It was designed by Sir M. Visvesvaraya and is the tallest dam in Asia."
+};
+
+/* tabs */
+document.querySelectorAll("nav button").forEach(b => b.onclick = () => {
+  document.querySelectorAll("nav button").forEach(x => x.removeAttribute("aria-current"));
+  b.setAttribute("aria-current", "page");
+  document.querySelectorAll("main>section").forEach(s => s.hidden = s.id !== b.dataset.tab);
+  if (b.dataset.tab === "traffic") loadTraffic();
+});
+
+/* modes */
+document.querySelectorAll("[data-mode]").forEach(b => b.onclick = () => {
+  mode = b.dataset.mode;
+  document.querySelectorAll("[data-mode]").forEach(x => x.setAttribute("aria-pressed", x === b));
+  $("#ansField").hidden = mode !== "check";
+  $("#goText").textContent = mode === "check" ? "Check this answer" : "Run through choke";
+  gate();
+});
+$("#sample").onclick = () => {
+  $("#doc").value = SAMPLE.doc; $("#q").value = SAMPLE.q; $("#ans").value = SAMPLE.bad;
+  if (!CFG?.key_set) document.querySelector('[data-mode="check"]').click();
+};
+function gate() {
+  const noKey = mode === "ask" && CFG && !CFG.key_set;
+  $("#go").disabled = noKey;
+  const n = $("#note");
+  if (noKey) { n.className = "note warn"; n.textContent = "No model key on this server: set LLM_API_KEY and restart to ask models. Checking an answer works without one."; }
+  else if (n.classList.contains("warn")) { n.className = "note"; n.innerHTML = 'Ready.'; }
+}
+
+/* config */
+async function loadConfig() {
+  CFG = await (await fetch("/choke/config")).json();
+  budget = CFG.default_budget;
+  $("#budgets").innerHTML = Object.keys(CFG.budgets).map(b =>
+    `<button type="button" data-b="${b}" aria-pressed="${b === budget}"><b>${pct(+b)}</b>${NAMES[b] || ""}</button>`).join("");
+  $("#budgets").onclick = e => { const t = e.target.closest("button"); if (!t) return; budget = t.dataset.b;
+    $("#budgets").querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x === t)); };
+  $("#status").innerHTML = `<i class="dot ${CFG.key_set ? "on" : "off"}"></i><span>${CFG.key_set ? esc(CFG.models.length + " models · " + new URL(CFG.upstream).host) : "No model key · check-only"}</span>`;
+  $("#calRows").innerHTML = Object.entries(CFG.budgets).map(([b, x]) => `<tr><td><b>${pct(+b)}</b> ${NAMES[b] || ""}</td>
+    <td><div class="steps">${x.taus.map(t => `<i style="width:${Math.max(4, t * 90)}px" title="${t}"></i>`).join("")}<span class="num">${x.taus.map(t => t.toFixed(2)).join(" → ")}</span></div></td>
+    <td class="num">${pct(x.heldout_pi, 1)}</td><td class="num">${pct(x.heldout_coverage)}</td><td class="num">${x.calls.toFixed(2)}</td></tr>`).join("");
+  $("#drift").textContent = CFG.drift?.n ? `Live traffic: ${CFG.drift.n} first answers seen; estimated error rate ${pct(CFG.drift.estimated_error_rate, 1)} vs ${pct(CFG.drift.calibration_error_rate, 1)} in calibration. First bars refitted.`
+                                          : "Live refit starts after 100 requests.";
+  const o = location.origin;
+  $("#snipProxy").innerHTML = `<span class="c"># any OpenAI SDK, any language</span>
+<span class="h">from</span> openai <span class="h">import</span> OpenAI
+client = OpenAI(base_url=<span class="h">"${o}/v1"</span>, api_key=<span class="h">"unused"</span>)
+
+r = client.chat.completions.create(
+    model=<span class="h">"${esc(CFG.models[0])}"</span>,
+    messages=[{"role": "user", "content": context + question}],
+    extra_body={"choke_budget": 0.2},
+)
+r.choke[<span class="h">"status"</span>]        <span class="c"># "certified" | "abstained"</span>
+r.choke[<span class="h">"certificate"</span>]   <span class="c"># budget, confidence, attempt, bar</span><button class="copy">Copy</button>`;
+  $("#snipSdk").innerHTML = `<span class="h">from</span> choke <span class="h">import</span> Guard
+
+guard = Guard(
+    models={<span class="h">"llama"</span>: call_llama, <span class="h">"gpt"</span>: call_gpt},
+    verify=my_checker,              <span class="c"># (prompt, output) -> risk in [0, 1]</span>
+    calibration=<span class="h">"app/car.json"</span>,
+    budget=0.15,
+)
+r = guard.run(prompt)
+r.status, r.output, r.certificate
+guard.adapt(new_model_scores)     <span class="c"># new model? refit, no labels</span><button class="copy">Copy</button>`;
+  document.querySelectorAll(".copy").forEach(c => c.onclick = () => {
+    navigator.clipboard.writeText(c.parentElement.innerText.replace(/Copy(ied)?$/, "").trim());
+    c.textContent = "Copied"; setTimeout(() => c.textContent = "Copy", 1400); });
+  gate();
+}
+
+/* rendering */
+function sentences(list) {
+  if (!list.length) return "";
+  return list.map(([t, r]) => `<span class="s ${r >= 0.5 ? "bad" : r >= 0.2 ? "mid" : ""}" title="${pct(1 - r)} supported by the document">${esc(t)}</span>`).join(" ");
+}
+const verdictHtml = a => a.accepted ? icon("check") + "Cleared its bar" : icon("x") + "Rejected";
+function meta(a) {
+  const bad = a.sentences.filter(s => s[1] >= 0.5).length;
+  return `<div class="rmeta"><span>Risk <b class="num">${a.score.toFixed(2)}</b></span><span>Bar <b class="num">${a.threshold.toFixed(2)}</b></span>
+    <span>${a.sentences.length ? `<b>${bad}</b> of ${a.sentences.length} sentences unsupported` : "No claims made"}</span></div>` +
+    (a.accepted ? "" : `<details class="txt"><summary>What it said</summary><p class="prose">${sentences(a.sentences) || esc(a.text || "")}</p></details>`);
+}
+function rung(a, live, prev) {
+  const k = a.k, tau = a.threshold, done = !live && a.score !== undefined, id = live ? "" : "x";
+  return `<div class="rung">
+    <div class="rhead"><span class="rk">Attempt ${k}</span><span class="rmodel">${esc(a.model)}</span>
+      ${prev !== undefined && prev > tau ? `<span class="tight" title="A pass after a failure is less trustworthy, so the bar tightens">bar ${prev.toFixed(2)} → ${tau.toFixed(2)}</span>` : ""}
+      <span class="verdict ${done ? (a.accepted ? "pass" : "fail") : "wait"}" id="${id}v${k}">${live ? '<span class="pulse"></span>Generating' : done ? verdictHtml(a) : ""}</span></div>
+    <div class="scale ${live ? "scanning" : ""}" id="${id}sc${k}">
+      <div class="track"><div class="zone" style="width:${tau * 100}%"></div></div>
+      ${prev !== undefined && prev > tau ? `<div class="ghost" style="left:${prev * 100}%"></div>` : ""}
+      <div class="tau" style="left:${tau * 100}%"><span>bar ${tau.toFixed(2)}</span></div>
+      <div class="mk ${done ? (a.accepted ? "pass" : "fail") : ""}" id="${id}m${k}" style="opacity:${live ? 0 : 1};left:${done ? a.score * 100 : 0}%"></div>
+    </div>
+    <div class="ticks"><span>0 · fully supported</span><span>unsupported · 1</span></div>
+    <div id="${id}t${k}">${done ? meta(a) : ""}</div>
+  </div>`;
+}
+function settle(k, a) {
+  const m = $("#m" + k), v = $("#v" + k);
+  $("#sc" + k).classList.remove("scanning");
+  m.style.opacity = 1;
+  requestAnimationFrame(() => requestAnimationFrame(() => { m.style.left = (a.score * 100) + "%"; m.className = "mk " + (a.accepted ? "pass" : "fail"); }));
+  v.className = "verdict " + (a.accepted ? "pass" : "fail");
+  v.innerHTML = verdictHtml(a);
+  $("#t" + k).innerHTML = meta(a);
+}
+function certificate(tr) {
+  const c = tr.certificate, last = tr.attempts[tr.attempts.length - 1], cb = CFG?.budgets?.[String(tr.budget)];
+  const basis = cb ? `<p class="basis">Calibration: 2,675 human-labelled RAGTruth answers from six 2023-era LLMs. Bars are fitted on half the documents and measured on the other half, 50 times: ${pct(cb.heldout_pi, 1)} wrong among certified, ${pct(cb.heldout_coverage)} of questions answered, budget broken in ${pct(cb.heldout_violation_rate)} of splits. That is evidence for traffic like this data, not a promise for every model.</p>` : "";
+  const serial = `<p class="serial">No. ${esc(tr.id).toUpperCase()} · ${new Date(tr.time * 1000).toLocaleString([], {dateStyle: "medium", timeStyle: "short"})}</p>`;
+  if (tr.status === "certified") return `<div class="cert ok"><svg class="stamp" aria-hidden="true"><use href="#i-seal"/></svg>${serial}<h3>Certified</h3>
+    <p class="claim">Cleared the bar calibrated for a ${pct(c.budget)} budget. On held-out human-labelled answers, that bar let through ${cb ? pct(cb.heldout_pi, 1) : "?"} wrong answers. How often it is wrong on ${esc(last.model)} has not been measured yet.</p>
+    <p class="answer">${sentences(last.sentences) || esc(tr.output)}</p>
+    <dl><div><dt>Budget</dt><dd class="num">${pct(c.budget)}</dd></div><div><dt>Passed on</dt><dd>attempt ${c.attempt} of ${tr.attempts.length}</dd></div>
+    <div><dt>Model</dt><dd>${esc(last.model)}</dd></div><div><dt>Risk vs bar</dt><dd class="num">${last.score.toFixed(2)} &lt; ${c.threshold.toFixed(2)}</dd></div>
+    <div><dt>Time</dt><dd class="num">${(tr.ms / 1000).toFixed(1)} s</dd></div></dl>${basis}</div>`;
+  return `<div class="cert no"><svg class="stamp" aria-hidden="true"><use href="#i-stop"/></svg>${serial}<h3>Declined: couldn't verify</h3>
+    <p class="claim">No attempt cleared its bar, so no unverified answer was shown. The caller receives a plain refusal instead of a guess.</p>
+    <dl><div><dt>Budget</dt><dd class="num">${pct(tr.budget)}</dd></div><div><dt>Attempts</dt><dd>${tr.attempts.length}</dd></div>
+    <div><dt>Best risk</dt><dd class="num">${Math.min(...tr.attempts.map(a => a.score)).toFixed(2)}</dd></div><div><dt>Time</dt><dd class="num">${(tr.ms / 1000).toFixed(1)} s</dd></div></dl></div>`;
+}
+function staticTrace(tr) {
+  return `<div class="ladder">${tr.attempts.map((a, i) => rung(a, false, tr.attempts[i - 1]?.threshold)).join("")}</div>${certificate(tr)}`;
+}
+
+/* run */
+$("#form").onsubmit = async e => {
+  e.preventDefault();
+  const doc = $("#doc").value.trim(), q = $("#q").value.trim(), ans = $("#ans").value.trim();
+  if (!doc || !q || (mode === "check" && !ans)) { const n = $("#note"); n.className = "note warn";
+    n.textContent = mode === "check" ? "Add a document, a question and the answer to check." : "Add a document and a question."; return; }
+  $("#go").disabled = true;
+  const run = $("#run");
+  run.innerHTML = `<div class="ladder" id="ladder"></div>`; lastTau = undefined;
+  const body = {document: doc, question: q, budget};
+  if (mode === "check") {
+    body.answer = ans;
+    $("#ladder").innerHTML = rung({k: 1, model: "Your answer", threshold: CFG.budgets[budget].taus[0]}, true)
+      .replace("Generating", "Checking against the document");
+  }
+  try {
+    const res = await fetch("/choke/run", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)});
+    const reader = res.body.getReader(), dec = new TextDecoder(); let buf = "";
+    for (;;) {
+      const {value, done} = await reader.read(); if (done) break;
+      buf += dec.decode(value, {stream: true});
+      let i; while ((i = buf.indexOf("\n\n")) >= 0) { const line = buf.slice(0, i); buf = buf.slice(i + 2);
+        if (line.startsWith("data: ")) handle(JSON.parse(line.slice(6))); }
+    }
+  } catch (err) { handle({type: "error", message: "Lost the connection to the server: " + err.message}); }
+  gate(); if (!$("#go").disabled) $("#go").disabled = false;
+};
+function handle(ev) {
+  const L = $("#ladder");
+  if (ev.type === "attempt") { L.insertAdjacentHTML("beforeend", rung(ev, true, lastTau)); lastTau = ev.threshold; }
+  else if (ev.type === "output") { $("#v" + ev.k).innerHTML = '<span class="pulse"></span>Checking every sentence';
+    $("#t" + ev.k).innerHTML = `<p class="prose dim">${esc(ev.text)}</p>`; }
+  else if (ev.type === "verdict") { const k = L.children.length; settle(k, ev); }
+  else if (ev.type === "checked") { settle(1, {...ev, text: $("#ans").value});
+    $("#t1").insertAdjacentHTML("beforeend", `<p class="prose">${sentences(ev.sentences)}</p>`);
+    $("#run").insertAdjacentHTML("beforeend", `<div class="cert ${ev.accepted ? "ok" : "no"}"><h3>${icon(ev.accepted ? "seal" : "stop")}${ev.accepted ? "Would be certified" : "Would be declined"}</h3>
+      <p class="claim">${ev.accepted ? `Every claim is close enough to the document to clear the first bar at a ${pct(+budget)} budget.` :
+      `${ev.sentences.filter(s => s[1] >= 0.5).length} sentence(s) make claims the document doesn't support; they are highlighted above. choke would retry or decline rather than show this.`}</p></div>`); }
+  else if (ev.type === "result") $("#run").insertAdjacentHTML("beforeend", certificate(ev.trace));
+  else if (ev.type === "error") $("#run").insertAdjacentHTML("beforeend", `<div class="cert no"><h3>${icon("stop")}Stopped</h3><p class="claim">${esc(ev.message)}</p></div>`);
+}
+document.addEventListener("keydown", e => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) $("#form").requestSubmit(); });
+
+/* traffic */
+let shown = "";
+async function loadTraffic() {
+  const t = await (await fetch("/choke/traces")).json();
+  const sig = t.length + ":" + (t[0]?.id || "");
+  if (sig === shown) return;          // unchanged: keep whatever the reader has open
+  shown = sig;
+  $("#tcount").textContent = t.length ? `${t.length} recent requests · ${t.filter(x => x.status === "certified").length} certified` : "";
+  $("#rows").innerHTML = t.length ? t.map(x => `<div class="panel trace"><button aria-expanded="false" data-id="${x.id}">
+    <span class="num t">${new Date(x.time * 1000).toLocaleTimeString([], {hour: "2-digit", minute: "2-digit", second: "2-digit"})}</span>
+    <span class="q">${esc(x.question || "(no question)")}</span>
+    <span class="a" style="color:var(--muted);font-size:13px">${x.attempts.length} attempt${x.attempts.length > 1 ? "s" : ""} · ${esc(x.source)}</span>
+    <span class="pill ${x.status === "certified" ? "ok" : "no"}">${x.status === "certified" ? "Certified" : "Declined"}</span></button>
+    <div class="body" hidden></div></div>`).join("")
+    : `<div class="panel blank">No requests yet. Run one in the console, or point a client at <span class="num">${location.origin}/v1</span>.</div>`;
+  $("#rows").querySelectorAll(".trace>button").forEach((b, i) => b.onclick = () => {
+    const body = b.nextElementSibling, open = body.hidden; body.hidden = !open; b.setAttribute("aria-expanded", open);
+    if (open && !body.innerHTML) body.innerHTML = staticTrace(t[i]);
+  });
+}
+/* overview figures, drawn from /choke/evidence (the result files) */
+const SHORT = {"gpt-3.5-turbo-0613": "GPT-3.5", "gpt-4-0613": "GPT-4", "llama-2-13b-chat": "Llama-2 13B",
+  "llama-2-70b-chat": "Llama-2 70B", "llama-2-7b-chat": "Llama-2 7B", "mistral-7B-instruct": "Mistral 7B"};
+async function loadEvidence() {
+  const E = await (await fetch("/choke/evidence")).json();
+  const I = E.inflation;
+  if (I) {
+    const W = 560, H = 330, x1 = 150, x2 = 410, y = v => 290 - v * 600;
+    const line = (d, col, name, dy) => {
+      const a = I[d];
+      return `<g><line x1="${x1}" x2="${x1}" y1="${y(a.first_ci[0])}" y2="${y(a.first_ci[1])}" stroke="${col}" stroke-width="2" opacity=".4"/>
+        <line x1="${x2}" x2="${x2}" y1="${y(a.retry_ci[0])}" y2="${y(a.retry_ci[1])}" stroke="${col}" stroke-width="2" opacity=".4"/>
+        <line class="draw" x1="${x1}" y1="${y(a.first)}" x2="${x2}" y2="${y(a.retry)}" stroke="${col}" stroke-width="3" stroke-linecap="round"/>
+        <circle cx="${x1}" cy="${y(a.first)}" r="6" fill="var(--sheet)" stroke="${col}" stroke-width="3"/>
+        <circle cx="${x2}" cy="${y(a.retry)}" r="6.5" fill="${col}"/>
+        <text class="val" x="${x1 - 14}" y="${y(a.first) + 4 + dy}" text-anchor="end">${pct(a.first, 1)}</text>
+        <text class="lbl" x="${x2 + 14}" y="${y(a.retry) + 1}" style="fill:${col}">${pct(a.retry, 1)}</text>
+        <text x="${x2 + 14}" y="${y(a.retry) + 18}">${name}</text></g>`;
+    };
+    const grid = [0, .1, .2, .3, .4].map(v => `<line class="grid" x1="70" x2="${W - 10}" y1="${y(v)}" y2="${y(v)}"/><text class="axis" x="60" y="${y(v) + 4}" text-anchor="end">${v * 100}%</text>`).join("");
+    const ratio = (I.reasoning.retry / I.reasoning.first).toFixed(1);
+    $("#slope").innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Wrong among passed outputs, first attempt vs retry: reasoning ${pct(I.reasoning.first, 1)} to ${pct(I.reasoning.retry, 1)}; document Q&amp;A ${pct(I.document_qa.first, 1)} to ${pct(I.document_qa.retry, 1)}">
+      ${grid}<text x="${x1}" y="318" text-anchor="middle" style="font-weight:600;fill:var(--ink)">First attempt</text>
+      <text x="${x2}" y="318" text-anchor="middle" style="font-weight:600;fill:var(--ink)">Retry after a rejection</text>
+      ${line("document_qa", "var(--ink-2)", "Document Q&amp;A", -8)}${line("reasoning", "var(--fail)", "Math reasoning", 9)}
+      <text x="${(x1 + x2) / 2 - 18}" y="${y((I.reasoning.first + I.reasoning.retry) / 2) - 12}" text-anchor="middle" style="font:500 30px var(--serif);fill:var(--fail)">${ratio}&times;</text></svg>`;
+    $("#srcA").textContent = `${I.reasoning.n_questions} math problems (gold answers, label-free checker) and ${I.document_qa.n_questions} documents (human labels, LettuceDetect). Whiskers: 95% bootstrap intervals over questions.`;
+  }
+  if (E.held_out) {
+    const block = (m, title) => {
+      const rows = E.held_out.filter(r => r.method === m), eps = [...new Set(rows.map(r => r.eps))].sort(), tg = [...new Set(rows.map(r => r.target))];
+      const v = rows.filter(r => r.violation).length;
+      return `<div><h4>${title}<span class="${v ? "bad" : "good"}">${v} of ${rows.length} broken</span></h4><div class="mxg"><span></span>${eps.map(e => `<span class="hd">${pct(e)}</span>`).join("")}
+        ${tg.map(t => `<span class="nm">${SHORT[t] || t}</span>` + eps.map(e => { const r = rows.find(x => x.target === t && x.eps === e);
+          return `<span class="cell ${r.violation ? "v" : "h"}" title="${SHORT[t] || t}, budget ${pct(e)}: ${pct(r.pi, 1)} wrong among certified">${icon(r.violation ? "x" : "check")}</span>`; }).join("")).join("")}</div></div>`;
+    };
+    $("#matrix").innerHTML = `<div class="mx">${block("answer-level", "Standard calibration")}${block("CAR+shift", "choke")}</div>`;
+  }
+  if (E.outcome) {
+    const name = {"none": ["No guard", "the LLM just answers"], "block": ["Check and block", "what grounding filters do"], "choke": ["choke, 20% budget", "per-attempt bars, held-out halves"]};
+    $("#outcome").innerHTML = `<div class="oc">${E.outcome.map(o => `<div class="ocr ${o.policy === "choke" ? "us" : ""}">
+      <div class="on">${name[o.policy][0]}<span>${name[o.policy][1]}</span></div><div class="bars">
+      <div class="h">Hallucinated, delivered<i><b style="width:0" data-w="${o.halluc}"></b></i><em>${o.halluc.toFixed(1)}%</em></div>
+      <div class="c">Questions answered<i><b style="width:0" data-w="${o.coverage}"></b></i><em>${o.coverage.toFixed(0)}%</em></div></div></div>`).join("")}</div>`;
+    requestAnimationFrame(() => requestAnimationFrame(() => document.querySelectorAll("#outcome b[data-w]").forEach(b => b.style.width = b.dataset.w + "%")));
+  }
+}
+document.querySelectorAll("[data-goto]").forEach(b => b.onclick = () => document.querySelector(`nav [data-tab="${b.dataset.goto}"]`).click());
+loadEvidence().catch(() => {});
+setInterval(() => { if (!$("#traffic").hidden) loadTraffic(); }, 4000);
+loadConfig().catch(() => { $("#status").innerHTML = '<i class="dot off"></i><span>Server unreachable</span>'; });
+</script>
+</body>
+</html>

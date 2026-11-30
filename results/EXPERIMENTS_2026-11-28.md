@@ -1,0 +1,73 @@
+# Pre-registered experiments, results as of 2026-11-28
+
+Protocol: `results/live_hotpot/PREREGISTRATION.md` (main text + amendments 1 and 2, all written before the data
+they cover). Analysis: `scripts/78_strategy_tournament.py` (50 question-halves, delta = 0.1, K = 4); retry inflation
+(H4) at checker risk < 0.5. Raw samples: `data/external/exp_runs/` (gitignored; Kaggle outputs).
+
+## Runs
+
+| run | generator | domain | checker | accuracy | checker AUROC | status |
+|---|---|---|---|---|---|---|
+| math-1 | Qwen2.5-1.5B-Instruct | MATH-500 x 8 | Math-Shepherd PRM | 0.529 | 0.837 | analysed (stage 78 main) |
+| math-2 | Qwen2.5-Math-1.5B-Instruct | MATH-500 x 8 | Math-Shepherd PRM | 0.721 | 0.772 | analysed |
+| math-3 | SmolLM2-1.7B-Instruct | MATH-500 x 8 | Math-Shepherd PRM | 0.193 | 0.870 | analysed; too weak to certify anything at 15-20% |
+| math-4 | Phi-3.5-mini-instruct | MATH-500 x 8 | Math-Shepherd PRM | 0.457 | 0.818 | analysed |
+| judge | Qwen2.5-1.5B-Instruct | MATH-500 x 8 | Qwen2.5-7B judge P(yes) | 0.529 | 0.922 | analysed (fixed rerun; the first run was invalid: surface forms of "Yes"/"No" overwrote each other, AUROC 0.177) |
+| rag-1 | Qwen2.5-7B-Instruct | HotpotQA 1,000 x 8 | LettuceDetect (token max) | 0.511 | 0.861 | analysed |
+| rag-2 | Phi-3.5-mini-instruct | HotpotQA 1,000 x 8 | LettuceDetect (token max) | 0.726 | 0.551 | analysed |
+| live | allam-2-7b, gpt-oss-20b/120b, qwen3.8-27b | HotpotQA 200 x 4 | LettuceDetect | | | Groq collection incomplete (daily limits) |
+
+## Hypotheses
+
+**H4, retry inflation (wrong share among checker passes, first attempt vs retry after a rejection):** holds in every run.
+
+| run | first attempt | retry |
+|---|---|---|
+| math-1 (stage 75) | 0.313 [0.284, 0.340] | 0.594 [0.550, 0.634] |
+| math-2 | 0.203 [0.170, 0.234] | 0.469 [0.399, 0.539] |
+| math-3 | 0.448 [0.389, 0.509] | 0.638 [0.585, 0.694] |
+| math-4 | 0.306 (n = 1,228) | 0.566 (n = 615) |
+| judge | 0.240 (n = 1,629) | 0.618 (n = 511) |
+| rag-1 | 0.202 [0.175, 0.229] | 0.347 [0.267, 0.432] |
+| rag-2 | 0.261 [0.236, 0.287] | 0.394 [0.276, 0.516] |
+
+**H1, a single bar breaks its budget in > 10% of splits:** math yes (math-1: 38-76% across eps; math-2: 36-56%);
+math-4: 12% at eps 0.2, 62% at 0.3. HotpotQA no (the single bar is either infeasible or valid there).
+
+**H2, validity of CAR and posterior (<= 10% of splits):** posterior holds in every run and budget. CAR fails once
+(math-2, eps = 0.2: 12%).
+
+**H3 (primary), posterior answers more than CAR at eps = 0.2:**
+- math-1: +14.5 [+13.0, +16.1]; math-2: +14.7 [+11.5, +17.8] (and +20.6 [+15.5, +25.8] at eps = 0.15). Holds.
+- judge (LLM-judge checker): +44.6 [+40.5, +47.9] (47.8% answered vs CAR's 3.2%); +43.1 at eps 0.15; -3.5 [-4.7, -2.5] at eps 0.3; single bar breaks in 28% (eps 0.2) and 88% (eps 0.3) of splits. Holds at 0.15 and 0.2.
+- math-4: +22.8 [+18.4, +27.1] (29.0% answered vs CAR's 6.2%); +12.6 [+8.9, +16.5] at eps 0.15. Holds.
+- math-3: no coverage for any method at 15-20% (generator too weak). Not informative.
+- HotpotQA (rag-1, rag-2, pooled): nothing is certifiable at eps <= 0.2 by any method (among answers with risk
+  < 0.02 the wrong rate is already 20-26%). At eps = 0.3: rag-1 -5.2 [-10.2, -1.4], rag-2 +3.5 [-11.2, +18.4].
+  **H3 fails for HotpotQA.**
+
+## Why it fails on HotpotQA: a prediction of the theory, checked
+
+Agreement among resamples is evidence of correctness only if wrong answers rarely repeat (collision rate c small)
+while correct ones do. Measured share of answers that repeat another sample's answer for the same question:
+
+| run | wrong answers (c) | correct answers | posterior gain at eps 0.2 |
+|---|---|---|---|
+| math-1 | 0.29 | 0.97 | +14.5 |
+| math-2 | 0.49 | 0.99 | +14.7 |
+| math-3 | 0.23 | 0.80 | (no coverage) |
+| math-4 | 0.33 | 0.96 | +22.8 |
+| rag-1 | 0.96 | 0.98 | not certifiable (eps 0.3: -5.2) |
+| rag-2 | 0.85 | 0.91 | not certifiable (eps 0.3: +3.5, n.s.) |
+
+On multi-hop RAG the model repeats the same wrong entity across samples (a misreading of the passages is a
+property of the question, not of the sample), so agreement carries no information, exactly as the collision
+condition predicts. In math, wrong derivations scatter and agreement separates correct from wrong.
+
+## What this supports and what it does not
+- Supported: retry inflation in 5 runs, 2 domains, 2 checker families; validity of attempt-indexed risk control;
+  value-conditioned acceptance gains of ~15-21 points of coverage on math with 2 generators; a falsifiable
+  condition (low wrong-answer collision) that predicts where the gain appears and where it does not.
+- Not supported: any gain from agreement on multi-hop RAG; certification of short HotpotQA answers at <= 20% with
+  LettuceDetect (its scores separate wrong short answers poorly: AUROC 0.55 for Phi-3.5).
+- Pending: the live Groq runs (3 of 4 models stopped at the free tier's daily limit).

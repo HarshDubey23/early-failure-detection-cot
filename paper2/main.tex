@@ -1,0 +1,353 @@
+\documentclass[10pt,twocolumn]{article}
+\usepackage[margin=0.75in,columnsep=0.25in]{geometry}
+\usepackage{times}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage[hidelinks]{hyperref}
+\usepackage[font=small,labelfont=bf]{caption}
+\usepackage{microtype}
+\usepackage{enumitem}
+\setlist{nosep,leftmargin=*}
+\graphicspath{{figures/}}
+\newtheorem{proposition}{Proposition}
+\newtheorem{corollary}{Corollary}
+\theoremstyle{definition}
+\newtheorem{assumption}{Assumption}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\Prob}{\mathbb{P}}
+
+\title{\Large\bfseries Every Retry Makes the Checker's ``Yes'' Less True:\\Attempt-Indexed and Value-Conditioned Risk Control for Generate--Verify--Retry Loops}
+\author{Harsh Dubey \quad Harshit Saini \quad Prashant Jain\\ Himanshu Kumar \quad Gaurav Kaushal \quad Rohit Chaudhary\\
+\small Dept.\ of CSE (AI\&ML), KIET Group of Institutions, Ghaziabad, India}
+\date{}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+LLM systems routinely retry a generation until a checker accepts it: a hallucination detector for retrieval-augmented
+answers, a process reward model or a judge for reasoning. It is known that a pass which follows rejections is more
+often a false positive, because rejections select hard questions \cite{stroebl2026,rao2026}. We turn this observation
+into a deployable acceptance rule with a finite-sample guarantee on the error rate of delivered answers. Three results.
+(i)~A tilting argument shows when the delivered error must rise with the attempt index, and that a single
+acceptance threshold calibrated on first answers therefore breaks its budget inside a retry loop: across 50
+calibration/test splits it does so in up to 88\% of splits on math reasoning (66\% at a 20\% budget in our main
+run), and on 12 of 24 held-out
+generator/budget cells on RAGTruth. (ii)~Attempt-indexed risk control (one Learn-then-Test threshold per attempt) keeps the
+budget, and a label-free shift step keeps it on generators never seen in calibration (0 of 24 cells with
+LettuceDetect, 4 of 24 with MiniCheck). (iii)~Because every retry is a fresh sample from the empty prefix, the
+attempts a loop has already paid for are free evidence about the question's success probability $v_0$. Thresholding
+a cross-fitted posterior that uses this evidence is coverage-optimal among rules on those features and keeps the
+guarantee: at a 20\% budget it answers +14.5 to +44.6 percentage points more math questions than attempt-indexed
+control alone, across four generator/checker runs (three of them pre-registered), with no extra model calls. A collision
+condition from the analysis predicts where the gain disappears: on multi-hop retrieval QA, models repeat the same
+wrong entity (85--96\% of wrong answers recur) and the gain vanishes, as predicted. The replication runs were
+pre-registered, and we report their failed hypotheses alongside the others. Code and data: \url{https://github.com/HarshDubey23/early-failure-detection-cot}.
+\end{abstract}
+
+\section{Introduction}
+A common pattern in deployed LLM systems is \emph{generate, check, retry}: draw an answer, score it with a checker,
+and if the score is bad, draw again, up to a budget of $K$ attempts; abstain if nothing passes. Retrieval-augmented
+assistants use hallucination detectors as checkers \cite{lettucedetect,minicheck}; reasoning systems use process
+reward models or LLM judges \cite{wang2024shepherd,lightman2023}. Guarantees for such systems are usually stated for
+a single accept/abstain decision \cite{angelopoulos2022ltt,mohri2024,pang2025,mohandas2026}. A retry loop is not a
+single decision: the question that reaches attempt $k$ is, by selection, one on which $k-1$ earlier attempts failed.
+
+Prior work shows the consequence: the false-positive rate of a resampling loop grows with the number of attempts
+\cite{stroebl2026}, and for marginal tasks the expected false-positive rate is strictly increasing in the number of
+samples \cite{rao2026}. Compute allocation under imperfect verifiers has also been studied \cite{iyengar2026}. What
+is missing is an acceptance rule for retry loops that (a)~controls the error rate of \emph{delivered} answers with a
+finite-sample guarantee, (b)~survives a change of generator without new labels, and (c)~uses the information a loop
+collects anyway. This paper provides such a rule and tests it in pre-registered experiments.
+
+Our starting point is an earlier finding of ours on reasoning traces \cite{dubey2026}: failures are decided by the
+problem more than by the path. A large share of failed traces have near-zero success probability from the empty
+prefix ($v_0$), and the human-labelled first error is often not where the outcome was decided. If failure is a
+property of the question, retries of the same question are correlated, and every retry is a counterfactual resample
+that estimates $v_0$. We make this precise and use it.
+
+\paragraph{Contributions.}
+\begin{itemize}
+\item A model of the retry loop and a proposition stating when the error rate among accepted answers increases with
+the attempt index (Prop.~\ref{prop:inflation}); measured in seven runs over two domains and three checker types.
+\item \textbf{Attempt-indexed risk control (CAR):} one Learn-then-Test threshold per attempt, with a delivered-error
+guarantee (Prop.~\ref{prop:valid}) and a label-free adaptation of the first threshold to an unseen generator.
+\item \textbf{Value-conditioned acceptance:} a cross-fitted posterior over the loop's own history (agreement with
+earlier attempts, earlier scores), thresholded per attempt; optimal among rules on those features
+(Cor.~\ref{cor:np}) and valid by construction.
+\item A \textbf{collision condition} (Prop.~\ref{prop:collision}) that predicts in which domains agreement carries
+information, checked against measured collision rates.
+\item An open layer (\texttt{choke}) that applies the rule in front of any OpenAI-compatible model.
+\end{itemize}
+
+\paragraph{What is not new.} The phenomenon that passes after rejection are less reliable is published
+\cite{stroebl2026,rao2026}; we confirm it rather than discover it. Self-consistency as a correctness signal
+\cite{wang2023sc} and as a conformal score are established. Errors correlate within model providers and families
+\cite{kim2025}. Removing unsupported claims with a guarantee is established \cite{mohri2024}. Our contribution is the
+acceptance rule for retry loops, its guarantee and its free-evidence variant, and the evidence for where it helps.
+
+\section{Related work}
+\textbf{Risk control for LLM outputs.} Learn-then-Test \cite{angelopoulos2022ltt} turns any family of thresholds
+into a risk-controlling choice; conformal language modeling \cite{quach2024} calibrates a sample-until-stop process;
+conformal factuality \cite{mohri2024} removes claims to meet a guarantee. Pang et al.\ \cite{pang2025} gate outputs
+with conformal risk control and list regenerate and escalate as actions, but their guarantee covers a single
+ship/abstain decision and they leave dependence between attempts to future work. Chance-constrained inference
+\cite{mohandas2026} certifies a per-input violation probability with an anytime-valid sequential test; its threshold
+does not vary with the attempt index and it assumes independent samples given the input.
+\textbf{Imperfect verifiers.} Stroebl et al.\ \cite{stroebl2026} show that resampling against a verifier with false
+positives has limits and that the optimal number of attempts is small; Rao et al.\ \cite{rao2026} prove the rising
+false-positive rate; SPLIT \cite{iyengar2026} plans budgets from a labelled pilot and bounds planner regret, not
+delivered error. \textbf{Correlated errors.} Kim et al.\ \cite{kim2025} measure error correlation across over 350
+LLMs. \textbf{Selective prediction.} Thresholding the conditional error is optimal for selective classification
+\cite{geifman2017}. \textbf{Label shift.} We adapt the first threshold with black-box shift estimation \cite{lipton2018}.
+
+\section{Model and theory}
+\label{sec:theory}
+A question $q$ is drawn from a population. Attempts $Y_1,Y_2,\dots$ are i.i.d.\ given $q$; each is correct with
+probability $v(q)=v_0$ (the success probability from the empty prefix). A checker produces a score $S$; at attempt $k$
+the loop accepts if $S<\tau_k$. Write $a(q)=\Prob(\text{accept}\mid\text{correct},q)$,
+$b(q)=\Prob(\text{accept}\mid\text{wrong},q)$, the acceptance mass $m(q)=v a+(1-v)b$, the rejection probability
+$\rho(q)=1-m(q)$, and the false-accept share $f(q)=(1-v)b/m$. For a fixed threshold, $q$ reaches attempt $k$ with
+probability $\rho^{k-1}$, so
+\begin{equation}
+\pi_k \equiv \Prob(\text{wrong}\mid\text{accepted at }k) = \frac{\E[\rho^{k-1} m f]}{\E[\rho^{k-1} m]} = \E_{\nu_k}[f],
+\end{equation}
+where $\nu_k$ is the population of questions tilted by $\rho^{k-1}m$.
+
+\begin{proposition}[Retry inflation]\label{prop:inflation}
+If $\rho$ and $f$ are co-monotone in $q$ (both non-decreasing in a scalar difficulty index), then $\pi_{k+1}\ge\pi_k$ for
+every $k$, with equality only if $\rho$ or $f$ is constant on the support of $\nu_k$.
+\end{proposition}
+\begin{proof}
+$\nu_{k+1}$ is $\nu_k$ tilted by $\rho$, so $\pi_{k+1}=\E_{\nu_k}[\rho f]/\E_{\nu_k}[\rho]
+=\pi_k+\mathrm{Cov}_{\nu_k}(\rho,f)/\E_{\nu_k}[\rho]$. Co-monotone functions have non-negative covariance
+(Chebyshev's sum inequality).
+\end{proof}
+The condition is what one expects when failure is decided by the question: hard questions (low $v$) are both
+rejected more often and, among what is accepted, more often wrong. A threshold set so that $\pi_1\le\varepsilon$ then
+delivers $\sum_k w_k\pi_k\ge\pi_1$, where $w_k$ is the share of accepted answers from attempt $k$, and can exceed
+$\varepsilon$.
+
+\paragraph{Agreement as free evidence about $v_0$.} Let answers live in a discrete space, with a unique correct
+answer, and let a wrong attempt's answer be drawn from a question-specific distribution with collision probability
+$c(q)=\sum_a \Prob(a\mid\text{wrong},q)^2$.
+\begin{proposition}[Collision condition]\label{prop:collision}
+For attempt $k$, let $A_k$ be the event that its answer equals an earlier attempt's answer. Then
+$\Prob(A_k\mid\text{correct},q)=1-(1-v)^{k-1}$ and $\Prob(A_k\mid\text{wrong},q)\le 1-\bigl(1-(1-v)c\bigr)^{k-1}\le(k-1)(1-v)c$.
+\end{proposition}
+\begin{proof}
+A correct answer is matched iff some earlier attempt is correct. A wrong answer $a$ is matched only by an earlier
+wrong attempt with the same answer; for each earlier attempt this has probability $(1-v)\Prob(a\mid\text{wrong})$, and
+averaging over $a$ gives $(1-v)c$ per attempt; independence across attempts and a union bound give the second form.
+\end{proof}
+The likelihood ratio of agreement is therefore large when $c$ is small (wrong answers scatter) and close to one when
+$c\to1$ (a question has one dominant wrong answer). Agreement should help where wrong answers scatter and not where
+they concentrate; we test this in \S\ref{sec:collision}.
+
+\paragraph{Validity.} Let $X_k$ be any features available at attempt $k$ that do not use the label of attempt $k$,
+and $g_k(X_k)$ a fixed score (possibly learned on data disjoint from calibration).
+\begin{assumption}\label{ass:exch}
+Calibration and deployment questions are exchangeable draws from one population; attempts within a question may
+be dependent in any way.
+\end{assumption}
+\begin{proposition}[Attempt-indexed risk control]\label{prop:valid}
+For each attempt $k\le K$, choose $\tau_k$ by fixed-sequence testing over a grid ordered from strict to lenient,
+rejecting the null $\Prob(\text{wrong}\mid\text{accept at }k)>\varepsilon$ with a level-$\delta/K$ upper confidence bound
+computed on the calibration questions that reach attempt $k$. Under Assumption~\ref{ass:exch} and valid bounds, with
+probability at least $1-\delta$ every attempt satisfies $\Prob(\text{wrong}\mid\text{accepted at }k)\le\varepsilon$, and so
+does the delivered error $\sum_k w_k\Prob(\text{wrong}\mid\text{accepted at }k)$.
+\end{proposition}
+\begin{proof}
+For each $k$, Learn-then-Test with fixed-sequence testing controls the probability of choosing a threshold whose
+risk exceeds $\varepsilon$ at $\delta/K$ \cite{angelopoulos2022ltt}; the thresholds of earlier attempts only define which
+questions reach $k$, a fixed function of calibration data and scores. A union bound over $k$ gives $1-\delta$; the
+delivered error is a convex combination of the per-attempt errors.
+\end{proof}
+In practice the bound for attempt $k$ is a Clopper--Pearson bound on the error among questions that reach $k$ and are
+accepted, with one evidence unit per question (attempts of one question are not independent); averaging a question's
+chains into one weighted outcome is a conservative approximation we did not prove exact, and we report empirical
+violation rates to check it.
+\begin{corollary}[Optimal acceptance]\label{cor:np}
+Among acceptance rules at attempt $k$ that depend on $X_k$ and satisfy $\Prob(\text{wrong}\mid\text{accept})\le\varepsilon$,
+the rule that maximises the accepted share thresholds $\eta_k(X_k)=\Prob(\text{wrong}\mid X_k,\text{reach }k)$ (the
+Neyman--Pearson argument for selective classification \cite{geifman2017}). A cross-fitted estimate of $\eta_k$
+inherits validity from Prop.~\ref{prop:valid} whatever its quality; its quality only affects coverage.
+\end{corollary}
+
+\section{Method}
+\textbf{CAR} (Choke-Aware Restart) calibrates $\tau_1,\dots,\tau_K$ on the raw checker score, attempt by attempt.
+\textbf{CAR+shift} replaces $\tau_1$ for a new generator by a label-free estimate: the checker's false-alarm and miss
+rates from labelled source generators, the new generator's error rate from its unlabelled flag rate (black-box shift
+estimation \cite{lipton2018}), and Bayes' rule, with a bootstrap upper bound. \textbf{Value-conditioned acceptance}
+fits a logistic model for $\eta_k$ on half of the calibration questions from features available at attempt $k$: the
+checker risk, $k$, the number of earlier attempts with the same normalised answer (capped at 2), the best earlier
+risk, and risk$\times$agreement; the other half sets the per-attempt thresholds on the predicted $\eta_k$.
+\textbf{Early stop} additionally abstains when the model gives the next attempt less than 5\% chance of being accepted
+and correct; it changes compute, not what is delivered. Baseline: a \textbf{single bar}, one threshold for all
+attempts calibrated on first answers, which is how detector thresholds are calibrated today. Throughout,
+$\delta=0.1$, $K=4$ unless stated, thresholds on a grid of 49 values, and 50 random halves of the questions
+(calibrate on one, measure on the other). A method is valid if it breaks its budget in at most 10\% of splits.
+
+\section{Experiments}
+\subsection{Data and pre-registration}
+\textbf{RAGTruth} \cite{ragtruth}: 2,675 human-labelled answers from six generators (GPT-3.5, GPT-4, Llama-2
+7/13/70B, Mistral-7B) to 450 sources; a retry is another generator's answer to the same source. Checkers:
+LettuceDetect-base \cite{lettucedetect} and MiniCheck-RoBERTa-Large \cite{minicheck}.
+\textbf{Math}: MATH-500 \cite{lightman2023}, eight solutions per problem (temperature 0.7) from four generators
+(Qwen2.5-1.5B-Instruct, Qwen2.5-Math-1.5B-Instruct \cite{qwen25math}, Phi-3.5-mini, SmolLM2-1.7B), graded against
+the gold answer; checkers: Math-Shepherd PRM \cite{wang2024shepherd} (weakest step) and, for Qwen2.5-1.5B, a
+Qwen2.5-7B-Instruct judge \cite{qwen25} ($1-P(\text{Yes})$).
+\textbf{HotpotQA} \cite{yang2018hotpotqa}: 1,000 dev questions with their two gold and two distractor paragraphs,
+eight short answers each from Qwen2.5-7B-Instruct and Phi-3.5-mini, graded against gold (normalised containment or
+token F1 $\ge0.6$); checker: LettuceDetect. Generation used vLLM \cite{vllm} on two T4 GPUs. The math and HotpotQA
+runs beyond the first math run were specified, with hypotheses, before any of their data existed (pre-registration
+and amendments in the repository). The first run of the judge configuration had a parsing bug (surface forms of
+``Yes''/``No'' overwrote each other, AUROC 0.18); we fixed it, re-ran, and report only the fixed run.
+
+\subsection{Retry inflation is present in every run}
+Fig.~\ref{fig:inflation} shows the wrong share among checker passes (risk $<0.5$), first attempt against a retry
+after a rejection. It rises in all seven math and HotpotQA runs, e.g.\ from 0.31 to 0.59 (Qwen2.5-1.5B, PRM), 0.24 to
+0.62 (same samples, judge checker) and 0.20 to 0.35 (HotpotQA, Qwen2.5-7B). On RAGTruth the rise is smaller (13.3\%
+[11.7, 15.0] to 15.9\% [13.5, 18.3]). Failures cluster by question: on RAGTruth, if one generator hallucinates on a
+source another does so 47\% of the time (29\% otherwise), and 65\% within the Llama-2 family against 41\% across
+families; a retry pass is wrong 22.3\% of the time within a family and 14.7\% across.
+
+\begin{figure}[t]\centering
+\includegraphics[width=\columnwidth]{fig1_inflation.pdf}
+\caption{Wrong share among checker-passed answers on the first attempt (blue) and on a retry after a rejection
+(orange), 95\% bootstrap intervals over questions. Seven runs: four math generators with a PRM, one with an LLM
+judge, and two HotpotQA generators with LettuceDetect.}
+\label{fig:inflation}
+\end{figure}
+
+\subsection{A single bar breaks its budget; CAR does not}
+On RAGTruth, held out one generator at a time (it answers first; the others are fallbacks; $K=3$), the single bar
+breaks the budget on 3 of 6 generators at every $\varepsilon\in\{0.1,0.15,0.2,0.3\}$ (12/24 cells) with LettuceDetect
+and with MiniCheck. CAR+shift breaks it on 0/24 cells with LettuceDetect, answering 72--96\% of questions, and on
+4/24 with MiniCheck (all four on Mistral-7B, where the label-shift assumption fails for that checker). Within the
+same distribution (50 splits), the single bar breaks its budget in 16--32\% of splits ($\varepsilon\le0.2$) and CAR in
+none, answering 90\% of questions at $\varepsilon=0.2$ with 14.6\% wrong among certified answers.
+On math (Table~\ref{tab:math}), the single bar breaks its budget in 38\%, 66\% and 76\% of splits at
+$\varepsilon=0.15,0.2,0.3$; the share grows with the retry budget (50\%, 66\%, 82\% at $K=3,4,5$, $\varepsilon=0.2$).
+CAR stays valid at the price of coverage.
+
+\begin{table}[t]\centering\small
+\caption{Math (Qwen2.5-1.5B, PRM checker, $K=4$, 50 splits): share of splits breaking the budget, wrong share
+among delivered answers, answered share, mean model calls, and answered share against CAR (95\% CI).}
+\label{tab:math}
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{llccccc}\toprule
+$\varepsilon$ & rule & viol. & wrong & answ. & calls & vs CAR\\\midrule
+0.15 & single bar & \textbf{0.38} & .094 & .289 & 3.33 & \\
+ & CAR & 0.00 & .068 & .215 & 3.55 & \\
+ & value-cond. & 0.02 & .053 & .372 & 3.41 & +.157 [.118,.196]\\
+ & + early stop & 0.02 & .053 & .369 & 3.14 & +.154 [.116,.193]\\\midrule
+0.2 & single bar & \textbf{0.66} & .213 & .562 & 2.66 & \\
+ & CAR & 0.02 & .130 & .346 & 3.05 & \\
+ & value-cond. & 0.04 & .111 & .491 & 3.09 & +.145 [.130,.161]\\
+ & + early stop & 0.04 & .111 & .487 & 2.85 & +.141 [.126,.155]\\\midrule
+0.3 & single bar & \textbf{0.76} & .326 & .789 & 2.02 & \\
+ & CAR & 0.00 & .228 & .527 & 2.45 & \\
+ & value-cond. & 0.00 & .192 & .578 & 2.56 & +.051 [.036,.066]\\\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Free evidence about $v_0$ answers more questions}
+Thresholding the value-conditioned posterior answers +15.7, +14.5 and +5.1 points more math questions than CAR at
+$\varepsilon=0.15,0.2,0.3$, with a lower wrong share among delivered answers and validity intact (Table~\ref{tab:math});
+early stopping cuts model calls by 8\% at the same coverage. A hand-set rule (halve the risk of an answer that
+repeats an earlier one) also helps, but its gain depends on the discount (+3.3, +8.5, +12.0 points for 0.25, 0.5,
+0.75 at $\varepsilon=0.2$), while the posterior gives +14.5 in each case; the gain holds for $K=3$ (+11.4) and $K=5$
+(+14.4). Delivering the most common answer instead of the accepted one adds nothing.
+
+\textbf{Pre-registered replication.} Table~\ref{tab:runs} and Fig.~\ref{fig:coverage} report every pre-registered
+run at $\varepsilon=0.2$. The posterior was valid in every run (at most 4\% of splits). CAR broke its budget in one cell
+(Qwen2.5-Math, $\varepsilon=0.2$: 12\% of splits). Coverage gains over CAR: Qwen2.5-Math +14.7 [11.5, 17.8] (+20.6 at
+$\varepsilon=0.15$), Phi-3.5 +22.8 [18.4, 27.1], and the judge checker +44.6 [40.5, 47.9], where CAR answers 3.2\% and
+the posterior 47.8\%. At $\varepsilon=0.3$ the posterior answers about 3.5 points fewer questions than CAR on two math runs while
+delivering fewer wrong answers. SmolLM2 (19\% accuracy) is too weak for any rule to certify at $\varepsilon\le0.2$.
+
+\begin{table}[t]\centering\small
+\caption{Pre-registered runs at $\varepsilon=0.2$: accuracy, wrong-answer collision rate $c$ (share of wrong answers
+repeated by another sample of the same question) and answered share (CAR $\to$ value-conditioned). $^\dagger$CAR broke
+its budget in 12\% of splits. --: nothing certifiable by any rule.}
+\label{tab:runs}
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{lccc}\toprule
+run (generator / checker) & acc. & $c$ & answered\\\midrule
+Qwen2.5-1.5B / PRM & .53 & .29 & .346 $\to$ .491\\
+Qwen2.5-Math-1.5B / PRM & .72 & .49 & .534$^\dagger\to$ .681\\
+Phi-3.5-mini / PRM & .46 & .33 & .062 $\to$ .290\\
+SmolLM2-1.7B / PRM & .19 & .23 & --\\
+Qwen2.5-1.5B / judge & .53 & .29 & .032 $\to$ .478\\
+HotpotQA Qwen2.5-7B / LD & .51 & .96 & --\\
+HotpotQA Phi-3.5 / LD & .73 & .85 & --\\\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]\centering
+\includegraphics[width=\columnwidth]{fig2_coverage.pdf}
+\caption{Answered share at a 20\% hallucination budget: CAR (grey) and value-conditioned acceptance (green), with each
+run's wrong-answer collision rate $c$. The gain appears where wrong answers scatter (low $c$).}
+\label{fig:coverage}
+\end{figure}
+
+\subsection{Where the gain disappears, and why}
+\label{sec:collision}
+The primary pre-registered hypothesis for HotpotQA (a coverage gain at $\varepsilon=0.2$) failed: no rule certifies
+anything at $\varepsilon\le0.2$, and at $\varepsilon=0.3$ the posterior answers 5.2 [1.4, 10.2] points fewer questions than
+CAR on Qwen2.5-7B and +3.5 (n.s.) on Phi-3.5. Prop.~\ref{prop:collision} predicts this. On math, 23--49\% of wrong
+answers recur within a question against 80--99\% of correct ones; on HotpotQA, 85--96\% of wrong answers recur
+(Table~\ref{tab:runs}): a model that misreads the passages gives the same wrong entity every time, so agreement
+carries no information. The same pattern is what the problem-not-path view of failure predicts. Two further limits
+apply to HotpotQA: among answers with LettuceDetect risk below 0.02, 20--26\% are wrong, so the checker itself sets an
+error floor above 20\%; and LettuceDetect separates short wrong answers poorly (AUROC 0.55 for Phi-3.5).
+
+\section{System}
+The rule ships as \texttt{choke}, an OpenAI-compatible proxy and Python library: an application changes its base
+URL, and each response carries a certificate (budget, attempt, threshold) or a refusal. Retries go to a different
+model family by default, and the first threshold refits to live traffic without labels (CAR+shift).
+
+\section{Limitations}
+The guarantee holds for traffic exchangeable with the calibration data; the label-free shift step assumes the
+checker's error rates transfer across generators, which failed for MiniCheck on Mistral-7B. Our per-question
+weighting of the confidence bound is an approximation (\S\ref{sec:theory}); empirical violation rates stayed within
+$\delta$ except one CAR cell at 12\%. Math gains come from four small generators and one dataset; the RAG evidence
+for value-conditioning is negative; HotpotQA answers were graded automatically against gold, not by people. Retry
+inflation itself is not our discovery. A live run with four API models (200 HotpotQA questions) was cut short by
+rate limits and is not reported.
+
+\section{Conclusion}
+In a generate--verify--retry loop the checker's ``yes'' gets less reliable with every retry, so a threshold
+calibrated on first answers does not keep its promise. Calibrating one threshold per attempt does, and the attempts a
+loop has already made are free evidence about how hard the question is: using them answers substantially more
+questions at the same guarantee wherever wrong answers scatter, and, as the collision condition predicts, nothing
+where they do not.
+
+\begin{thebibliography}{99}\small
+\bibitem{stroebl2026} B.~Stroebl, S.~Kapoor, and A.~Narayanan, ``The limits of inference scaling through resampling,'' arXiv:2411.17501, 2026.
+\bibitem{rao2026} J.~Rao, Z.~Yu, X.~Liu, \emph{et al.}, ``Mining or synthesis? Rethinking exploration efficiency in iterative alignment of mathematical reasoning,'' arXiv:2602.05370, 2026.
+\bibitem{iyengar2026} S.~Iyengar, ``Sample, mix, or verify? Allocating test-time compute under imperfect verifiers,'' arXiv:2610.23255, 2026.
+\bibitem{mohandas2026} S.~Mohandas, ``Chance-constrained inference for hallucination risk control in large language models,'' \emph{TMLR}, 2026 (arXiv:2602.01637).
+\bibitem{pang2025} L.~Pang, L.~Huang, J.~Lin, T.~Wang, A.~Aue, and C.~E.~Priebe, ``Taming variability: Randomized and bootstrapped conformal risk control for LLMs,'' arXiv:2509.23007, 2025.
+\bibitem{kim2025} E.~Kim, A.~Garg, K.~Peng, and N.~Garg, ``Correlated errors in large language models,'' in \emph{ICML}, 2025.
+\bibitem{quach2024} V.~Quach, A.~Fisch, T.~Schuster, \emph{et al.}, ``Conformal language modeling,'' in \emph{ICLR}, 2024.
+\bibitem{angelopoulos2022ltt} A.~N.~Angelopoulos, S.~Bates, E.~J.~Cand\`es, \emph{et al.}, ``Learn then test: Calibrating predictive algorithms to achieve risk control,'' arXiv:2110.01052, 2022.
+\bibitem{lipton2018} Z.~C.~Lipton, Y.-X.~Wang, and A.~Smola, ``Detecting and correcting for label shift with black box predictors,'' in \emph{ICML}, 2018.
+\bibitem{minicheck} L.~Tang, P.~Laban, and G.~Durrett, ``MiniCheck: Efficient fact-checking of LLMs on grounding documents,'' in \emph{EMNLP}, 2024.
+\bibitem{geifman2017} Y.~Geifman and R.~El-Yaniv, ``Selective classification for deep neural networks,'' in \emph{NeurIPS}, 2017.
+\bibitem{mohri2024} C.~Mohri and T.~Hashimoto, ``Language models with conformal factuality guarantees,'' in \emph{ICML}, 2024.
+\bibitem{wang2023sc} X.~Wang, J.~Wei, D.~Schuurmans, Q.~Le, E.~Chi, S.~Narang, A.~Chowdhery, and D.~Zhou, ``Self-consistency improves chain of thought reasoning in language models,'' in \emph{ICLR}, 2023.
+\bibitem{lettucedetect} \'A.~Kov\'acs and G.~Recski, ``LettuceDetect: A hallucination detection framework for RAG applications,'' arXiv:2502.17125, 2025.
+\bibitem{ragtruth} C.~Niu, Y.~Wu, J.~Zhu, S.~Xu, K.~Shum, R.~Zhong, J.~Song, and T.~Zhang, ``RAGTruth: A hallucination corpus for developing trustworthy retrieval-augmented language models,'' in \emph{ACL}, 2024.
+\bibitem{wang2024shepherd} P.~Wang \emph{et al.}, ``Math-Shepherd: Verify and reinforce LLMs step-by-step without human annotations,'' in \emph{ACL}, 2024.
+\bibitem{lightman2023} H.~Lightman, V.~Kosaraju, Y.~Burda, H.~Edwards, B.~Baker, T.~Lee, J.~Leike, J.~Schulman, I.~Sutskever, and K.~Cobbe, ``Let's verify step by step,'' arXiv:2305.20050, 2023.
+\bibitem{yang2018hotpotqa} Z.~Yang, P.~Qi, S.~Zhang, Y.~Bengio, W.~W.~Cohen, R.~Salakhutdinov, and C.~D.~Manning, ``HotpotQA: A dataset for diverse, explainable multi-hop question answering,'' in \emph{EMNLP}, 2018.
+\bibitem{qwen25} A.~Yang \emph{et al.}, ``Qwen2.5 technical report,'' arXiv:2412.15115, 2024.
+\bibitem{qwen25math} A.~Yang \emph{et al.}, ``Qwen2.5-Math technical report: Toward mathematical expert model via self-improvement,'' arXiv:2409.12122, 2024.
+\bibitem{vllm} W.~Kwon \emph{et al.}, ``Efficient memory management for large language model serving with PagedAttention,'' in \emph{SOSP}, 2023.
+\bibitem{dubey2026} H.~Dubey, H.~Saini, P.~Jain, H.~Kumar, G.~Kaushal, and R.~Chaudhary, ``Errors are not choke points: Counterfactual localisation of LLM reasoning failures, and why restart is hard to beat,'' 2026. \url{https://github.com/HarshDubey23/early-failure-detection-cot}
+\end{thebibliography}
+\end{document}

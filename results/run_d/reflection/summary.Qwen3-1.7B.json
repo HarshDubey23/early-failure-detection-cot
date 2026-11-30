@@ -1,0 +1,42 @@
+{
+  "model": "Qwen3-1.7B",
+  "n_traces": 24,
+  "exploratory": true,
+  "point_and_95ci": {
+    "recovered_share": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "markers_after_drop_mean": [
+      14.0,
+      7.333333333333333,
+      21.0
+    ],
+    "slope_dv_per_marker_density": [
+      0.0015989673485087815,
+      -0.013552698697647487,
+      0.017873122103013464
+    ],
+    "slope_dvfin_per_marker_density": [
+      0.006486043086679264,
+      -0.027375093665268146,
+      0.03582449757678819
+    ],
+    "marker_rate_before_drop": [
+      1.036118859307274,
+      0.4266032707470509,
+      1.771190731879524
+    ],
+    "marker_rate_after_drop": [
+      1.5651320504437016,
+      1.1713553105875771,
+      1.9640020218399319
+    ]
+  },
+  "counts": {
+    "n_big_drops": 8,
+    "n_intervals": 191,
+    "n_drop_traces": 10
+  }
+}

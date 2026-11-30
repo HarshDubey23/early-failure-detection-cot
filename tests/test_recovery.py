@@ -215,3 +215,13 @@ def test_cluster_bootstrap_widens_with_clustering():
 def test_binary_agreement():
     a = S.binary_agreement([1, 1, 0, 0], [1, 0, 0, 0])
     assert a["precision"] == 0.5 and a["recall"] == 1.0 and a["accuracy"] == 0.75
+
+
+def test_token_scores_do_not_leak_into_previous_sentence():
+    # " It" starts on the space that ends sentence 1; its score belongs to sentence 2 only
+    from src.recovery.engine import token_probs_to_sentences
+    text = "The dam is 226 m tall. It was built by Napoleon."
+    i = text.index(" It")
+    toks = [(0, 3, 0.01), (4, 7, 0.01), (i, i + 3, 0.97), (i + 3, len(text), 0.95)]
+    out = token_probs_to_sentences(text, toks)
+    assert out["sent_scores"] == [0.01, 0.97]

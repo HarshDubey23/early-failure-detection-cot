@@ -1,0 +1,17 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "pulsing-dot",
+        "value": "*",
+        "files": [
+          "choke/web/index.html"
+        ],
+        "createdAt": "2026-11-26T17:02:06.642Z",
+        "reason": "agent decided: the pulse appears only inside an attempt while its upstream call or sentence check is in flight, and stops when the verdict arrives"
+      }
+    ]
+  }
+}

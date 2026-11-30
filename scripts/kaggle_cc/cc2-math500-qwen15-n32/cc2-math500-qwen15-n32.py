@@ -1,4 +1,5 @@
 """Kaggle (2x T4), amendment 5 runs G2-G4. One template; the CFG line is the only difference between kernels.
+  mode "rescore_gen": score the generations.jsonl of an earlier generate kernel (kernel source; round 4).
   mode "rescore": score existing MATH-500 samples (private dataset cc-rescore-samples) with new checkers (G2).
   mode "generate": N solutions per problem of DATA with GEN (vLLM, temperature 0.7, top_p 0.95), graded with
   math-verify, token counts and token log-prob summaries saved (G3, G4); then the checkers score every solution.
@@ -81,6 +82,13 @@ off = np.cumsum([0] + [len(x) for x in lps])
 np.savez_compressed("/kaggle/working/exp/token_logprobs.npz", lp=np.concatenate(lps), offsets=off)
 '''
 
+RESCORE_GEN_PY = r'''
+import glob, shutil
+paths = sorted(glob.glob("/kaggle/input/**/generations.jsonl", recursive=True))   # another kernel's generations
+assert len(paths) == 1, paths
+shutil.copy(paths[0], "/kaggle/working/exp/generations.jsonl")
+'''
+
 RESCORE_PY = r'''
 import glob, json
 items = {it["id"]: it["problem"] for it in json.load(open("/kaggle/working/exp/problems.json"))}
@@ -97,10 +105,14 @@ with open("/kaggle/working/exp/generations.jsonl", "w") as f:
 
 QPRM_PY = r'''
 import json, re, torch, torch.nn.functional as F
-from transformers import AutoModel, AutoTokenizer
+from transformers import AutoConfig, AutoModel, AutoTokenizer
 M = "Qwen/Qwen2.5-Math-PRM-7B"
 tok = AutoTokenizer.from_pretrained(M, trust_remote_code=True)
-model = AutoModel.from_pretrained(M, device_map="auto", torch_dtype=torch.float16, trust_remote_code=True).eval()
+cfg = AutoConfig.from_pretrained(M, trust_remote_code=True)
+if getattr(cfg, "pad_token_id", None) is None:      # newer transformers drop the default; the remote code reads it
+    cfg.pad_token_id = tok.pad_token_id if tok.pad_token_id is not None else tok.eos_token_id
+model = AutoModel.from_pretrained(M, config=cfg, device_map="auto", torch_dtype=torch.float16, trust_remote_code=True).eval()
+dev = next(model.parameters()).device
 sep = tok.encode("<extra_0>")[0]
 rows = [json.loads(l) for l in open("/kaggle/working/exp/generations.jsonl")]
 def steps(t):
@@ -111,7 +123,7 @@ with open("/kaggle/working/exp/qprm.jsonl", "w") as f:
         msgs = [{"role": "system", "content": "Please reason step by step, and put your final answer within \\boxed{}."},
                 {"role": "user", "content": r["problem"]},
                 {"role": "assistant", "content": "<extra_0>".join(steps(r["text"])) + "<extra_0>"}]
-        ids = tok.encode(tok.apply_chat_template(msgs, tokenize=False, add_generation_prompt=False), return_tensors="pt")[:, :4000].to(model.device)
+        ids = tok.encode(tok.apply_chat_template(msgs, tokenize=False, add_generation_prompt=False), return_tensors="pt")[:, :4000].to(dev)
         with torch.no_grad():
             p = F.softmax(model(input_ids=ids)[0].float(), dim=-1)[0, :, 1][ids[0] == sep].tolist()
         f.write(json.dumps({"problem_id": r["problem_id"], "k": r["k"], "qprm": min(p) if p else 0.0, "qprm_tokens": int(ids.shape[1])}) + "\n")
@@ -126,6 +138,7 @@ from model_utils.io_utils import prepare_input, prepare_batch_input_for_model, d
 M = "Skywork/Skywork-o1-Open-PRM-Qwen-2.5-1.5B"
 tok = AutoTokenizer.from_pretrained(M, trust_remote_code=True)
 model = PRM_MODEL.from_pretrained(M, device_map="auto", torch_dtype=torch.float16).eval()
+dev = next(model.parameters()).device                # PRM_MODEL has no .device attribute
 rows = [json.loads(l) for l in open("/kaggle/working/exp/generations.jsonl")]
 with open("/kaggle/working/exp/sky.jsonl", "w") as f:
     for i in range(0, len(rows), 8):
@@ -135,7 +148,7 @@ with open("/kaggle/working/exp/sky.jsonl", "w") as f:
         flags = [x[2][:4000] for x in prep]
         ii, am, fl = prepare_batch_input_for_model(ids, flags, tok.pad_token_id)
         with torch.no_grad():
-            _, _, rw = model(input_ids=ii.to(model.device), attention_mask=am.to(model.device), return_probs=True)
+            _, _, rw = model(input_ids=ii.to(dev), attention_mask=am.to(dev), return_probs=True)
         for r, s, n in zip(b, derive_step_rewards(rw, fl), ids):
             f.write(json.dumps({"problem_id": r["problem_id"], "k": r["k"], "sky": min(s) if s else 0.0, "sky_tokens": len(n)}) + "\n")
 '''
@@ -169,12 +182,14 @@ if __name__ == "__main__":
         sh("pip uninstall -y -q torchaudio || true")
     if "sky" in CFG["checkers"]:
         sh("git clone -q https://github.com/SkyworkAI/skywork-o1-prm-inference.git /tmp/skywork-o1-prm-inference", must=False)
-    for name, code in (("problems", PROBLEMS_PY), ("gen", GEN_PY), ("rescore", RESCORE_PY), ("qprm", QPRM_PY),
+    for name, code in (("problems", PROBLEMS_PY), ("gen", GEN_PY), ("rescore", RESCORE_PY), ("rescore_gen", RESCORE_GEN_PY), ("qprm", QPRM_PY),
                        ("sky", SKY_PY), ("merge", MERGE_PY)):
         open(f"/tmp/{name}.py", "w").write(code)
     sh("python /tmp/problems.py")
     log("generating" if CFG["mode"] == "generate" else "collecting samples")
-    sh("python /tmp/gen.py" if CFG["mode"] == "generate" else "python /tmp/rescore.py")
+    sh({"generate": "python /tmp/gen.py", "rescore": "python /tmp/rescore.py", "rescore_gen": "python /tmp/rescore_gen.py"}[CFG["mode"]])
+    # round 4: the image's transformers broke both checkers (no pad_token_id default, no PRM_MODEL.device); pin a 4.x
+    sh("pip install -q 'transformers>=4.45,<4.50' 2>&1 | tail -n 3", must=False)
     for c in CFG["checkers"]:                       # a checker failing must not lose the rest
         if (time.time() - START) / 3600 > BUDGET_H:
             log(f"skipping {c}: time budget")

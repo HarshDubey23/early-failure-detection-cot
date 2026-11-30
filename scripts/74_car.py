@@ -73,6 +73,39 @@ def calibrate_chain(S, H, w, eps) -> list:
     return [rc.fixed_sequence(np.array(b), eps)] * K
 
 
+def calibrate_car_folds(S, H, w, eps, rng) -> list:
+    """Prop. 4 version: sources split into K disjoint folds, tau_k set on fold k's chains that reach attempt k."""
+    q = w[1].astype(int)
+    fold = rng.permutation(q.max() + 1) % K
+    taus, reach = [], np.ones(len(S), bool)
+    for k in range(K):
+        m = reach & (fold[q] == k)
+        taus.append(rc.fixed_sequence(np.array([bound(w, H[:, k] == 1, m & (S[:, k] < c), rc.DELTA / K)
+                                                for c in rc.TAUS]), eps))
+        reach &= S[:, k] >= taus[-1]
+    return taus
+
+
+def exact(df, models, reps=200) -> pd.DataFrame:
+    """Exact-population check: the sources (all chains of each) are the population; calibration sets of half the
+    sources are drawn i.i.d. with replacement; the population's delivered rate at the chosen thresholds is exact."""
+    rng = np.random.default_rng(741)
+    srcs = df.source_id.unique()
+    S, H, w = build_chains(df, models, models)
+    rows = []
+    for _ in range(reps):
+        pick = rng.choice(srcs, len(srcs) // 2)
+        cal = pd.concat([df[df.source_id == s].assign(source_id=i) for i, s in enumerate(pick)])
+        Sc, Hc, wc = build_chains(cal, models, models)
+        for eps in rc.EPS:
+            pol = policies(cal, Sc, Hc, wc, eps)
+            pol["CAR (folds)"] = calibrate_car_folds(Sc, Hc, wc, eps, rng)
+            for name, taus in pol.items():
+                ev = evaluate(S, H, w, taus)
+                rows.append({"eps": eps, "method": name, **ev, "violation": int(ev["pi"] > eps)})
+    return pd.DataFrame(rows)
+
+
 def evaluate(S, H, w, taus) -> dict:
     w = w[0]
     acc, h, calls = deliver(S, H, taus)
@@ -140,6 +173,13 @@ def main() -> None:
           "", "## In distribution (50 random source halves)", "", b.to_markdown(index=False, floatfmt=".3f")]
     (OUT / "summary.md").write_text("\n".join(md) + "\n", encoding="utf-8")
 
+    ex = exact(df, models)
+    ex.to_csv(OUT / "exact.csv", index=False)
+    e = ex.groupby(["method", "eps"]).agg(p_violation=("violation", "mean"), mean_pi=("pi", "mean"),
+                                          coverage=("coverage", "mean"), calls=("calls", "mean")).reset_index()
+    md += ["", "## Exact population (200 i.i.d. calibration draws of half the sources; exact delivered rate)", "",
+           e.to_markdown(index=False, floatfmt=".3f")]
+    (OUT / "summary.md").write_text("\n".join(md) + "\n", encoding="utf-8")
     S, H, w = build_chains(df, models, models)
     # label-free failure correlation between generators (detector flags on the same question), for fallback order
     flags = df.assign(f=(df.score >= 0.5).astype(int)).pivot_table(index="source_id", columns="model", values="f")

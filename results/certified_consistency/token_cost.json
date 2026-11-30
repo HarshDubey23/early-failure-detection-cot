@@ -1,0 +1,23 @@
+{
+  "math_qwen15_prm": {
+    "prompt_tokens": 115.158,
+    "completion_tokens": 554.22725,
+    "checker_tokens": 704.34075,
+    "param_ratio": 4.701298701298701,
+    "flops_ratio": 4.946801939909421
+  },
+  "math_judge_qwen15": {
+    "prompt_tokens": 115.158,
+    "completion_tokens": 553.687,
+    "checker_tokens": 677.937,
+    "param_ratio": 4.9480519480519485,
+    "flops_ratio": 5.015313702736051
+  },
+  "math_phi35": {
+    "prompt_tokens": 95.69,
+    "completion_tokens": 423.18975,
+    "checker_tokens": 549.41575,
+    "param_ratio": 1.8952879581151831,
+    "flops_ratio": 2.006825386756415
+  }
+}

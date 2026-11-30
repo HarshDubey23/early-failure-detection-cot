@@ -206,9 +206,13 @@ def token_probs_to_sentences(response: str, toks: list, thr: float = 0.5) -> dic
     sents = sentence_spans(response)
     scores = [0.0] * len(sents)
     for a, b, p in toks:
+        # a token belongs to the sentence holding its first visible character: " It" starts on the space that
+        # ends the previous sentence, and must not pass its score back to it
+        a = a + len(response[a:b]) - len(response[a:b].lstrip())
         for j, (s, e) in enumerate(sents):
-            if a < e and b > s:
+            if s <= a < e:
                 scores[j] = max(scores[j], p)
+                break
     spans, cur = [], None
     for a, b, p in toks:
         if p >= thr:

@@ -1,0 +1,274 @@
+{
+  "0.1": {
+    "single": {
+      "violation_rate": 0.0,
+      "wrong_delivered": 0.0,
+      "coverage": 0.0,
+      "calls": 4.0,
+      "coverage_gain_vs_CAR": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    "CAR": {
+      "violation_rate": 0.0,
+      "wrong_delivered": 0.0,
+      "coverage": 0.0,
+      "calls": 4.0,
+      "coverage_gain_vs_CAR": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    "agree": {
+      "violation_rate": 0.0,
+      "wrong_delivered": 0.0,
+      "coverage": 0.0,
+      "calls": 4.0,
+      "coverage_gain_vs_CAR": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    "posterior": {
+      "violation_rate": 0.0,
+      "wrong_delivered": 0.0,
+      "coverage": 0.0,
+      "calls": 4.0,
+      "coverage_gain_vs_CAR": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    "stop": {
+      "violation_rate": 0.0,
+      "wrong_delivered": 0.0,
+      "coverage": 0.0,
+      "calls": 4.0,
+      "coverage_gain_vs_CAR": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    "vote": {
+      "violation_rate": 0.0,
+      "wrong_delivered": 0.0,
+      "coverage": 0.0,
+      "calls": 4.0,
+      "coverage_gain_vs_CAR": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    }
+  },
+  "0.15": {
+    "single": {
+      "violation_rate": 0.0,
+      "wrong_delivered": 0.0,
+      "coverage": 0.0,
+      "calls": 4.0,
+      "coverage_gain_vs_CAR": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    "CAR": {
+      "violation_rate": 0.0,
+      "wrong_delivered": 0.0,
+      "coverage": 0.0,
+      "calls": 4.0,
+      "coverage_gain_vs_CAR": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    "agree": {
+      "violation_rate": 0.0,
+      "wrong_delivered": 0.0,
+      "coverage": 0.0,
+      "calls": 4.0,
+      "coverage_gain_vs_CAR": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    "posterior": {
+      "violation_rate": 0.0,
+      "wrong_delivered": 0.0,
+      "coverage": 0.0,
+      "calls": 4.0,
+      "coverage_gain_vs_CAR": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    "stop": {
+      "violation_rate": 0.0,
+      "wrong_delivered": 0.0,
+      "coverage": 0.0,
+      "calls": 4.0,
+      "coverage_gain_vs_CAR": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    "vote": {
+      "violation_rate": 0.0,
+      "wrong_delivered": 0.0,
+      "coverage": 0.0,
+      "calls": 4.0,
+      "coverage_gain_vs_CAR": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    }
+  },
+  "0.2": {
+    "single": {
+      "violation_rate": 0.0,
+      "wrong_delivered": 0.0,
+      "coverage": 0.0,
+      "calls": 4.0,
+      "coverage_gain_vs_CAR": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    "CAR": {
+      "violation_rate": 0.0,
+      "wrong_delivered": 0.0,
+      "coverage": 0.0,
+      "calls": 4.0,
+      "coverage_gain_vs_CAR": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    "agree": {
+      "violation_rate": 0.0,
+      "wrong_delivered": 0.0,
+      "coverage": 0.0,
+      "calls": 4.0,
+      "coverage_gain_vs_CAR": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    "posterior": {
+      "violation_rate": 0.0,
+      "wrong_delivered": 0.0,
+      "coverage": 0.0,
+      "calls": 4.0,
+      "coverage_gain_vs_CAR": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    "stop": {
+      "violation_rate": 0.0,
+      "wrong_delivered": 0.0,
+      "coverage": 0.0,
+      "calls": 4.0,
+      "coverage_gain_vs_CAR": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    "vote": {
+      "violation_rate": 0.0,
+      "wrong_delivered": 0.0,
+      "coverage": 0.0,
+      "calls": 4.0,
+      "coverage_gain_vs_CAR": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    }
+  },
+  "0.3": {
+    "single": {
+      "violation_rate": 0.0,
+      "wrong_delivered": 0.2537876681353623,
+      "coverage": 0.92148,
+      "calls": 1.263984,
+      "coverage_gain_vs_CAR": [
+        0.31463199999999997,
+        0.2000552,
+        0.4318824
+      ]
+    },
+    "CAR": {
+      "violation_rate": 0.0,
+      "wrong_delivered": 0.17549766492459057,
+      "coverage": 0.606848,
+      "calls": 2.179456,
+      "coverage_gain_vs_CAR": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    "agree": {
+      "violation_rate": 0.0,
+      "wrong_delivered": 0.1957745029472213,
+      "coverage": 0.6757599999999999,
+      "calls": 2.075904,
+      "coverage_gain_vs_CAR": [
+        0.068912,
+        0.016072,
+        0.137824
+      ]
+    },
+    "posterior": {
+      "violation_rate": 0.02,
+      "wrong_delivered": 0.20017172836147018,
+      "coverage": 0.6415679999999999,
+      "calls": 2.5806000000000004,
+      "coverage_gain_vs_CAR": [
+        0.03472000000000003,
+        -0.11224939999999997,
+        0.18436979999999994
+      ]
+    },
+    "stop": {
+      "violation_rate": 0.02,
+      "wrong_delivered": 0.20017172836147018,
+      "coverage": 0.6415679999999999,
+      "calls": 2.5806000000000004,
+      "coverage_gain_vs_CAR": [
+        0.03472000000000003,
+        -0.11400999999999996,
+        0.18326179999999997
+      ]
+    },
+    "vote": {
+      "violation_rate": 0.02,
+      "wrong_delivered": 0.20017172836147018,
+      "coverage": 0.6415679999999999,
+      "calls": 2.5806000000000004,
+      "coverage_gain_vs_CAR": [
+        0.03472000000000003,
+        -0.11312100000000001,
+        0.17517459999999999
+      ]
+    }
+  }
+}

@@ -1,0 +1,180 @@
+{
+  "math": {
+    "n_questions": 500,
+    "agreement_rate_on_retries": 0.4914,
+    "wrong_rate_agree=0": 0.8191112858828156,
+    "wrong_rate_agree=1": 0.10215710215710215,
+    "by_eps": {
+      "0.15": {
+        "CAR": {
+          "violation_rate": 0.0,
+          "wrong_delivered": 0.07588234247169309,
+          "coverage": 0.24192000000000002
+        },
+        "CAR+agree": {
+          "violation_rate": 0.0,
+          "wrong_delivered": 0.06193533415484982,
+          "coverage": 0.26164800000000005
+        },
+        "CAR+agree-s": {
+          "violation_rate": 0.0,
+          "wrong_delivered": 0.08208969849811859,
+          "coverage": 0.36649600000000004
+        },
+        "gain_CAR+agree": [
+          0.019728000000000002,
+          -0.03030840000000001,
+          0.07058359999999995
+        ],
+        "gain_CAR+agree-s": [
+          0.124576,
+          0.0951188,
+          0.1483072
+        ]
+      },
+      "0.2": {
+        "CAR": {
+          "violation_rate": 0.04,
+          "wrong_delivered": 0.13217431777114338,
+          "coverage": 0.35536
+        },
+        "CAR+agree": {
+          "violation_rate": 0.04,
+          "wrong_delivered": 0.12327806148748259,
+          "coverage": 0.40728000000000003
+        },
+        "CAR+agree-s": {
+          "violation_rate": 0.04,
+          "wrong_delivered": 0.13388944454722715,
+          "coverage": 0.43302399999999996
+        },
+        "gain_CAR+agree": [
+          0.051919999999999994,
+          0.036829999999999995,
+          0.06748919999999999
+        ],
+        "gain_CAR+agree-s": [
+          0.077664,
+          0.062301999999999996,
+          0.09360080000000001
+        ]
+      },
+      "0.3": {
+        "CAR": {
+          "violation_rate": 0.02,
+          "wrong_delivered": 0.23107444820880527,
+          "coverage": 0.5242720000000001
+        },
+        "CAR+agree": {
+          "violation_rate": 0.02,
+          "wrong_delivered": 0.2286445806775645,
+          "coverage": 0.5611360000000001
+        },
+        "CAR+agree-s": {
+          "violation_rate": 0.02,
+          "wrong_delivered": 0.22999634207643196,
+          "coverage": 0.5671360000000001
+        },
+        "gain_CAR+agree": [
+          0.036864,
+          0.026319600000000005,
+          0.0471684
+        ],
+        "gain_CAR+agree-s": [
+          0.04286400000000001,
+          0.033343199999999996,
+          0.05153760000000002
+        ]
+      }
+    }
+  },
+  "rag": {
+    "n_questions": 450,
+    "agreement_rate_on_retries": 0.06844444444444445,
+    "wrong_rate_agree=0": 0.4291507633587786,
+    "wrong_rate_agree=1": 0.05844155844155844,
+    "by_eps": {
+      "0.15": {
+        "CAR": {
+          "violation_rate": 0.0,
+          "wrong_delivered": 0.08768593979114012,
+          "coverage": 0.52256
+        },
+        "CAR+agree": {
+          "violation_rate": 0.0,
+          "wrong_delivered": 0.07784311118568114,
+          "coverage": 0.36734222222222235
+        },
+        "CAR+agree-s": {
+          "violation_rate": 0.0,
+          "wrong_delivered": 0.08984536107823769,
+          "coverage": 0.5353955555555556
+        },
+        "gain_CAR+agree": [
+          -0.1552177777777778,
+          -0.19994666666666666,
+          -0.11269511111111119
+        ],
+        "gain_CAR+agree-s": [
+          0.012835555555555555,
+          -0.010618222222222235,
+          0.040393777777777765
+        ]
+      },
+      "0.2": {
+        "CAR": {
+          "violation_rate": 0.0,
+          "wrong_delivered": 0.14385054376434758,
+          "coverage": 0.7772622222222225
+        },
+        "CAR+agree": {
+          "violation_rate": 0.02,
+          "wrong_delivered": 0.14059054695828402,
+          "coverage": 0.7301333333333335
+        },
+        "CAR+agree-s": {
+          "violation_rate": 0.0,
+          "wrong_delivered": 0.14377472048302936,
+          "coverage": 0.7765155555555557
+        },
+        "gain_CAR+agree": [
+          -0.04712888888888887,
+          -0.054613333333333305,
+          -0.04031999999999998
+        ],
+        "gain_CAR+agree-s": [
+          -0.0007466666666666466,
+          -0.002115999999999973,
+          0.00037333333333335235
+        ]
+      },
+      "0.3": {
+        "CAR": {
+          "violation_rate": 0.02,
+          "wrong_delivered": 0.23214562624555068,
+          "coverage": 0.8783111111111113
+        },
+        "CAR+agree": {
+          "violation_rate": 0.02,
+          "wrong_delivered": 0.230017719564835,
+          "coverage": 0.8676622222222222
+        },
+        "CAR+agree-s": {
+          "violation_rate": 0.02,
+          "wrong_delivered": 0.23215750003498986,
+          "coverage": 0.8783466666666668
+        },
+        "gain_CAR+agree": [
+          -0.010648888888888897,
+          -0.012818222222222213,
+          -0.008460888888888905
+        ],
+        "gain_CAR+agree-s": [
+          3.555555555555756e-05,
+          0.0,
+          8.888888888889391e-05
+        ]
+      }
+    }
+  }
+}

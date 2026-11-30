@@ -383,24 +383,24 @@ $K_{\max}=2..8$ and the range of the mean delivered risk.}
 \resizebox{\textwidth}{!}{\begin{tabular}{lcccc}\toprule
 run / checker & single bar & loop & VC-loop & AC loop (max $P$ / mean risk)\\\midrule
 %EXROWS-BEGIN
-Qwen2.5-1.5B / PRM & 0.55 / 0.43 / 0.179 / 0.267 / 0.332 & 0.06 / 0.01 / 0.134 / 0.182 / 0.251 & 0.05 / 0.02 / 0.136 / 0.190 / 0.264 & 0.07 / 0.03\\
-Qwen2.5-1.5B / judge & 0.61 / 0.48 / 0.188 / 0.281 / 0.332 & 0.02 / 0.01 / 0.020 / 0.000 / 0.241 & 0.08 / 0.03 / 0.124 / 0.194 / 0.261 & 0.07 / 0.03\\
-Phi-3.5-mini / PRM & 0.29 / 0.21 / 0.142 / 0.254 / 0.364 & 0.04 / 0.01 / 0.086 / 0.177 / 0.242 & 0.07 / 0.04 / 0.118 / 0.189 / 0.285 & 0.08 / 0.04\\
+Qwen2.5-1.5B / PRM & 0.51 / 0.39 / 0.172 / 0.269 / 0.354 & 0.07 / 0.01 / 0.133 / 0.182 / 0.241 & 0.06 / 0.03 / 0.135 / 0.186 / 0.248 & 0.00 / 0.00 / 0.084--0.133\\
+Qwen2.5-1.5B / judge & 0.58 / 0.45 / 0.184 / 0.281 / 0.347 & 0.03 / 0.01 / 0.019 / 0.000 / 0.258 & 0.07 / 0.02 / 0.120 / 0.191 / 0.275 & 0.00 / 0.00 / 0.084--0.133\\
+Phi-3.5-mini / PRM & 0.33 / 0.22 / 0.147 / 0.259 / 0.348 & 0.03 / 0.01 / 0.083 / 0.177 / 0.242 & 0.06 / 0.03 / 0.116 / 0.186 / 0.256 & 0.03 / 0.01 / 0.093--0.104\\
 \midrule
-R1 Qwen2.5-7B MATH / PRM & 0.66 / 0.34 / 0.207 / 0.240 / 0.267 & 0.08 / 0.01 / 0.155 / 0.195 / 0.240 & 0.07 / 0.02 / 0.146 / 0.193 / 0.247 & 0.10 / 0.02\\
-R1 Qwen2.5-7B MATH / judge & 0.73 / 0.39 / 0.211 / 0.237 / 0.242 & 0.08 / 0.02 / 0.157 / 0.196 / 0.242 & 0.07 / 0.02 / 0.145 / 0.191 / 0.241 & 0.10 / 0.02\\
-R2 Qwen2.5-1.5B GSM8K / PRM & 0.77 / 0.22 / 0.209 / 0.227 / 0.247 & 0.07 / 0.00 / 0.179 / 0.197 / 0.235 & 0.07 / 0.01 / 0.170 / 0.198 / 0.229 & 0.10 / 0.01\\
-R2 Qwen2.5-1.5B GSM8K / judge & 0.72 / 0.24 / 0.209 / 0.227 / 0.238 & 0.08 / 0.01 / 0.175 / 0.198 / 0.238 & 0.09 / 0.01 / 0.167 / 0.199 / 0.229 & 0.10 / 0.01\\
-R3 Qwen2.5-Math-1.5B GSM8K / PRM & 0.00 / 0.00 / 0.141 / 0.141 / 0.141 & 0.00 / 0.00 / 0.141 / 0.141 / 0.141 & 0.00 / 0.00 / 0.141 / 0.141 / 0.141 & 0.00 / 0.00\\
-R3 Qwen2.5-Math-1.5B GSM8K / judge & 0.00 / 0.00 / 0.128 / 0.128 / 0.128 & 0.00 / 0.00 / 0.128 / 0.128 / 0.128 & 0.00 / 0.00 / 0.140 / 0.141 / 0.141 & 0.00 / 0.00\\
-R4 deepseek-math-7b MATH / PRM$^\dagger$ & 0.31 / 0.20 / 0.132 / 0.251 / 0.332 & 0.05 / 0.01 / 0.099 / 0.182 / 0.282 & 0.06 / 0.02 / 0.090 / 0.186 / 0.242 & 0.07 / 0.02\\
+R1 Qwen2.5-7B MATH / PRM & 0.64 / 0.33 / 0.206 / 0.239 / 0.263 & 0.06 / 0.01 / 0.154 / 0.194 / 0.250 & 0.07 / 0.02 / 0.147 / 0.192 / 0.265 & 0.00 / 0.00 / 0.058--0.107\\
+R1 Qwen2.5-7B MATH / judge & 0.74 / 0.40 / 0.212 / 0.237 / 0.242 & 0.06 / 0.01 / 0.157 / 0.192 / 0.237 & 0.06 / 0.02 / 0.143 / 0.191 / 0.238 & 0.00 / 0.00 / 0.058--0.107\\
+R2 Qwen2.5-1.5B GSM8K / PRM & 0.75 / 0.23 / 0.210 / 0.227 / 0.250 & 0.06 / 0.00 / 0.178 / 0.197 / 0.231 & 0.07 / 0.02 / 0.169 / 0.196 / 0.248 & 0.00 / 0.00 / 0.075--0.129\\
+R2 Qwen2.5-1.5B GSM8K / judge & 0.68 / 0.24 / 0.208 / 0.227 / 0.238 & 0.10 / 0.00 / 0.176 / 0.200 / 0.233 & 0.09 / 0.02 / 0.166 / 0.199 / 0.233 & 0.00 / 0.00 / 0.075--0.129\\
+R3 Qwen2.5-Math-1.5B GSM8K / PRM & 0.00 / 0.00 / 0.141 / 0.141 / 0.141 & 0.00 / 0.00 / 0.141 / 0.141 / 0.141 & 0.00 / 0.00 / 0.141 / 0.141 / 0.141 & 0.00 / 0.00 / 0.141--0.141\\
+R3 Qwen2.5-Math-1.5B GSM8K / judge & 0.00 / 0.00 / 0.128 / 0.128 / 0.128 & 0.00 / 0.00 / 0.128 / 0.128 / 0.128 & 0.00 / 0.00 / 0.140 / 0.141 / 0.141 & 0.00 / 0.00 / 0.141--0.141\\
+R4 deepseek-math-7b MATH / PRM$^\dagger$ & 0.30 / 0.21 / 0.133 / 0.251 / 0.353 & 0.05 / 0.02 / 0.098 / 0.182 / 0.251 & 0.05 / 0.02 / 0.095 / 0.179 / 0.250 & 0.08 / 0.01 / 0.045--0.048\\
 %EXROWS-END
 \bottomrule\end{tabular}}
 \end{table*}
 
 \begin{figure}[t]\centering
 \includegraphics[width=\columnwidth]{fig2_attempt.pdf}
-\caption{Answered share at $\varepsilon=0.2$ (exact population) of the single bar (invalid), the loop-level bar, per-attempt thresholds on disjoint folds (CAR), the value-conditioned posterior calibrated at loop level, and the checker-free randomised vote@3; numbers above bars: $P(\text{risk}>\varepsilon)$ over 200 calibration draws.}
+\caption{Answered share at $\varepsilon=0.2$ (exact population) of the single bar (invalid), the loop-level bar, per-attempt thresholds on disjoint folds (CAR), the value-conditioned posterior calibrated at loop level, and the checker-free vote@3; numbers above bars: $P(\text{risk}>\varepsilon)$ over 200 calibration draws.}
 \label{fig:attempt}
 \end{figure}
 
@@ -459,19 +459,25 @@ Randomised vote: $k=2..8$ samples, no checker; weighted vote and combo: $k=2,3,4
 \label{sec:ac}
 The fairest checker-free competitor to a calibrated loop is a calibrated loop without a checker. \textbf{AC loop}
 (adaptive consistency \cite{aggarwal2023} with loop-level risk control): draw samples one at a time from the same
-orders as the checker rules; from $k=2$ on, stop when the randomised vote score $1-\text{share}+U/k$ is below one bar
-$\tau$ and deliver the plurality answer; abstain after $K_{\max}$ samples. $\tau$ is chosen by Learn-then-Test on the
-loop's delivered answers (Prop.~\ref{prop:fixed}); no checker is called. We also run \textbf{CLM} \cite{quach2024}
-(quality and stopping thresholds on a $10\times10$ grid, Bonferroni Learn-then-Test on the set miss rate, smallest
-valid set). This comparison was registered as amendment 7 (H16: VC-loop answers more than the AC loop at matched
-generator calls; H17: at matched FLOPs; H18: the AC loop is valid) while G2--G4 were still queued; every run reported
-here had been analysed before, so all of Table~\ref{tab:ac} is \emph{exploratory}. Matched budgets give the AC loop at
-least the checker loop's mean generator calls (matched calls) or its mean FLOPs (matched FLOPs), using the smallest
-such $K_{\max}\le8$, or 8 if none reaches it. Intervals are for the \emph{expected} paired gain over calibration
-draws: 200 bootstrap resamples of the questions, each averaging the paired difference over 20 calibration draws
-(the threshold grid is also finer, 199 points). The spread of single-draw differences stays wide (e.g.\ $-0.04$ to
-$+0.91$ for the R1 matched-calls gain), because a Learn-then-Test bar on few accepted questions sometimes certifies
-nothing; the expected gain is what a practitioner choosing a rule cares about.
+orders as the checker rules; from $k=2$ on, stop when the vote score $1-\text{share}$ is below one bar $\tau$ and
+deliver the plurality answer; abstain after $K_{\max}$ samples. $\tau$ is chosen by Learn-then-Test on the loop's
+delivered answers (Prop.~\ref{prop:fixed}); no checker is called. This comparison was registered as amendment 7
+(H16: VC-loop answers more than the AC loop at matched generator calls; H17: at matched FLOPs; H18: the AC loop is
+valid) while G2--G4 were queued; every run reported here had been analysed before, so all of Table~\ref{tab:ac} is
+\emph{exploratory}. Matched budgets give the AC loop at least the checker loop's mean generator calls (matched calls)
+or its mean FLOPs (matched FLOPs), using the smallest such $K_{\max}\le8$, or 8 if none reaches it. Intervals are for
+the \emph{expected} paired gain over calibration draws: 200 bootstrap resamples of the questions, each averaging the
+paired difference over 20 calibration draws, on a 199-point grid.
+
+\textbf{Correction.} The previous version of this paper scored the AC loop with the randomised vote score
+$1-\text{share}+U/k$ and reported that VC-loop answers 20--55 points more at matched generator calls. That was an
+artefact of the baseline. With a randomised score the fixed-sequence search starts at the first grid point with 20
+accepted questions, which are a random subsample of the unanimous ones; one or two wrong answers among them push the
+Clopper--Pearson bound over $\varepsilon$ and the search stops at a tiny bar (on R1 the median bar of AC@2 was 0.05).
+The deterministic score $1-\text{share}$ is equally covered by Prop.~\ref{prop:fixed} and admits all unanimous
+questions at once. Amendment~8 (committed before any G2--G4 output was seen) makes it the registered AC score; the
+randomised version is kept as an ablation. With it, AC@2 on R1 answers 0.697 instead of 0.466, and every number in
+Table~\ref{tab:ac} changes.
 
 \begin{table*}[t]\centering\small
 \caption{Loop rules against the checker-free adaptive-consistency (AC) loop at $\varepsilon=0.2$ (exploratory, see
@@ -487,41 +493,62 @@ AC loop: deterministic score $1-$share (amendment 8). $^\dagger$R4's checker sco
 \resizebox{\textwidth}{!}{\begin{tabular}{lcccccccc}\toprule
 run / checker & acc. & VC-loop & AC@4 & AC, matched calls & AC, matched FLOPs & VC-loop$-$AC (calls) & VC-loop$-$AC (FLOPs) & $\rho^\star$ ($\rho$)\\\midrule
 %ACROWS-BEGIN
-Qwen2.5-1.5B / PRM & 0.53 & 0.597 (2.67; 15.9) & 0.391 (3.33) & 3: 0.290 & 8: 0.609 (4.71) & \textbf{$+0.294$ [$+0.14$, $+0.44$]} & $-0.033$ [$-0.11$, $+0.05$] & --/0.00\\
-Qwen2.5-1.5B / judge & 0.53 & 0.610 (2.70; 16.2) & 0.391 (3.33) & 3: 0.290 & 8: 0.609 (4.71) & \textbf{$+0.309$ [$+0.14$, $+0.45$]} & $-0.018$ [$-0.07$, $+0.08$] & --/0.00\\
-Phi-3.5-mini / PRM & 0.46 & 0.426 (3.19; 9.6) & 0.225 (3.64) & 4: 0.225 & 8: 0.432 (5.71) & \textbf{$+0.204$ [$+0.07$, $+0.35$]} & $-0.006$ [$-0.12$, $+0.16$] & --/0.00\\
+Qwen2.5-1.5B / PRM & 0.53 & 0.597 (2.67; 15.9) & 0.596 (2.97) & 4: 0.596 & 8: 0.623 (4.54) & $+0.008$ [$-0.05$, $+0.06$] & $-0.019$ [$-0.08$, $+0.03$] & +0.12 (4.95)\\
+Qwen2.5-1.5B / judge & 0.53 & 0.606 (2.73; 16.4) & 0.596 (2.97) & 4: 0.596 & 8: 0.623 (4.54) & $+0.020$ [$-0.01$, $+0.07$] & $-0.007$ [$-0.04$, $+0.05$] & +0.20 (5.02)\\
+Phi-3.5-mini / PRM & 0.46 & 0.428 (3.19; 9.6) & 0.345 (3.39) & 4: 0.345 & 8: 0.362 (5.98) & $+0.090$ [$-0.02$, $+0.24$] & $+0.075$ [$-0.04$, $+0.23$] & $\infty$ (2.01)\\
 \midrule
-R1 Qwen2.5-7B MATH / PRM & 0.73 & 0.852 (1.79; 3.6) & 0.714 (2.68) & 2: 0.499 & 8: 0.873 (3.01) & \textbf{$+0.378$ [$+0.16$, $+0.58$]} & $-0.016$ [$-0.07$, $+0.08$] & 1.66/0.04\\
-R1 Qwen2.5-7B MATH / judge & 0.73 & 0.857 (1.61; 3.2) & 0.714 (2.68) & 2: 0.499 & 8: 0.873 (3.01) & \textbf{$+0.382$ [$+0.17$, $+0.58$]} & $-0.012$ [$-0.07$, $+0.09$] & --/0.00\\
-R2 Qwen2.5-1.5B GSM8K / PRM & 0.73 & 0.945 (1.34; 8.0) & 0.797 (2.55) & 2: 0.415 & 8: 0.941 (2.67) & \textbf{$+0.548$ [$+0.31$, $+0.78$]} & $+0.003$ [$-0.01$, $+0.04$] & 1.14/0.99\\
-R2 Qwen2.5-1.5B GSM8K / judge & 0.73 & 0.908 (1.44; 8.7) & 0.797 (2.55) & 2: 0.415 & 8: 0.941 (2.67) & \textbf{$+0.510$ [$+0.28$, $+0.74$]} & $-0.036$ [$-0.06$, $+0.00$] & 1.23/0.01\\
-R3 Qwen2.5-Math-1.5B GSM8K / PRM & 0.86 & 1.000 (1.00; 5.9) & 0.928 (2.15) & 2: 0.799 & 8: 1.000 (2.00) & \textbf{$+0.228$ [$+0.05$, $+0.45$]} & $-0.001$ [$-0.00$, $+0.00$] & 0.93/1.00\\
-R3 Qwen2.5-Math-1.5B GSM8K / judge & 0.86 & 1.000 (1.00; 6.1) & 0.928 (2.15) & 2: 0.799 & 8: 1.000 (2.00) & \textbf{$+0.229$ [$+0.05$, $+0.45$]} & $-0.000$ [$-0.00$, $+0.00$] & 0.97/1.00\\
-R4 deepseek-math-7b MATH / PRM$^\dagger$ & 0.46 & 0.291 (3.50; 7.4) & 0.083 (3.88) & 4: 0.083 & 8: 0.267 (6.68) & \textbf{$+0.207$ [$+0.07$, $+0.34$]} & $+0.027$ [$-0.12$, $+0.18$] & --/0.00\\
+R1 Qwen2.5-7B MATH / PRM & 0.73 & 0.852 (1.79; 3.6) & 0.816 (2.49) & 2: 0.697 & 8: 0.844 (3.15) & \textbf{$+0.153$ [$+0.12$, $+0.19$]} & $+0.007$ [$-0.03$, $+0.04$] & $\infty$ (1.00)\\
+R1 Qwen2.5-7B MATH / judge & 0.73 & 0.855 (1.61; 3.2) & 0.816 (2.49) & 2: 0.697 & 8: 0.844 (3.15) & \textbf{$+0.160$ [$+0.12$, $+0.19$]} & $+0.014$ [$-0.03$, $+0.05$] & $\infty$ (1.01)\\
+R2 Qwen2.5-1.5B GSM8K / PRM & 0.73 & 0.944 (1.35; 8.0) & 0.852 (2.46) & 2: 0.692 & 8: 0.891 (2.95) & \textbf{$+0.251$ [$+0.23$, $+0.27$]} & \textbf{$+0.053$ [$+0.03$, $+0.07$]} & $\infty$ (4.95)\\
+R2 Qwen2.5-1.5B GSM8K / judge & 0.73 & 0.907 (1.43; 8.7) & 0.852 (2.46) & 2: 0.692 & 8: 0.891 (2.95) & \textbf{$+0.215$ [$+0.18$, $+0.24$]} & $+0.017$ [$-0.02$, $+0.05$] & $\infty$ (5.06)\\
+R3 Qwen2.5-Math-1.5B GSM8K / PRM & 0.86 & 1.000 (1.00; 5.9) & 1.000 (2.00) & 2: 0.999 & 8: 1.000 (2.00) & $+0.000$ [$-0.00$, $+0.01$] & $-0.001$ [$-0.00$, $+0.00$] & +1.00 (4.92)\\
+R3 Qwen2.5-Math-1.5B GSM8K / judge & 0.86 & 1.000 (1.00; 6.1) & 1.000 (2.00) & 2: 0.999 & 8: 1.000 (2.00) & $+0.001$ [$-0.00$, $+0.01$] & $+0.000$ [$-0.00$, $+0.00$] & +0.99 (5.06)\\
+R4 deepseek-math-7b MATH / PRM$^\dagger$ & 0.46 & 0.311 (3.48; 7.3) & 0.121 (3.77) & 4: 0.121 & 8: 0.131 (7.26) & \textbf{$+0.186$ [$+0.05$, $+0.31$]} & \textbf{$+0.177$ [$+0.03$, $+0.30$]} & $\infty$ (1.11)\\
 %ACROWS-END
 \bottomrule\end{tabular}}
 \end{table*}
 
 \begin{figure*}[t]\centering
 \includegraphics[width=0.95\textwidth]{fig4_ac_loop.pdf}
-\caption{Answered share at $\varepsilon=0.2$ against FLOPs (in generator calls), exact population. Grey: the
-checker-free AC loop with $K_{\max}=2..8$ (mean calls); squares and triangles: the raw-risk loop bar and VC-loop with
-the checker's FLOPs counted.}
+\caption{Pareto frontiers at $\varepsilon=0.2$ (exact population, exploratory). Top: answered share against mean
+generator calls (checker free); bottom: against FLOPs in generator calls (checker priced at its FLOPs ratio). Grey:
+checker-free AC loop (deterministic score), $K_{\max}=2..8$; squares: raw-risk loop bar; triangles: VC-loop; both
+with attempt budgets $K'=2,3,4,6,8$.}
 \label{fig:ac}
 \end{figure*}
 
-\textbf{Result.} At matched generator calls VC-loop answers more than the AC loop on every run
-(Table~\ref{tab:ac}; e.g.\ R1 with the PRM $+0.38$ [$+0.16$, $+0.58$]): the checker lets the loop stop after one or two
-samples, while agreement needs at least two. At matched FLOPs the advantage disappears on every run: the expected
-gains are between $-0.04$ and $+0.03$ and no interval excludes 0 (closest: R2 with the judge,
-$-0.036$ [$-0.062$, $+0.001$], in the AC loop's favour), and on most runs the AC loop at $K_{\max}=8$ reaches
-VC-loop's answered share while spending less compute (R1: 3.0 against 3.6 generator calls of FLOPs; Qwen2.5-1.5B: 4.7
-against 15.9). The raw-risk loop bar is worse than the AC loop at matched FLOPs on all three exploratory MATH-500 runs
-and on R1 with the PRM. The AC loop is valid on every run (largest $P(\text{risk}>\varepsilon)$ over $K_{\max}$
-0.10, H18 holds as an exploratory check). CLM rarely certifies anything at $\varepsilon=0.2$ on MATH-500, because its
-loss is unconditional (no abstention) and four samples contain a correct answer for only 84\% of R1's questions; on
-GSM8K it certifies with sets of about one answer. If these exploratory results hold on G2--G4, the answer to ``is the
-checker worth it inside a calibrated loop'' is: only if it is much cheaper than a generator call.
+\textbf{Result.} At matched generator calls, the latency-favourable comparison for the checker, VC-loop answers
+more than the AC loop on R1 ($+0.15$ with either checker), R2 ($+0.25$, $+0.22$) and R4 ($+0.19$), with intervals
+excluding 0, and is level with it on the three older MATH-500 runs ($+0.01$, $+0.02$, $+0.09$, intervals including
+0) and on the saturated R3. The gain comes almost entirely from stopping after one sample: VC-loop uses 1.3--1.8
+calls on R1 and R2, while the AC loop needs at least two. At matched FLOPs the gain is between $-0.02$ and $+0.08$
+with no interval excluding 0 on eight of ten pairs; the exceptions are R2 with the PRM ($+0.053$ [$+0.03$, $+0.07$])
+and R4 ($+0.18$ [$+0.03$, $+0.30$]; its checker scored corrupted text and its AC loop answers only 13\%).
+Fig.~\ref{fig:ac} shows the whole frontiers: VC-loop and the AC loop trace nearly the same curve against generator
+calls on the three older runs, VC-loop sits above at low call counts on R1 and R2, and once the checker's FLOPs are
+counted the curves meet. The raw-risk loop bar (no value conditioning) is below the AC loop at matched FLOPs on all
+three older MATH-500 runs and on R1 with the PRM (e.g.\ $-0.145$ [$-0.25$, $-0.06$] on R1).
+
+\textbf{Break-even cost.} On the older Qwen2.5-1.5B runs $\rho^\star$ is 0.12 (PRM) and 0.20 (judge): the checker
+would pay for itself only if a call cost less than a fifth of a generator call, against 4.95--5.02 in FLOPs. On R1
+and R2, $\rho^\star=\infty$ because the deterministic AC loop does not reach VC-loop's coverage within 8 samples;
+there the comparison is limited by our sample budget and by a property of the deterministic score: the share takes
+few values, so its delivered risk sits well below the budget (mean 0.06--0.13 at $\varepsilon=0.2$,
+Table~\ref{tab:exceed}) and at $K_{\max}=8$ the randomised ablation answers more (R1: 0.878 against 0.844, at 2.98
+calls; R2: 0.942 against 0.891). Neither checker-free score dominates: the deterministic one is far better at small
+$K_{\max}$, the randomised one at $K_{\max}=8$ on R1, R2 and R4. Against the better of the two at each $K_{\max}$
+(not a registered comparison), VC-loop at matched FLOPs is behind on R1 ($0.852$ vs $0.878$) and level on R2.
+
+\textbf{Validity and CLM.} The AC loop is valid on every run (largest $P(\text{risk}>\varepsilon)$ over $K_{\max}$
+0.08; H18 holds as an exploratory check), as are VC-loop and the loop bar (at most 0.10). CLM is reported only in the
+stage-85 outputs: its registered loss is the unconditional miss rate of a set, not the selective risk the other
+rules control, and with Bonferroni over 100 configurations it certifies nothing at $\varepsilon=0.2$ on most
+MATH-500 runs; specialised to one delivered answer with abstention it becomes the loop bar, which is reported.
+
+\textbf{Reading.} Inside a properly calibrated loop, a 7B checker buys early stopping: it is worth up to about 15--25
+points of answered share per generator call when the checker's cost is ignored (a latency view with cheap prefill),
+nothing on the weaker MATH-500 generators, and, once its FLOPs are counted, it ties a checker-free
+adaptive-consistency loop on eight of ten pairs. Whether a cheap 1.5B checker changes this is what G2--G3 test.
 
 \subsection{Pre-registered runs}
 \label{sec:conf}
@@ -536,7 +563,7 @@ the registered criterion and we count it as one. H8 (descriptive): at equal FLOP
 minus vote at the matched sample count ranges from $-0.29$ to $+0.02$, and no checker rule beats voting with an interval
 excluding 0 in any run (on GSM8K the matched count is capped at our 8 samples, below equal cost, which favours the
 checker). H9 holds in all seven (Table~\ref{tab:infl}). H10 holds: $\hat c$ is 0.17--0.51 on these runs against 0.71
-and 0.92 on HotpotQA. H11 (k-normalised weighted vote beats the randomised vote) holds in three of seven. H12 was registered for the
+and 0.92 on HotpotQA. H11 (k-normalised weighted vote beats the plain vote; amendment 8 replaced the randomised vote as comparator) holds in two of seven (R2 with both checkers); on R3 with the judge the interval excludes 0 in the other direction. H12 was registered for the
 PRM-checked MATH-500 runs only and holds in both (R1, R4: single bar $P=0.62$ and $0.33$, CAR and VC $\le0.01$).
 Outside that scope (exploratory) it holds on R1 with the judge and on R2 with both checkers and fails on R3, where the
 single bar does not break because nearly every first answer is accepted. H15:
@@ -545,21 +572,21 @@ interval excluding 0 in only two of seven, so H15 fails in five.
 
 \begin{table*}[t]\centering\small
 \caption{Pre-registered runs at the primary cell ($\varepsilon=0.2$, $k=3$; exact population). Differences in answered
-share with 95\% two-level bootstrap intervals. H5: combo$>$wvote-total; H6: wvote-total$>$vote; H11: wvote$>$vote-rand
+share with 95\% two-level bootstrap intervals. H5: combo$>$wvote-total; H6: wvote-total$>$vote; H11: wvote$>$vote (amendment 8; was vote-rand)
 (each: interval excludes 0). H7: every registered rule with coverage $>1\%$ at every budget and $k\le4$ has
 $P(\text{risk}>\varepsilon)\le0.10$ (max shown). H12: single bar $P>0.10$ and CAR, VC $\le0.10$. H15: loop rules
 $\le0.10$ and loop$>$CAR. cost: vote at equal FLOPs.}
 \label{tab:conf}
 \setlength{\tabcolsep}{2.5pt}
 \resizebox{\textwidth}{!}{\begin{tabular}{lcccccccc}\toprule
-run / checker & acc. & H5 combo$-$wvote-tot & H6 wvote-tot$-$vote & H11 wvote$-$v-rand & H7 max $P$ & single / loop $P$ & loop$-$CAR & wvote@3$-$vote at cost\\\midrule
-R1 Qwen2.5-7B MATH / PRM & 0.72 & $-0.014$ [$-0.10$, $+0.07$] & \textbf{$+0.069$ [$+0.02$, $+0.17$]} & $+0.116$ [$-0.05$, $+0.89$] & 0.070 & 0.62 / 0.05 & $+0.306$ [$-0.02$, $+0.72$] & $-0.001$ [$-0.08$, $+0.09$]\\
-R1 Qwen2.5-7B MATH / judge (self) & 0.72 & $+0.062$ [$-0.12$, $+0.22$] & $+0.003$ [$-0.11$, $+0.17$] & $+0.129$ [$-0.11$, $+0.93$] & 0.110 & 0.68 / 0.04 & $+0.009$ [$-0.81$, $+0.89$] & $-0.066$ [$-0.22$, $+0.08$]\\
-R2 Qwen2.5-1.5B GSM8K / PRM & 0.73 & $-0.019$ [$-0.06$, $+0.02$] & \textbf{$+0.134$ [$+0.09$, $+0.16$]} & \textbf{$+0.213$ [$+0.02$, $+1.00$]} & 0.130 & 0.57 / 0.04 & $+0.159$ [$+0.06$, $+0.29$] & $+0.015$ [$-0.03$, $+0.07$]\\
-R2 Qwen2.5-1.5B GSM8K / judge & 0.73 & $-0.014$ [$-0.11$, $+0.04$] & \textbf{$+0.120$ [$+0.06$, $+0.16$]} & \textbf{$+0.199$ [$+0.00$, $+0.98$]} & 0.130 & 0.69 / 0.07 & $-0.017$ [$-0.86$, $+0.92$] & $+0.001$ [$-0.06$, $+0.06$]\\
-R3 Qwen2.5-Math-1.5B GSM8K / PRM & 0.86 & $-0.001$ [$-0.01$, $+0.00$] & $+0.000$ [$+0.00$, $+0.00$] & \textbf{$+0.038$ [$+0.00$, $+1.00$]} & 0.100 & 0.00 / 0.00 & $+0.024$ [$+0.00$, $+0.09$] & $-0.000$ [$-0.00$, $+0.00$]\\
-R3 Qwen2.5-Math-1.5B GSM8K / judge & 0.86 & $-0.004$ [$-0.02$, $+0.00$] & $+0.000$ [$+0.00$, $+0.00$] & $+0.036$ [$-0.01$, $+0.99$] & 0.110 & 0.00 / 0.00 & $+0.044$ [$+0.03$, $+0.08$] & $-0.000$ [$-0.00$, $+0.00$]\\
-R4 deepseek-math-7b MATH / PRM$^\dagger$ & 0.46 & $+0.187$ [$-0.22$, $+0.53$] & $-0.161$ [$-0.39$, $+0.19$] & $+0.238$ [$-0.17$, $+0.54$] & 0.120 & 0.33 / 0.04 & $+0.227$ [$-0.03$, $+0.46$] & $-0.286$ [$-0.53$, $+0.08$]\\
+run / checker & acc. & H5 combo$-$wvote-tot & H6 wvote-tot$-$vote & H11 wvote$-$vote & H7 max $P$ & single / loop $P$ & loop$-$CAR & wvote@3$-$vote at cost\\\midrule
+R1 Qwen2.5-7B MATH / PRM & 0.72 & $-0.014$ [$-0.10$, $+0.07$] & \textbf{$+0.069$ [$+0.02$, $+0.17$]} & $+0.064$ [$+0.00$, $+0.17$] & 0.070 & 0.62 / 0.05 & $+0.306$ [$-0.02$, $+0.72$] & $-0.001$ [$-0.08$, $+0.09$]\\
+R1 Qwen2.5-7B MATH / judge (self) & 0.72 & $+0.062$ [$-0.12$, $+0.22$] & $+0.003$ [$-0.11$, $+0.17$] & $+0.077$ [$-0.06$, $+0.14$] & 0.110 & 0.68 / 0.04 & $+0.009$ [$-0.81$, $+0.89$] & $-0.066$ [$-0.22$, $+0.08$]\\
+R2 Qwen2.5-1.5B GSM8K / PRM & 0.73 & $-0.019$ [$-0.06$, $+0.02$] & \textbf{$+0.134$ [$+0.09$, $+0.16$]} & \textbf{$+0.137$ [$+0.10$, $+0.16$]} & 0.130 & 0.57 / 0.04 & $+0.159$ [$+0.06$, $+0.29$] & $+0.015$ [$-0.03$, $+0.07$]\\
+R2 Qwen2.5-1.5B GSM8K / judge & 0.73 & $-0.014$ [$-0.11$, $+0.04$] & \textbf{$+0.120$ [$+0.06$, $+0.16$]} & \textbf{$+0.123$ [$+0.10$, $+0.14$]} & 0.130 & 0.69 / 0.07 & $-0.017$ [$-0.86$, $+0.92$] & $+0.001$ [$-0.06$, $+0.06$]\\
+R3 Qwen2.5-Math-1.5B GSM8K / PRM & 0.86 & $-0.001$ [$-0.01$, $+0.00$] & $+0.000$ [$+0.00$, $+0.00$] & $-0.010$ [$+0.00$, $+0.00$] & 0.100 & 0.00 / 0.00 & $+0.024$ [$+0.00$, $+0.09$] & $-0.000$ [$-0.00$, $+0.00$]\\
+R3 Qwen2.5-Math-1.5B GSM8K / judge & 0.86 & $-0.004$ [$-0.02$, $+0.00$] & $+0.000$ [$+0.00$, $+0.00$] & \textbf{$-0.012$ [$-0.02$, $-0.01$]} & 0.110 & 0.00 / 0.00 & $+0.044$ [$+0.03$, $+0.08$] & $-0.000$ [$-0.00$, $+0.00$]\\
+R4 deepseek-math-7b MATH / PRM$^\dagger$ & 0.46 & $+0.187$ [$-0.22$, $+0.53$] & $-0.161$ [$-0.39$, $+0.19$] & $+0.082$ [$-0.36$, $+0.38$] & 0.120 & 0.33 / 0.04 & $+0.227$ [$-0.03$, $+0.46$] & $-0.286$ [$-0.53$, $+0.08$]\\
 \bottomrule\end{tabular}}
 \end{table*}
 

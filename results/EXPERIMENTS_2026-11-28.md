@@ -218,3 +218,55 @@ Rewritten as a diagnostic paper ("Calibrate the loop, not the answer"): single b
 it; voting is the rule to beat at equal compute; combo is a negative result. Old Tables 1-2 (same-data CAR/VC, split
 metric) and fig2_coverage removed. Open: G2-G4 (cheap-checker cost question, 32 samples, OlympiadBench), the shipped
 app calibration is still same-data CAR.
+
+## 2026-11-30 (round 3 of review): checker-free AC loop, CLM, exceedance, FLOPs for R1-R4, R4 repair
+
+### Pre-registration
+Amendment 7 committed (5bc7271) while all four G2-G4 kernels were `QUEUED` (no output exists): `ac_loop` (checker-free
+adaptive consistency, loop-level LTT), `clm` (Quach et al.), finer grid (199), exceedance statistics, expected-gain
+intervals (200 question resamples x 20 calibration draws), matched calls / matched FLOPs; H16 (VC-loop > AC at matched
+calls), H17 (at matched FLOPs), H18 (AC valid); decision rule: claim a checker win only if H17 passes on >= 2/3 of the
+G2-G4 pairs. R1-R4 and the old runs are exploratory for all of this.
+
+### Found: R4 texts were byte-level encoded
+vLLM returned deepseek-math-7b-rl's outputs as raw byte-level tokens (`Ġ` = space, `Ċ` = newline) in 3,990/4,000
+samples. Stage 86 decodes, re-extracts and regrades: 72 labels change, accuracy 0.445 -> 0.461. The Math-Shepherd PRM
+scored the encoded text (no newlines, so one "step"); cannot be redone on CPU. R4 checker results flagged as
+compromised in the paper. Stages 81/83/85 now use the regraded file. R4 single bar P(viol) 0.20 -> 0.33; inflation
+0.373 -> 0.645 (was 0.390 -> 0.662).
+
+### FLOPs for R1-R4 (stage 82 extended; PRM input capped at the kernels' 2,048 tokens)
+R1 PRM 1.00, R1 judge 1.01, R2 4.95 / 5.06, R3 4.92 / 5.06, R4 1.11 (decoded texts). The previous summaries used the
+parameter ratios (0.95 / 1.0 / 4.7 / 4.95 / 1.04) under the name FLOPs. Stage 81 rerun on all seven R pairs with these:
+R1 equal-cost vote moves from 5 to 6 samples (wvote@3 - vote@6 = -0.001 [-0.08, +0.09]); everything else unchanged
+except R4 (regraded).
+
+### Hypotheses, corrected scope
+H12 was registered for PRM-checked MATH-500 runs only: R1 PRM and R4 PRM, both pass (2/2). Exploratory elsewhere:
+pass R1 judge, R2 PRM, R2 judge; fail R3 x2. H7 now passes on R1 PRM (max 0.070) and R3 PRM; fails on 5/7 (0.11-0.13).
+
+### Stage 85 (exploratory), eps 0.2
+See results/loop_baselines/*/summary.md and paper Table 5. VC-loop minus AC loop at matched generator calls: +0.20 to
++0.55, all intervals > 0 (AC needs >= 2 samples; VC-loop stops at 1.3-3.5). At matched FLOPs: -0.033 to +0.027, no
+interval excludes 0; the AC loop at Kmax = 8 usually spends less compute than VC-loop (R1: 3.0 vs 3.6; Qwen-1.5B MATH:
+4.7 vs 15.9). Raw-risk loop bar loses to AC at matched FLOPs on the three old MATH runs and R1 PRM. AC valid
+everywhere (max P(viol) 0.10). CLM: at eps 0.2 on MATH-500 almost never certifies (unconditional miss rate, pass@4 0.84
+on R1); on GSM8K sets of ~1 answer. Single-bar exceedance, R1 PRM: P(risk > eps) 0.66, P(risk > eps + .02) 0.34, mean
+0.207, p90 0.240, max 0.267. Paired single-draw differences remain wide; expected-gain intervals are informative
+(e.g. vc_loop - loop on R1 PRM +0.151 [+0.088, +0.215]).
+
+### Theory
+New Prop. (calibration size): (i) per-attempt bars with K folds: attempt k gets any bar with prob <= n r_k / (K m*),
+m* = max(20, ceil(log(delta/K)/log(1-eps))); (ii) sufficient margin for the loop bar c / sqrt(n q); (iii) per attempt
+c_K / sqrt(n q_k / K). Proved with Markov, Chernoff and Hoeffding (CP bound <= Hoeffding bound).
+
+### Kaggle
+All four G2-G4 kernels still `QUEUED` on both accounts (checked twice during the round). G2's input glob was made
+mount-agnostic and fail-fast locally, but could not be pushed: both accounts at 2 sessions. If the queued G2 version
+finds no input under /kaggle/input/cc-rescore-samples/, it will produce empty outputs; relaunch with the committed fix.
+
+### Paper
+Abstract/intro/limitations/conclusion rewritten around: single bar overshoots modestly but systematically; loop bar
+valid; calibration-size proposition; checker wins per generator call, ties per FLOP (exploratory). R1 timing corrected
+(launched before amendment 3; amendment 4 disclosed). §System states that the shipped calibration is same-data CAR.
+Formal comparison with CLM added.

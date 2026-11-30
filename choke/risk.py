@@ -36,26 +36,37 @@ def deliver(S, H, taus) -> tuple:
     return acc, acc & (H[np.arange(len(H)), a] == 1), np.where(acc, a + 1, S.shape[1])
 
 
-def bound(w, h, mask, delta) -> float:
-    """CP upper bound on the weighted P(wrong | mask), with n = distinct questions in the mask: the chains
-    of one question are correlated (retry inflation), so a question is the unit of evidence.
-    w: (2, chains) array, row 0 weights (each question sums to 1), row 1 question index."""
-    wt, q = w
-    n = len(np.unique(q[mask]))
+def one_per_source(w, seed: int = 0) -> np.ndarray:
+    """Mask keeping one uniformly random chain per source (fixed seed, so every threshold sees the same chains)."""
+    q = np.asarray(w[1]).astype(int)
+    key = np.random.default_rng(seed).random(len(q))
+    first = np.lexsort((key, q))
+    keep = np.zeros(len(q), bool)
+    keep[first[np.r_[True, q[first][1:] != q[first][:-1]]]] = True
+    return keep
+
+
+def bound(w, h, mask, delta, pick=None) -> float:
+    """Exact CP upper bound on P(wrong | mask) for a chain drawn uniformly at random per source: one random chain
+    per source (`pick`), so sources are i.i.d. and the wrong count among the n masked sources is binomial (Prop. 3).
+    The chains of one source are correlated (retry inflation), so pooling them would overstate the evidence.
+    w: (2, chains) array, row 0 weights (each source sums to 1), row 1 source index."""
+    pick = one_per_source(w) if pick is None else pick
+    m = np.asarray(mask, bool) & pick
+    n = int(m.sum())
     if n < MIN_PASS:
         return np.nan
-    # shortcut: distinct questions as n ignores within-question weighting; a cluster bootstrap is exact
-    return cp_upper(int(np.ceil(n * (wt * h)[mask].sum() / wt[mask].sum())), n, delta)
+    return cp_upper(int(np.asarray(h, bool)[m].sum()), n, delta)
 
 
 def loop_threshold(S, H, w, eps: float, delta: float = DELTA) -> list:
     """Loop-level bar: one tau for every attempt, chosen by fixed-sequence testing on the chain's delivered
     answers (the first attempt with S < tau), so the delivered rate itself is what is bounded. Returned as a
     per-attempt list (all equal) to keep the Guard API."""
-    b = []
+    b, pick = [], one_per_source(w)
     for t in TAUS:
         acc, h, _ = deliver(S, H, [t] * S.shape[1])
-        b.append(bound(w, h, acc, delta))
+        b.append(bound(w, h, acc, delta, pick))
     return [fixed_sequence(b, eps)] * S.shape[1]
 
 
@@ -64,12 +75,12 @@ def per_attempt_thresholds(S, H, w, eps: float, delta: float = DELTA, tau0: floa
     each at delta / K. The delivered rate is a mixture of these, so it is <= eps for any chain length.
     tau0 pins the first attempt (e.g. from `law_threshold` for a new generator)."""
     K = S.shape[1]
-    taus, reach = [], np.ones(len(S), bool)
+    taus, reach, pick = [], np.ones(len(S), bool), one_per_source(w)
     for k in range(K):
         if k == 0 and tau0 is not None:
             t = tau0
         else:
-            t = fixed_sequence([bound(w, H[:, k] == 1, reach & (S[:, k] < c), delta / K) for c in TAUS], eps)
+            t = fixed_sequence([bound(w, H[:, k] == 1, reach & (S[:, k] < c), delta / K, pick) for c in TAUS], eps)
         taus.append(t)
         reach &= S[:, k] >= t
     return taus

@@ -48,16 +48,16 @@
   "budgets": {
     "0.1": {
       "taus": [
-        0.04,
-        0.04,
-        0.04
+        0.06,
+        0.06,
+        0.06
       ],
-      "pi": 0.07440901158178646,
-      "coverage": 0.7003333333333335,
-      "calls": 1.9884814814814817,
-      "heldout_pi": 0.05448446554696518,
-      "heldout_coverage": 0.5594222222222222,
-      "heldout_violation_rate": 0.0,
+      "pi": 0.08647727842076257,
+      "coverage": 0.7392222222222223,
+      "calls": 1.9079629629629633,
+      "heldout_pi": 0.046602241196596866,
+      "heldout_coverage": 0.4584444444444445,
+      "heldout_violation_rate": 0.06,
       "heldout_splits": 50
     },
     "0.15": {
@@ -69,9 +69,9 @@
       "pi": 0.12590748807301394,
       "coverage": 0.8927777777777779,
       "calls": 1.5730740740740743,
-      "heldout_pi": 0.11710322461018166,
-      "heldout_coverage": 0.8555377777777778,
-      "heldout_violation_rate": 0.04,
+      "heldout_pi": 0.11267913794494346,
+      "heldout_coverage": 0.8329777777777778,
+      "heldout_violation_rate": 0.1,
       "heldout_splits": 50
     },
     "0.2": {
@@ -83,9 +83,9 @@
       "pi": 0.17387745556594955,
       "coverage": 0.9502222222222223,
       "calls": 1.3849629629629632,
-      "heldout_pi": 0.16186635457499576,
-      "heldout_coverage": 0.9422488888888888,
-      "heldout_violation_rate": 0.04,
+      "heldout_pi": 0.1623575630556671,
+      "heldout_coverage": 0.9352000000000001,
+      "heldout_violation_rate": 0.14,
       "heldout_splits": 50
     },
     "0.3": {
@@ -97,8 +97,8 @@
       "pi": 0.25288522987857603,
       "coverage": 0.9852222222222222,
       "calls": 1.2072592592592595,
-      "heldout_pi": 0.24583598436931373,
-      "heldout_coverage": 0.9812800000000002,
+      "heldout_pi": 0.24169893356706879,
+      "heldout_coverage": 0.9795022222222224,
       "heldout_violation_rate": 0.0,
       "heldout_splits": 50
     }

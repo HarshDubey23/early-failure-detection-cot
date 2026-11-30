@@ -19,5 +19,54 @@
     "checker_tokens": 549.41575,
     "param_ratio": 1.8952879581151831,
     "flops_ratio": 2.006825386756415
+  },
+  "r1_math_qwen7b_prm": {
+    "prompt_tokens": 115.158,
+    "completion_tokens": 583.9125,
+    "checker_tokens": 739.30825,
+    "param_ratio": 0.9501312335958005,
+    "flops_ratio": 1.0048197707957245
+  },
+  "r1_math_qwen7b_judge": {
+    "prompt_tokens": 115.158,
+    "completion_tokens": 583.9125,
+    "checker_tokens": 708.15175,
+    "param_ratio": 1.0,
+    "flops_ratio": 1.0129904637658147
+  },
+  "r2_gsm8k_qwen15_prm": {
+    "prompt_tokens": 105.30780894617135,
+    "completion_tokens": 297.3673237300986,
+    "checker_tokens": 423.7308567096285,
+    "param_ratio": 4.701298701298701,
+    "flops_ratio": 4.947127758074638
+  },
+  "r2_gsm8k_qwen15_judge": {
+    "prompt_tokens": 105.30780894617135,
+    "completion_tokens": 297.3673237300986,
+    "checker_tokens": 411.77302880970433,
+    "param_ratio": 4.9480519480519485,
+    "flops_ratio": 5.059846442007962
+  },
+  "r3_gsm8k_qwenmath15_prm": {
+    "prompt_tokens": 105.30780894617135,
+    "completion_tokens": 304.9812357846854,
+    "checker_tokens": 429.1225360121304,
+    "param_ratio": 4.701298701298701,
+    "flops_ratio": 4.917102338365478
+  },
+  "r3_gsm8k_qwenmath15_judge": {
+    "prompt_tokens": 105.30780894617135,
+    "completion_tokens": 304.9812357846854,
+    "checker_tokens": 419.31406368460955,
+    "param_ratio": 4.9480519480519485,
+    "flops_ratio": 5.056892930254181
+  },
+  "r4_math_dsmath7b_prm": {
+    "prompt_tokens": 95.858,
+    "completion_tokens": 391.36825,
+    "checker_tokens": 517.40325,
+    "param_ratio": 1.0477568740955137,
+    "flops_ratio": 1.1126510771266112
   }
 }

@@ -24,15 +24,29 @@ INSTR = "\nPlease reason step by step, and put your final answer within \\boxed{
 QWEN = ("<|im_start|>system\nYou are Qwen, created by Alibaba Cloud. You are a helpful assistant.<|im_end|>\n"
         "<|im_start|>user\n{u}<|im_end|>\n<|im_start|>assistant\n")
 PHI = "<|user|>\n{u}<|end|>\n<|assistant|>\n"
+DSM = "<｜begin▁of▁sentence｜>User: {u}\n\nAssistant:"
 JUDGE = ("Problem:\n{p}\n\nProposed solution:\n{s}\n\nIs the final answer of the proposed solution correct? "
          "Answer with only Yes or No.")
-N = {"qwen1.5": 1.54e9, "qwen7": 7.62e9, "phi3.5": 3.82e9, "shepherd": 7.24e9}
+N = {"qwen1.5": 1.54e9, "qwen7": 7.62e9, "phi3.5": 3.82e9, "shepherd": 7.24e9, "dsmath7": 6.91e9}
+K = "data/external/kaggle/"
 RUNS = {  # run: samples, generator (params, tokenizer, template), checker (params, tokenizer, kind)
     "math_qwen15_prm": ("results/inflation/prm_samples.jsonl", "qwen1.5", "qwen", QWEN, "shepherd", "mistral", "prm"),
     "math_judge_qwen15": ("data/external/kaggle/verifier-llmjudge/exp/samples.jsonl", "qwen1.5", "qwen", QWEN,
                           "qwen7", "qwen", "judge"),
     "math_phi35": ("data/external/kaggle/prm-phi35/prm/samples.jsonl", "phi3.5", "phi", PHI, "shepherd", "mistral", "prm"),
+    # R1-R4 (amendments 3-4): problems and full solution texts from generations.jsonl; the R kernels truncated the
+    # PRM input at 2,048 tokens, so checker tokens are capped there. R3's generator is Qwen2.5-Math-1.5B-Instruct
+    # (Qwen tokenizer; its default system prompt differs from QWEN's by a few tokens). R4's texts are byte-level
+    # encoded and are decoded first (scripts/86_r4_decode.py).
+    "r1_math_qwen7b_prm": (K + "cc-math-qwen7b/exp/generations.jsonl", "qwen7", "qwen", QWEN, "shepherd", "mistral", "prm"),
+    "r1_math_qwen7b_judge": (K + "cc-math-qwen7b/exp/generations.jsonl", "qwen7", "qwen", QWEN, "qwen7", "qwen", "judge"),
+    "r2_gsm8k_qwen15_prm": (K + "cc-gsm8k-qwen15/exp/generations.jsonl", "qwen1.5", "qwen", QWEN, "shepherd", "mistral", "prm"),
+    "r2_gsm8k_qwen15_judge": (K + "cc-gsm8k-qwen15/exp/generations.jsonl", "qwen1.5", "qwen", QWEN, "qwen7", "qwen", "judge"),
+    "r3_gsm8k_qwenmath15_prm": (K + "cc-gsm8k-qwenmath15/exp/generations.jsonl", "qwen1.5", "qwen", QWEN, "shepherd", "mistral", "prm"),
+    "r3_gsm8k_qwenmath15_judge": (K + "cc-gsm8k-qwenmath15/exp/generations.jsonl", "qwen1.5", "qwen", QWEN, "qwen7", "qwen", "judge"),
+    "r4_math_dsmath7b_prm": (K + "cc-math500-dsmath7b/exp/samples_decoded.jsonl", "dsmath7", "dsmath", DSM, "shepherd", "mistral", "prm"),
 }
+CAP = {"prm": 2048, "judge": 3072}     # R-kernel truncation (prm: tokenizer max_length; judge: vLLM context)
 
 
 def steps(text: str) -> list:
@@ -44,22 +58,26 @@ def steps(text: str) -> list:
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--tok", required=True, help="dir with qwen.json, phi.json, mistral.json, math500.jsonl")
+    ap.add_argument("--tok", required=True, help="dir with qwen.json, phi.json, mistral.json, dsmath.json, math500.jsonl")
     args = ap.parse_args()
-    T = {k: Tokenizer.from_file(str(Path(args.tok) / f"{k}.json")) for k in ("qwen", "phi", "mistral")}
+    T = {k: Tokenizer.from_file(str(Path(args.tok) / f"{k}.json")) for k in ("qwen", "phi", "mistral", "dsmath")}
     prob = {r["unique_id"]: r["problem"] for r in map(json.loads, open(Path(args.tok) / "math500.jsonl"))}
     n = lambda tk, s: len(T[tk].encode(s, add_special_tokens=False).ids)  # noqa: E731
     out = {}
     for run, (path, g, gtok, tmpl, c, ctok, kind) in RUNS.items():
         d = pd.read_json(ROOT / path, lines=True)
+        cap = CAP[kind] if run.startswith("r") else 10 ** 9
+        if "problem" in d:
+            prob.update(dict(zip(d.problem_id, d.problem)))
         pr = {pid: n(gtok, tmpl.format(u=prob[pid] + INSTR)) for pid in d.problem_id.unique()}
         P = d.problem_id.map(pr).mean()
         C = d.text.fillna("").map(lambda t: n(gtok, t)).mean()
         if kind == "prm":
-            X = [n(ctok, prob[p] + " " + "".join(f"Step {j + 1}: {s} ки\n" for j, s in enumerate(steps(t))))
+            X = [min(cap, n(ctok, prob[p] + " " + "".join(f"Step {j + 1}: {s} ки\n" for j, s in enumerate(steps(t)))))
                  for p, t in zip(d.problem_id, d.text.fillna(""))]
         else:
-            X = [n(ctok, QWEN.format(u=JUDGE.format(p=prob[p], s=t[-6000:]))) + 1 for p, t in zip(d.problem_id, d.text.fillna(""))]
+            X = [min(cap, n(ctok, QWEN.format(u=JUDGE.format(p=prob[p], s=t[-6000:]))) + 1)
+                 for p, t in zip(d.problem_id, d.text.fillna(""))]
         X = float(pd.Series(X).mean())
         gen, chk = 2 * N[g] * (P + C), 2 * N[c] * X
         out[run] = {"prompt_tokens": float(P), "completion_tokens": float(C), "checker_tokens": X,

@@ -422,7 +422,7 @@
       "rho_star": 0.9790700399991692,
       "ci95": [
         0.8268391640332085,
-        NaN
+        Infinity
       ],
       "median": 0.9885598659987547,
       "censored": 0.26666666666666666
@@ -441,5 +441,6 @@
     "validity": 300,
     "outer": 150,
     "inner": 8
-  }
+  },
+  "note_rho_ci": "upper limit set to inf post hoc: the run predates the inverted-cdf fix and its percentile fell in the censored mass"
 }

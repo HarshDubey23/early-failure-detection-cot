@@ -55,9 +55,9 @@ questions 1319, accuracy 0.733, rho 4.947, KV 8, eps 0.2
 | lac-ac(calls) | 2.75 | +0.068 | [+0.033, +0.093] |
 | aac-lac(calls) | 2.75 | -0.019 | [-0.041, +0.017] |
 | vc-ac(flops) | 2.95 | -0.501 | [-0.521, -0.478] |
-| lp-lac(calls) | nan | +nan | [+nan, +nan] |
+| lp-lac(calls) | nan | +nan | [+nan, +inf] |
 
 | rule | rho* vs learned AC | bootstrap median | 95% CI | share censored (inf) |
 |---|---|---|---|---|
-| vc_loop@4 | +0.98 | +0.99 | [+0.83, +nan] | 0.27 |
+| vc_loop@4 | +0.98 | +0.99 | [+0.83, +inf] | 0.27 |
 | hyb@4 | +0.50 | +0.49 | [+0.46, +0.53] | 0.00 |

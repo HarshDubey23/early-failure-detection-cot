@@ -166,7 +166,7 @@ def fig2() -> None:
             ax.bar(x, r[rule]["coverage"], w, color=col, label=name if i == 0 else None)
             ax.text(x, r[rule]["coverage"] + 0.01, f"{r[rule]['p_violation']:.2f}", ha="center", fontsize=4.5, rotation=90)
     ax.set_xticks(range(len(CC_RUNS)))
-    ax.set_xticklabels([l.replace(" / ", "\n") for l, _ in CC_RUNS], fontsize=6)
+    ax.set_xticklabels([line.replace(" / ", "\n") for line, _ in CC_RUNS], fontsize=6)
     ax.set_ylabel(r"answered at $\varepsilon=0.2$", fontsize=7)
     ax.tick_params(labelsize=6.5)
     ax.set_ylim(0, 0.9)

@@ -119,7 +119,11 @@ if __name__ == "__main__":
     sub = lambda s: s.replace("__DATA__", DATA).replace("__GEN__", GEN)  # noqa: E731
     for name, code in (("gen", GEN_PY), ("judge", JUDGE_PY), ("prm", PRM_PY), ("merge", MERGE_PY)):
         open(f"/tmp/{name}.py", "w").write(sub(code))
-    log("generating"); sh("python /tmp/gen.py")
-    log("judging"); subprocess.run("python /tmp/judge.py", shell=True)       # a checker failing must not lose the rest
-    log("prm"); subprocess.run("python /tmp/prm.py", shell=True)
-    sh("python /tmp/merge.py"); log("done")
+    log("generating")
+    sh("python /tmp/gen.py")
+    log("judging")
+    subprocess.run("python /tmp/judge.py", shell=True)       # a checker failing must not lose the rest
+    log("prm")
+    subprocess.run("python /tmp/prm.py", shell=True)
+    sh("python /tmp/merge.py")
+    log("done")

@@ -177,6 +177,10 @@ if __name__ == "__main__":
     sh("python /tmp/gen.py" if CFG["mode"] == "generate" else "python /tmp/rescore.py")
     for c in CFG["checkers"]:                       # a checker failing must not lose the rest
         if (time.time() - START) / 3600 > BUDGET_H:
-            log(f"skipping {c}: time budget"); continue
-        log(f"checker {c}"); rc = sh(f"python /tmp/{c}.py", must=False); log(f"checker {c} rc={rc}")
-    sh("python /tmp/merge.py"); log("done")
+            log(f"skipping {c}: time budget")
+            continue
+        log(f"checker {c}")
+        rc = sh(f"python /tmp/{c}.py", must=False)
+        log(f"checker {c} rc={rc}")
+    sh("python /tmp/merge.py")
+    log("done")

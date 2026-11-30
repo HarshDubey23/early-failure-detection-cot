@@ -60,8 +60,8 @@ def collect(model: str) -> None:
     path = OUT / f"raw.{model.replace('/', '_')}.jsonl"
     done = set()
     if path.exists():
-        done = {(json.loads(l)["id"], json.loads(l)["k"]) for l in open(path, encoding="utf-8")}
-    rows = [json.loads(l) for l in open(DATA, encoding="utf-8")]
+        done = {(json.loads(line)["id"], json.loads(line)["k"]) for line in open(path, encoding="utf-8")}
+    rows = [json.loads(line) for line in open(DATA, encoding="utf-8")]
     body = {"model": model, "temperature": 0.7, "top_p": 0.95,
             "max_tokens": 600 if "gpt-oss" in model else 120}
     if "gpt-oss" in model:
@@ -98,7 +98,7 @@ def score() -> None:
     from src.recovery.engine import LettuceDetector
     det = LettuceDetector(json.loads((ROOT / "app" / "calibration.json").read_text())["detector"], device="cpu",
                           batch_size=1)
-    qs = {json.loads(l)["id"]: json.loads(l) for l in open(DATA, encoding="utf-8")}
+    qs = {json.loads(line)["id"]: json.loads(line) for line in open(DATA, encoding="utf-8")}
     out = open(OUT / "samples.jsonl", "w", encoding="utf-8")
     for f in sorted(OUT.glob("raw.*.jsonl")):
         for line in open(f, encoding="utf-8"):

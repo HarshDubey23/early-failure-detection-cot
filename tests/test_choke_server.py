@@ -36,7 +36,7 @@ def test_unverifiable_answer_becomes_a_refusal_not_a_guess(monkeypatch):
 
 def test_streaming_clients_get_valid_chunks(monkeypatch):
     r = _ask(_client(monkeypatch), stream=True)
-    lines = [l for l in r.text.split("\n\n") if l]
+    lines = [line for line in r.text.split("\n\n") if line]
     assert lines[-1] == "data: [DONE]" and '"content": "It is 226 metres tall."' in lines[0]
 
 

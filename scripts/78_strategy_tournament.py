@@ -119,7 +119,8 @@ def deliver(S, H, w, taus, stop=None) -> tuple:
 def scalar_rule(cal, test, score, wrong, eps, calls=None) -> tuple:
     """One accept/abstain decision per question after all K samples (vote@K, best-of-K): LTT fixed sequence with an
     exact Clopper-Pearson bound on one chain per question, measured on every chain of the test questions."""
-    sc = np.array([r[score] for r in cal]); hc = np.array([r[wrong] for r in cal])
+    sc = np.array([r[score] for r in cal])
+    hc = np.array([r[wrong] for r in cal])
     bounds = [risk.cp_upper(int(hc[sc < t].sum()), int((sc < t).sum()), risk.DELTA) if (sc < t).sum() >= risk.MIN_PASS
               else np.nan for t in risk.TAUS]
     tau = risk.fixed_sequence(bounds, eps)

@@ -418,8 +418,9 @@ def main() -> None:
             be_boot[x].append(break_even(m, Fb, x))
     gains = {p: {"gain": float(point[p][0]), "budget": float(point[p][1]),
                  "ci95": [float(np.nanquantile(boot[p], .025)), float(np.nanquantile(boot[p], .975))]} for p in point}
-    be = {x: {"rho_star": float(be_point[x]), "ci95": [float(np.quantile(be_boot[x], .025)), float(np.quantile(be_boot[x], .975))],
-              "median": float(np.quantile(be_boot[x], .5)), "censored": float(np.mean(np.isinf(be_boot[x])))} for x in be_point}
+    qi = lambda v, q: float(np.quantile(v, q, method="inverted_cdf"))  # noqa: E731  (no interpolation into inf)
+    be = {x: {"rho_star": float(be_point[x]), "ci95": [qi(be_boot[x], .025), qi(be_boot[x], .975)],
+              "median": qi(be_boot[x], .5), "censored": float(np.mean(np.isinf(be_boot[x])))} for x in be_point}
     res = {"n_questions": Q, "kv": args.kv, "rho": args.rho, "eps": EPS, "has_lp": D["has_lp"],
            "accuracy": float(1 - D["W"][:, :, 0, 0].mean()), "rules": cell, "gains": gains, "break_even": be,
            "replicates": {"validity": nv, "outer": bo, "inner": bi}}

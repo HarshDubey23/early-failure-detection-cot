@@ -163,3 +163,58 @@ used descriptively.
 ### Open
 H5-H10 await R1-R4; retry inflation (H9) for them needs stage 78/80 once downloaded. CAR and RAGTruth results still
 from the same-data implementation (not rerun with folds).
+
+## 2026-11-30 (round 2 of review): exact checks everywhere, loop-level calibration, R1-R4 analysed
+
+### Code
+- Stage 81: `wvotek` (score 1 - W_top / k), `vote_rt` (checker-free, 1 - share + U / k), loop rules on one sample per
+  attempt: `single` (bar on first answers), `loop` (one bar, LTT on the loop's delivered answers; Prop. 3 exact),
+  `car` / `vc` (per-attempt bars on K disjoint folds, Prop. 4), `vc_loop`, same-data ablations. math-verify timeout
+  5 s -> 30 s, timeouts counted (10 / 10,060 on the Qwen-1.5B samples, 0 elsewhere). Break-even checker cost.
+  `--kv` for >8 samples.
+- Stage 82: FLOPs ratio from token counts (Qwen-1.5B/Shepherd 4.95, Qwen-1.5B/judge 5.02, Phi-3.5/Shepherd 2.01).
+- Stage 74: RAGTruth exact-population check (200 i.i.d. draws of half the sources) + fold CAR.
+- Stage 83: retry inflation on R1-R4 (H9). Stage 84: hypothesis table (`results/certified_consistency/hypotheses.md`).
+- Amendments 5 (secondary rules, FLOPs, H11-H14, runs G2-G4) and 6 (loop-level, H15) committed before any R1-R4 output
+  was downloaded. Amendment 6 was written after a 5-replicate exploratory pass on the old runs showed fold rules starve.
+
+### Exploratory runs, exact population, eps 0.2
+- Single bar P(risk > eps): main run .33/.54/.73 at eps .15/.2/.3 (paper v1 said 38/66/76 on the split metric);
+  judge .39, Phi .28. Loop bar max P .09 over all runs and budgets; fold CAR valid but answers .109 (main) vs loop .433;
+  VC-loop .593 (main), .592 (judge, where loop on raw risk certifies nothing), .440 (Phi).
+- RAGTruth: answer-level bar breaks in 12.5-20% (LD) / 19.5-36.5% (MiniCheck) of draws at eps <= 0.2; chain-level
+  (= loop) <= 0.5% and answers more than same-data CAR (LD .939 vs .892, MC .729 vs .628) and fold CAR (.733, .350).
+- Voting, k = 3: wvotek - vote +9.3 / +5.9 / +12.7 points (all intervals include 0). Judge collapse was the
+  total-weight normalisation: wvote-total .006, wvotek .569. vote_rt@3 vs vote@3 +2.7/+2.7/-2.4 (n.s.; reviewer's
+  +5.4 not reproduced with U/k jitter); vote_rt@8 .694 vs vote@8 .646 (main). combo trails wvotek in 27/36 math cells.
+- Cost: vote_rt@8 (cost 8) .694 vs wvotek@3 .617 (cost 17.9); break-even checker cost <= 0.67 generator calls.
+
+### Pre-registered R1-R4 (all four kernels complete; R4's judge pass failed: prompt > 3,072-token context)
+| run | H5 | H6 | H7 | H9 | H10 | H11 | H12 | H15 |
+|---|---|---|---|---|---|---|---|---|
+| R1 Qwen-7B MATH / PRM | fail | pass | pass (.07) | pass | pass | fail | pass | fail |
+| R1 / judge (self) | fail | fail | fail (.11) | pass | pass | fail | pass | fail |
+| R2 Qwen-1.5B GSM8K / PRM | fail | pass | fail (.13) | pass | pass | pass | pass | pass |
+| R2 / judge | fail | pass | fail (.13) | pass | pass | pass | pass | fail |
+| R3 Qwen-Math-1.5B GSM8K / PRM | fail | fail | pass (.10) | pass | pass | pass | fail | fail |
+| R3 / judge | fail | fail | fail (.11) | pass | pass | fail | fail | pass |
+| R4 deepseek-math-7b MATH / PRM | fail | fail | fail (.11) | pass | pass | fail | pass | fail |
+H7 failures are 0.11-0.13 for check@k / wvote at eps <= 0.15 out of ~70 cells (MC s.e. ~0.02): consistent with
+delta = 0.1 but failed as registered. H8: wvote@3 - vote at equal cost from -0.27 to +0.02, no interval excludes 0.
+H15 fails mostly on "loop > CAR" (loop rules themselves valid everywhere, max P .09). R3 is saturated (86% accuracy).
+Inflation (first -> retry): R1 PRM .21 -> .44, judge .13 -> .61; R2 .11 -> .29, .17 -> .41; R3 .07 -> .27, .09 -> .31;
+R4 .39 -> .66.
+
+### Kaggle
+`kaggle datasets create` works through the wrapper: private dataset `harshdubey123/cc-rescore-samples` (the
+Qwen-1.5B and Phi-3.5 MATH-500 samples). Launched 2026-11-30 after R1-R4 finished (all four queued at last check):
+G2 `harshdubey123/cc2-rescore-math500`, G4 `harshdubey123/cc2-olympiad-qwen7b`, G3 `harshitsaini1/cc2-math500-qwen15-n32`,
+`harshitsaini1/cc2-math500-qwen7b-n32`. Kernel code untested on GPU (Skywork PRM via its GitHub inference repo,
+Qwen2.5-Math-PRM-7B via trust_remote_code). github.com and datasets-server.huggingface.co are blocked from this
+container (not needed: the kernels fetch from Kaggle).
+
+### Paper
+Rewritten as a diagnostic paper ("Calibrate the loop, not the answer"): single bar breaks; loop-level calibration fixes
+it; voting is the rule to beat at equal compute; combo is a negative result. Old Tables 1-2 (same-data CAR/VC, split
+metric) and fig2_coverage removed. Open: G2-G4 (cheap-checker cost question, 32 samples, OlympiadBench), the shipped
+app calibration is still same-data CAR.

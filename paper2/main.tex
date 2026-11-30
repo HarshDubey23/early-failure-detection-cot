@@ -18,7 +18,8 @@
 \newcommand{\E}{\mathbb{E}}
 \newcommand{\Prob}{\mathbb{P}}
 
-\title{\Large\bfseries Every Retry Makes the Checker's ``Yes'' Less True:\\Attempt-Indexed Risk Control and Certified Consistency for Generate--Verify--Retry Loops}
+
+\title{\Large\bfseries Calibrate the Loop, Not the Answer:\\A Diagnostic Study of Risk Control in Generate--Verify--Retry Loops}
 \author{Harsh Dubey \quad Harshit Saini \quad Prashant Jain\\ Himanshu Kumar \quad Gaurav Kaushal \quad Rohit Chaudhary\\
 \small Dept.\ of CSE (AI\&ML), KIET Group of Institutions, Ghaziabad, India}
 \date{}
@@ -27,428 +28,388 @@
 \maketitle
 
 \begin{abstract}
-LLM systems routinely retry a generation until a checker accepts it: a hallucination detector for retrieval-augmented
-answers, a process reward model or a judge for reasoning. It is known that a pass which follows rejections is more
-often a false positive, because rejections select hard questions \cite{stroebl2026}. We turn this observation
-into a deployable acceptance rule with a finite-sample guarantee on the error rate of delivered answers. Three results.
-(i)~A tilting argument shows when the delivered error must rise with the attempt index, and that a single
-acceptance threshold calibrated on first answers therefore breaks its budget inside a retry loop: across 50
-calibration/test splits it does so in up to 88\% of splits on math reasoning (66\% at a 20\% budget in our main
-run), and on 12 of 24 held-out
-generator/budget cells on RAGTruth. (ii)~Attempt-indexed risk control (one Learn-then-Test threshold per attempt; proved for disjoint
-calibration folds, checked empirically for the same-data version we ran) keeps the budget, and a label-free shift step keeps it on generators never seen in calibration (0 of 24 cells with
-LettuceDetect, 4 of 24 with MiniCheck). (iii)~Because every retry is a fresh sample from the empty prefix, the
-samples a loop has paid for are evidence about the question. Most of that evidence is agreement. With answers
-grouped by equivalence and risk measured exactly on a finite population, a checker-weighted majority vote,
-thresholded by Learn-then-Test, answers 11 points more questions than a plain vote at three generator calls
-on two PRM-checked math runs (20\% budget, a cell fixed before this analysis was rerun; the intervals reach about 0). Our exploratory
-\emph{certified-consistency} posterior is no better than the weighted vote with a PRM (3 points behind, n.s.), but
-stays useful with an LLM judge, where the weighted vote collapses. Counting the checker's own compute, plain voting
-with more samples matches or beats every checker-using rule. Agreement helps less on multi-hop retrieval QA,
-where wrong answers repeat (mean wrong-answer collision 0.71--0.92 against 0.15--0.17 on math). Each of these rules stays
-within budget in at least 90\% of calibration draws. The replication runs were
-pre-registered, and we report their failed hypotheses alongside the others. Code and data: \url{https://github.com/HarshDubey23/early-failure-detection-cot}.
+LLM systems often retry a generation until a checker accepts it: a hallucination detector for retrieval-augmented
+answers, a process reward model (PRM) or an LLM judge for reasoning. We ask what it takes to guarantee the error rate of
+the answers such a loop delivers, and whether the checker is worth its compute. This is a diagnostic paper with
+mostly negative findings. All risks are measured exactly on a finite population of questions and sample orders.
+(a)~A threshold calibrated on first answers, the usual practice, breaks its budget inside a retry loop: with a PRM on
+MATH-500 its true delivered risk exceeds the budget in 33\%, 54\% and 73\% of calibration draws at
+$\varepsilon=0.15,0.2,0.3$, in up to 69\% on new pre-registered runs, and in 16--36\% on RAGTruth; the cause is retry
+inflation, which we confirm in every generator/checker run, including seven new pre-registered ones. (b)~The fix is to calibrate one threshold on the
+loop's \emph{delivered} answers, which Learn-then-Test covers exactly; it held its budget in every run and budget ($P(\text{risk}>\varepsilon)\le0.09$). Per-attempt
+thresholds with the disjoint calibration folds that a proof requires are valid but answer far less, and add nothing.
+(c)~Once equivalent answers are grouped and the checker's compute is counted, risk-controlled self-consistency is the
+rule to beat. A checker-weighted vote answers more than a plain vote at equal generator calls in some runs (pre-registered
+tests: 3 of 7 run/checker pairs), but at equal FLOPs voting over more samples matches or beats every checker-using rule we tried
+whenever the checker is about as large as the generator or larger: no checker rule answered significantly more than
+voting at equal FLOPs in any run. Our own learned posterior (``certified consistency'')
+is not better than the weighted vote; we report it as a negative result. Agreement fails where wrong answers repeat
+(multi-hop QA). Code, pre-registration and every failed hypothesis: \url{https://github.com/HarshDubey23/early-failure-detection-cot}.
 \end{abstract}
 
 \section{Introduction}
 A common pattern in deployed LLM systems is \emph{generate, check, retry}: draw an answer, score it with a checker,
-and if the score is bad, draw again, up to a budget of $K$ attempts; abstain if nothing passes. Retrieval-augmented
-assistants use hallucination detectors as checkers \cite{lettucedetect,minicheck}; reasoning systems use process
-reward models or LLM judges \cite{wang2024shepherd,lightman2023}. Guarantees for such systems are usually stated for
-a single accept/abstain decision \cite{angelopoulos2022ltt,mohri2024,yadkori2024,gui2024}. A retry loop is not a
-single decision: the question that reaches attempt $k$ is, by selection, one on which $k-1$ earlier attempts failed.
+and if the score is bad, draw again, up to $K$ attempts; abstain if nothing passes. Retrieval-augmented assistants use
+hallucination detectors as checkers \cite{lettucedetect,minicheck}; reasoning systems use PRMs or LLM judges
+\cite{wang2024shepherd,lightman2023}. Risk-control guarantees are usually stated for a single accept/abstain decision
+\cite{angelopoulos2022ltt,mohri2024,yadkori2024,gui2024}. A retry loop is not one decision: the question that reaches
+attempt $k$ is one on which $k-1$ attempts were rejected, and a pass that follows rejections is more often a false
+positive \cite{stroebl2026}.
 
-Prior work shows the consequence: resampling against an imperfect verifier has a ceiling set by the verifier's false
-positives, and the false-positive share of what passes grows with the number of attempts \cite{stroebl2026}.
-Repeated sampling and its compute trade-offs are studied in \cite{brown2024,snell2024}. What
-is missing is an acceptance rule for retry loops that (a)~controls the error rate of \emph{delivered} answers with a
-finite-sample guarantee, (b)~survives a change of generator without new labels, and (c)~uses the information a loop
-collects anyway. This paper provides such a rule and tests it in pre-registered experiments.
-
-Our starting point is an earlier finding of ours on reasoning traces \cite{dubey2026}: failures are decided by the
-problem more than by the path. A large share of failed traces have near-zero success probability from the empty
-prefix ($v_0$), and the human-labelled first error is often not where the outcome was decided. If failure is a
-property of the question, retries of the same question are correlated, and every retry is a counterfactual resample
-that estimates $v_0$. We make this precise and use it.
-
-\paragraph{Contributions.}
+We set out to build an acceptance rule for such loops with a finite-sample guarantee, and to show that the samples a
+loop draws anyway are useful evidence. A second review of our first version found that its positive results rested on
+an implementation no proposition covered, on a noisy validity metric, and on a voting baseline that was handicapped.
+This version re-implements every rule so that a stated proposition covers it, measures validity exactly, strengthens
+the baselines, counts compute in FLOPs from token counts, and adds seven pre-registered runs (Qwen2.5-7B and
+deepseek-math-7b on MATH-500, Qwen2.5-1.5B and Qwen2.5-Math-1.5B on GSM8K, each with a PRM and, where it ran, an LLM judge).
+What survives is diagnostic:
 \begin{itemize}
-\item A model of the retry loop and a proposition stating when the error rate among accepted answers increases with
-the attempt index (Prop.~\ref{prop:inflation}, elementary); measured in seven runs over two domains and three checker types.
-\item \textbf{Attempt-indexed risk control (CAR):} one Learn-then-Test threshold per attempt, with a delivered-error
-guarantee for a disjoint-fold version (Prop.~\ref{prop:valid}), and a label-free adaptation of the first threshold to an unseen generator.
-\item \textbf{Certified rules on $k$ samples} (vote, checker-weighted vote, checker alone, and an exploratory
-posterior, certified consistency), each with an exact Learn-then-Test guarantee (Prop.~\ref{prop:fixed}), compared at
-matched generator calls and at matched total cost, with validity measured exactly on a finite population. The
-honest result is that a checker-weighted vote is as good as our posterior with a PRM, and that plain voting wins
-once the checker's compute is counted.
-\item A \textbf{collision bound} (Prop.~\ref{prop:collision}) naming the quantity, the per-question collision of
-wrong answers, that separates domains where agreement is informative (math) from those where it is not (multi-hop QA).
-\item An open layer (\texttt{choke}) that applies the rule in front of any OpenAI-compatible model.
+\item \textbf{Single-bar thresholds break in retry loops} (\S\ref{sec:attempt}), under the exact check, on math and on
+RAGTruth; retry inflation appears in every run (Fig.~\ref{fig:inflation}, Table~\ref{tab:infl}).
+\item \textbf{Calibrating the loop fixes it.} One bar chosen by Learn-then-Test on the loop's delivered answers is
+covered by Prop.~\ref{prop:fixed} and held its budget everywhere. Attempt-indexed thresholds (our earlier ``CAR'') are
+valid with disjoint folds but data-hungry, and never better than the loop-level bar.
+\item \textbf{Voting is the rule to beat} (\S\ref{sec:vote}). Checker-using rules rarely beat risk-controlled
+self-consistency at equal compute; our learned combination of agreement and checker is a negative result; agreement
+fails where wrong answers repeat (Prop.~\ref{prop:collision}, \S\ref{sec:collision}).
 \end{itemize}
 
-\paragraph{What is not new.} The phenomenon that passes after rejection are less reliable is published
-\cite{stroebl2026}; we confirm it rather than discover it. Self-consistency as a correctness signal
-\cite{wang2023sc} and as a conformal score are established. Errors correlate within model providers and families
-\cite{kim2025}. Removing unsupported claims with a guarantee is established \cite{mohri2024}, and so is abstaining on
-low agreement with a guarantee \cite{yadkori2024}. Risk-controlled voting
-is the obvious combination of the two and we treat it as the baseline to beat. Our contribution is the acceptance rule
-for retry loops, its guarantee, a careful comparison of checker-using rules with voting at matched calls and cost,
-and the evidence for where agreement helps.
+\paragraph{What is not new.} Retry inflation is published \cite{stroebl2026}; we confirm it. Self-consistency as a
+correctness signal \cite{wang2023sc}, abstention on low agreement with a conformal guarantee \cite{yadkori2024}, and
+removing unsupported claims with a guarantee \cite{mohri2024} are established; risk-controlled voting is their obvious
+combination and we treat it as the baseline. Loop-level calibration is a direct application of Learn-then-Test
+\cite{angelopoulos2022ltt} to the loop's output. Our contribution is the measurement: which of these rules hold their
+budget in a retry loop, and which one to use at equal compute.
 
 \section{Related work}
-\textbf{Risk control for LLM outputs.} Learn-then-Test \cite{angelopoulos2022ltt} turns any family of thresholds
-into a risk-controlling choice; conformal risk control \cite{angelopoulos2024crc} controls expected monotone losses;
-conformal language modeling \cite{quach2024} calibrates a sample-until-stop process; conformal factuality
-\cite{mohri2024} removes claims to meet a guarantee. Conformal abstention \cite{yadkori2024} decides when an LLM
-should abstain, using the agreement of its own resamples as the score, with a conformal risk guarantee; this is the
-closest prior form of risk-controlled voting, and our vote and weighted-vote rules are instances of it. Conformal
-alignment \cite{gui2024}, building on conformal selection \cite{jin2023}, certifies which outputs meet an alignment
-criterion with a false-discovery guarantee, using any learned predictor as score; our combo rule is a score of that
-kind. None of these index the threshold by the attempt of a retry loop.
-\textbf{Imperfect verifiers and repeated sampling.} Stroebl et al.\ \cite{stroebl2026} show that resampling against a
-verifier with false positives has limits and that the optimal number of attempts is small; coverage grows with
-repeated sampling when the verifier is perfect \cite{brown2024}. \textbf{Early-stopping self-consistency.}
-Adaptive-Consistency \cite{aggarwal2023} and ESC \cite{esc2024} stop sampling once the vote is settled, to save
-calls; they do not certify an error rate. Our adaptive rule is a risk-controlled variant.
-\textbf{Correlated errors.} Kim et al.\ \cite{kim2025} measure error correlation across over 350 LLMs.
-\textbf{Selective prediction.} Thresholding the conditional error is the standard construction for selective
-classification \cite{geifman2017}. \textbf{Label shift.} We adapt the first threshold with black-box shift estimation
+\textbf{Risk control for LLM outputs.} Learn-then-Test \cite{angelopoulos2022ltt} turns a family of thresholds into
+a risk-controlling choice; conformal risk control \cite{angelopoulos2024crc} controls expected monotone losses;
+conformal language modeling \cite{quach2024} calibrates a sample-until-stop process, the closest prior treatment of a
+loop; conformal factuality \cite{mohri2024} removes claims to meet a guarantee. Conformal abstention
+\cite{yadkori2024} uses the agreement of resamples as a score; our vote rules are instances of it. Conformal alignment
+\cite{gui2024}, building on conformal selection \cite{jin2023}, certifies outputs with any learned score; our combo
+rule is a score of that kind. \textbf{Imperfect verifiers and repeated sampling.} Resampling against a verifier with
+false positives has limits \cite{stroebl2026}; coverage grows with repeated sampling when the verifier is perfect
+\cite{brown2024}; test-time compute trade-offs are studied in \cite{snell2024}. \textbf{Early-stopping
+self-consistency} \cite{aggarwal2023,esc2024} saves calls without certifying an error rate. \textbf{Correlated errors}
+across LLMs are measured in \cite{kim2025}. \textbf{Selective prediction}: \cite{geifman2017}. \textbf{Label shift}:
 \cite{lipton2018}.
 
 \section{Model and theory}
 \label{sec:theory}
 A question $q$ is drawn from a population. Attempts $Y_1,Y_2,\dots$ are i.i.d.\ given $q$; each is correct with
-probability $v(q)=v_0$ (the success probability from the empty prefix). A checker produces a score $S$; at attempt $k$
-the loop accepts if $S<\tau_k$. Write $a(q)=\Prob(\text{accept}\mid\text{correct},q)$,
-$b(q)=\Prob(\text{accept}\mid\text{wrong},q)$, the acceptance mass $m(q)=v a+(1-v)b$, the rejection probability
-$\rho(q)=1-m(q)$, and the false-accept share $f(q)=(1-v)b/m$. For a fixed threshold, $q$ reaches attempt $k$ with
-probability $\rho^{k-1}$, so
+probability $v(q)$. A checker produces a risk score $S$; at attempt $k$ the loop accepts if $S<\tau_k$. Write
+$a(q),b(q)$ for the acceptance probabilities of a correct and a wrong attempt, $m=va+(1-v)b$, $\rho=1-m$, and the
+false-accept share $f=(1-v)b/m$. For a fixed threshold, $q$ reaches attempt $k$ with probability $\rho^{k-1}$, so
 \begin{equation}
 \pi_k \equiv \Prob(\text{wrong}\mid\text{accepted at }k) = \frac{\E[\rho^{k-1} m f]}{\E[\rho^{k-1} m]} = \E_{\nu_k}[f],
 \end{equation}
-where $\nu_k$ is the population of questions tilted by $\rho^{k-1}m$.
-
+where $\nu_k$ is the population tilted by $\rho^{k-1}m$.
 \begin{proposition}[Retry inflation]\label{prop:inflation}
-If $\rho$ and $f$ are co-monotone in $q$ (both non-decreasing in a scalar difficulty index), then $\pi_{k+1}\ge\pi_k$ for
-every $k$, with equality only if $\rho$ or $f$ is constant on the support of $\nu_k$.
+If $\rho$ and $f$ are co-monotone in $q$, then $\pi_{k+1}\ge\pi_k$ for every $k$.
 \end{proposition}
 \begin{proof}
-$\nu_{k+1}$ is $\nu_k$ tilted by $\rho$, so $\pi_{k+1}=\E_{\nu_k}[\rho f]/\E_{\nu_k}[\rho]
-=\pi_k+\mathrm{Cov}_{\nu_k}(\rho,f)/\E_{\nu_k}[\rho]$. Co-monotone functions have non-negative covariance
-(Chebyshev's sum inequality).
+$\pi_{k+1}=\E_{\nu_k}[\rho f]/\E_{\nu_k}[\rho]=\pi_k+\mathrm{Cov}_{\nu_k}(\rho,f)/\E_{\nu_k}[\rho]\ge\pi_k$ by
+Chebyshev's sum inequality.
 \end{proof}
-This is a one-line consequence of Chebyshev's sum inequality, stated to make the mechanism explicit; it is
-not deep, and the co-monotonicity condition is an assumption that we check only indirectly (through the measured
-rise in Fig.~\ref{fig:inflation}). The condition is what one expects when failure is decided by the question: hard questions (low $v$) are both
-rejected more often and, among what is accepted, more often wrong. A threshold set so that $\pi_1\le\varepsilon$ then
-delivers $\sum_k w_k\pi_k\ge\pi_1$, where $w_k$ is the share of accepted answers from attempt $k$, and can exceed
+This is elementary and the co-monotonicity is an assumption we check only through the measured rise
+(Fig.~\ref{fig:inflation}). A threshold with $\pi_1\le\varepsilon$ delivers $\sum_k w_k\pi_k\ge\pi_1$, which can exceed
 $\varepsilon$.
 
-\paragraph{Agreement as free evidence about $v_0$.} Let answers live in a discrete space (after grouping
-equivalent answers), with a unique correct answer, and let a wrong attempt's answer be drawn from a question-specific
-distribution with collision probability $c(q)=\sum_a \Prob(a\mid\text{wrong},q)^2$. The following is an elementary
-calculation, stated because it names the quantity to measure.
+\paragraph{Agreement.} Let answers live in a discrete space after grouping equivalent answers, with a unique correct
+answer, and let a wrong attempt's answer have collision probability $c(q)=\sum_a\Prob(a\mid\text{wrong},q)^2$.
 \begin{proposition}[Collision bound]\label{prop:collision}
-For attempt $k$, let $A_k$ be the event that its answer equals an earlier attempt's answer. Then
-$\Prob(A_k\mid\text{correct},q)=1-(1-v)^{k-1}$ and $\Prob(A_k\mid\text{wrong},q)\le(k-1)(1-v)c$.
+Let $A_k$ be the event that attempt $k$'s answer equals an earlier one. Then $\Prob(A_k\mid\text{correct},q)=1-(1-v)^{k-1}$
+and $\Prob(A_k\mid\text{wrong},q)\le(k-1)(1-v)c$.
 \end{proposition}
 \begin{proof}
-A correct answer is matched iff some earlier attempt is correct. A wrong answer $a$ is matched only by an earlier
-wrong attempt with the same answer, with probability $(1-v)\Prob(a\mid\text{wrong})$ per attempt; averaging over $a$
-gives $(1-v)c$, and a union bound over the $k-1$ earlier attempts gives the claim.
+A correct answer is matched iff an earlier attempt is correct; a wrong answer $a$ is matched by an earlier attempt with
+probability $(1-v)\Prob(a\mid\text{wrong})$; average over $a$ and take a union bound.
 \end{proof}
 Agreement separates correct from wrong answers when $c$ is small and stops doing so as $c\to1$. We estimate $c(q)$
-per question, without reference to agreement among correct answers, from the histogram of its wrong answers
-($\hat c=\sum_a n_a(n_a-1)/(N(N-1))$ over the $N\ge2$ wrong samples) and use it descriptively in
-\S\ref{sec:collision}; it is a diagnostic, not an independent test.
+per question from its wrong-answer histogram ($\hat c=\sum_a n_a(n_a-1)/(N(N-1))$, $N\ge2$) and use it descriptively.
 
-\paragraph{Validity.} Let $g$ be a score computed from the first $k$ samples of a question (possibly learned on
-data disjoint from the calibration questions used below), and $\hat y$ the answer the rule would deliver.
+\paragraph{Validity.}
 \begin{assumption}\label{ass:exch}
-Calibration and deployment questions are i.i.d.\ draws from one population; the samples within a question may be
+Calibration and deployment questions are i.i.d.\ draws from one population; samples within a question may be
 dependent in any way.
 \end{assumption}
-\begin{proposition}[Fixed-$k$ rules]\label{prop:fixed}
-Use one sample order per calibration question and choose $\tau$ by fixed-sequence testing over a grid ordered from
-strict to lenient, rejecting $H_\tau:\Prob(\hat y\text{ wrong}\mid g<\tau)>\varepsilon$ with an exact Clopper--Pearson
-bound at level $\delta$. Under Assumption~\ref{ass:exch}, with probability at least $1-\delta$ over the calibration
-set, the chosen $\tau$ has $\Prob(\hat y\text{ wrong}\mid g<\tau)\le\varepsilon$.
+\begin{proposition}[Learn-then-Test on one Bernoulli per question]\label{prop:fixed}
+Let a rule map the samples of a question (and independent randomness) and a parameter $\tau$ to ``abstain'' or a
+delivered answer $\hat y_\tau$. On calibration questions, with one sample order each, test
+$H_\tau:\Prob(\hat y_\tau\text{ wrong}\mid\text{delivered})>\varepsilon$ along a grid ordered from strict to lenient
+with an exact Clopper--Pearson bound at level $\delta$ (fixed-sequence testing). Under Assumption~\ref{ass:exch}, with
+probability at least $1-\delta$ the chosen $\tau$ has delivered risk at most $\varepsilon$.
 \end{proposition}
 \begin{proof}
-For fixed $\tau$ the calibration questions with $g<\tau$ are i.i.d.\ draws from the accepted subpopulation, each
-contributing one Bernoulli, so the Clopper--Pearson bound is valid; fixed-sequence testing controls the family-wise
-error \cite{angelopoulos2022ltt}.
+For fixed $\tau$ the delivered calibration questions are i.i.d.\ from the delivered subpopulation, one Bernoulli
+each; fixed-sequence testing controls the family-wise error \cite{angelopoulos2022ltt}.
 \end{proof}
-\begin{proposition}[Attempt-indexed rules, disjoint folds]\label{prop:valid}
-Split the calibration questions into folds $D_2,\dots,D_K$. For $k=2,\dots,K$ in turn, let $R_k\subseteq D_k$ be the
-questions of $D_k$ not accepted at any earlier $j<k$ under the already chosen $\tau_j$, and choose $\tau_k$ on $R_k$ as in
-Prop.~\ref{prop:fixed} at level $\delta/(K-1)$. Then with probability at least $1-\delta$, for every $k$,
-$\Prob(\text{wrong}\mid\text{accepted at }k)\le\varepsilon$, and so is the delivered error, a convex combination of these.
+The proposition covers rules on $k$ samples (votes, checker rules) and also the \emph{whole loop} with one bar: the
+loop's delivered answer (the first attempt with $S<\tau$) is a function of the question's samples and $\tau$. We call
+this \textbf{loop-level calibration}. A threshold calibrated on first answers is not covered: it controls $\pi_1$,
+not the delivered risk.
+\begin{proposition}[Attempt-indexed thresholds, disjoint folds]\label{prop:valid}
+Split the calibration questions into folds $D_1,\dots,D_K$. For $k=1,\dots,K$, choose $\tau_k$ on the questions of
+$D_k$ not accepted at an earlier attempt under $\tau_1..\tau_{k-1}$, as in Prop.~\ref{prop:fixed} at level $\delta/K$.
+Then with probability $\ge1-\delta$, $\Prob(\text{wrong}\mid\text{accepted at }k)\le\varepsilon$ for every $k$, and so is
+the delivered risk.
 \end{proposition}
 \begin{proof}
-$\tau_2,\dots,\tau_{k-1}$ are functions of $D_2,\dots,D_{k-1}$ only, so given them the questions of $D_k$ that reach $k$
-are i.i.d.\ draws from the population conditioned on reaching $k$; Prop.~\ref{prop:fixed} applies at $\delta/(K-1)$,
-and a union bound over $k$ finishes.
+$\tau_1..\tau_{k-1}$ depend on $D_1..D_{k-1}$ only, so the questions of $D_k$ reaching $k$ are i.i.d.\ from the
+population conditioned on reaching $k$; apply Prop.~\ref{prop:fixed} and a union bound.
 \end{proof}
-\noindent\textbf{What this does and does not cover.} The certified-consistency rules (vote@$k$, wvote@$k$, check@$k$,
-combo@$k$, \S\ref{sec:vote}) are instances of Prop.~\ref{prop:fixed}, and the adaptive rule is run exactly as in
-Prop.~\ref{prop:valid}. The CAR numbers of Table~\ref{tab:math} and the RAGTruth experiments come from an earlier
-implementation that calibrates every $\tau_k$ on the \emph{same} questions and pools five sample orders per question with
-one evidence unit per question. In that version the set reaching $k$ depends on labels through earlier thresholds,
-and the pooled bound is not exact; neither proposition covers it, and its validity rests on the empirical violation
-rates we report. The value-conditioned posterior of Table~\ref{tab:math} uses the same implementation.
+Our first version calibrated every $\tau_k$ on the same questions (``same-data CAR''); no proposition covers it and we
+report it only as an ablation.
 
-\section{Method}
-\textbf{CAR} (Choke-Aware Restart) calibrates $\tau_1,\dots,\tau_K$ on the raw checker score, attempt by attempt.
-\textbf{CAR+shift} replaces $\tau_1$ for a new generator by a label-free estimate: the checker's false-alarm and miss
-rates from labelled source generators, the new generator's error rate from its unlabelled flag rate (black-box shift
-estimation \cite{lipton2018}), and Bayes' rule, with a bootstrap upper bound. \textbf{Value-conditioned acceptance}
-fits a logistic model for $\eta_k$ on half of the calibration questions from features available at attempt $k$: the
-checker risk, $k$, the number of earlier attempts with the same normalised answer (capped at 2), the best earlier
-risk, and risk$\times$agreement; the other half sets the per-attempt thresholds on the predicted $\eta_k$.
-\textbf{Rules on $k$ samples} (\S\ref{sec:vote}). Answers are first grouped by mathematical equivalence
-(\texttt{math-verify}, after light string normalisation) or, for HotpotQA, by SQuAD normalisation; a delivered
-answer is wrong if no sample in its group is correct. \textbf{vote@$k$} delivers the plurality answer (ties broken at
-random) and scores it by $1-{}$vote share; it uses no checker. \textbf{wvote@$k$} weighs each sample by
-$1-{}$checker risk, delivers the heaviest answer and scores it by $1-{}$its share of the total weight.
-\textbf{check@$k$} delivers the plurality answer (ties: lower risk) and scores it by its lowest checker risk.
-\textbf{combo@$k$} (certified consistency) delivers the same answer and scores it by a logistic
-$P(\text{wrong}\mid\text{share},\text{risk},\text{distinct share})$ fitted on half of the calibration questions; the bar is set
-on the other half. Each rule's bar is a Learn-then-Test threshold on one sample order per calibration question
-(Prop.~\ref{prop:fixed}). combo was designed after looking at the first six runs and is \emph{exploratory} on
-them; it is tested on the runs pre-registered afterwards. \textbf{Adaptive} stops at the first $k\in\{2,3,4\}$ whose
-combo score clears that $k$'s bar, bars set on disjoint folds (Prop.~\ref{prop:valid}).
-\textbf{Early stop} additionally abstains when the model gives the next attempt less than 5\% chance of being accepted
-and correct; it changes compute, not what is delivered. Baseline: a \textbf{single bar}, one threshold for all
-attempts calibrated on first answers, which is how detector thresholds are calibrated today. Throughout,
-$\delta=0.1$, $K=4$ unless stated, thresholds on a grid of 49 values, and 50 random halves of the questions
-(calibrate on one, measure on the other). A method is valid if it breaks its budget in at most 10\% of splits; this
-metric overstates failures because the held-out half's risk is noisy, so for the rules of \S\ref{sec:vote} we use an
-exact-population check instead.
+\section{Rules and protocol}
+\label{sec:method}
+\textbf{Answer grouping.} Math answers are grouped by \texttt{math-verify} equivalence (after light string
+normalisation), HotpotQA answers by SQuAD normalisation; a delivered answer is wrong if no sample in its group is
+correct. A \texttt{math-verify} comparison that times out counts as ``not equal''; we raised the timeout from 5\,s to
+30\,s and count timeouts: 10 of 10{,}060 comparisons on the Qwen2.5-1.5B samples, 0 on every other run.
+
+\textbf{Loop rules} (one sample per attempt, $K=4$, checker risk $S$): \emph{single bar} (one $\tau$ calibrated on
+first attempts, used at every attempt); \emph{loop} (one $\tau$ calibrated on delivered answers, Prop.~\ref{prop:fixed});
+\emph{CAR} (per-attempt $\tau_k$, disjoint folds, Prop.~\ref{prop:valid}); \emph{VC} and \emph{VC-loop}
+(value-conditioned: the same two calibrations applied to a logistic $P(\text{wrong})$ from the risk, $k$, the number of
+earlier attempts in the same answer group, the best earlier risk and risk$\times$agreement, fitted on half of the
+calibration questions; the thresholds use the other half).
+
+\textbf{Rules on $k$ samples.} \emph{vote@$k$}: plurality answer, ties at random, score $1-$share; no checker.
+\emph{vote-rand@$k$}: the same answer, score $1-\text{share}+U/k$ with $U\sim\mathrm{Unif}(0,1)$, which randomises the
+threshold inside each share level (the share takes only $k+1$ values) and still uses no checker. \emph{wvote@$k$}:
+each sample weighs $1-S$; deliver the heaviest answer; score $1-W_\text{top}/k$. \emph{wvote-total}: the same answer
+scored by $1-W_\text{top}/\sum W$, the version registered in amendment~3. \emph{check@$k$}: plurality answer, score its
+lowest risk. \emph{combo@$k$} (``certified consistency''): plurality answer, score a logistic
+$P(\text{wrong}\mid\text{share},\text{risk},\text{distinct share})$ fitted on half of the calibration questions.
+
+\textbf{Exact-population check.} The population is a run's questions, each with 20 random sample orders. A calibration
+set of half the questions is drawn i.i.d.\ with replacement (one order each), thresholds are set on it ($\delta=0.1$,
+49-point grid, at least 20 accepted questions per tested threshold), and the population's delivered risk and coverage
+at those thresholds are computed exactly; we report $P(\text{risk}>\varepsilon)$ over 200 draws (Monte Carlo standard
+error about 0.02 at 0.10). Differences carry 2.5--97.5 percentile intervals over 200 two-level bootstrap replicates
+(resample questions, then calibrate). Intervals are wide: a Learn-then-Test threshold on a grid jumps between a few
+values. On RAGTruth the population is the 450 sources with all chains of every source.
+
+\textbf{Cost.} We count FLOPs, $2N$ per token processed: a generator call costs $2N_g(P+T)$ for $P$ prompt and $T$
+completion tokens, a checker call $2N_c X$ for its $X$ input tokens; token counts come from the stored samples
+re-tokenised with each model's tokenizer. This ignores attention FLOPs and the fact that prefill (all a PRM does) runs
+faster per token than decoding; it is a compute count, not a latency model. The resulting checker cost, in generator
+calls, is 4.95 (Math-Shepherd 7.2B on Qwen2.5-1.5B), 5.02 (Qwen2.5-7B judge on Qwen2.5-1.5B) and 2.01 (Math-Shepherd on
+Phi-3.5-mini), within 7\% of the parameter ratios used before. Because the true cost of a checker depends on hardware
+and serving, we also report the \emph{break-even ratio}: the cheapest checker cost, in generator calls, at which
+vote-rand at equal cost answers as many questions as the checker rule.
 
 \section{Experiments}
 \subsection{Data and pre-registration}
-\textbf{RAGTruth} \cite{ragtruth}: 2,675 human-labelled answers from six generators (GPT-3.5, GPT-4, Llama-2
-7/13/70B, Mistral-7B) to 450 sources; a retry is another generator's answer to the same source. Checkers:
-LettuceDetect-base \cite{lettucedetect} and MiniCheck-RoBERTa-Large \cite{minicheck}.
-\textbf{Math}: MATH-500 \cite{lightman2023}, eight solutions per problem (temperature 0.7) from four generators
-(Qwen2.5-1.5B-Instruct, Qwen2.5-Math-1.5B-Instruct \cite{qwen25math}, Phi-3.5-mini, SmolLM2-1.7B), graded against
-the gold answer; checkers: Math-Shepherd PRM \cite{wang2024shepherd} (weakest step) and, for Qwen2.5-1.5B, a
-Qwen2.5-7B-Instruct judge \cite{qwen25} ($1-P(\text{Yes})$).
-\textbf{HotpotQA} \cite{yang2018hotpotqa}: 1,000 dev questions with their two gold and two distractor paragraphs,
-eight short answers each from Qwen2.5-7B-Instruct and Phi-3.5-mini, graded against gold (normalised containment or
-token F1 $\ge0.6$); checker: LettuceDetect. Generation used vLLM \cite{vllm} on two T4 GPUs. The math and HotpotQA
-runs beyond the first math run were specified, with hypotheses, before any of their data existed (pre-registration
-and amendments in the repository). The first run of the judge configuration had a parsing bug (surface forms of
-``Yes''/``No'' overwrote each other, AUROC 0.18); we fixed it, re-ran, and report only the fixed run.
+\textbf{RAGTruth} \cite{ragtruth}: 2{,}675 human-labelled answers from six generators to 450 sources; a retry is
+another generator's answer ($K=3$); checkers LettuceDetect-base \cite{lettucedetect} and MiniCheck-RoBERTa-Large
+\cite{minicheck}. \textbf{MATH-500} \cite{lightman2023}: eight solutions per problem (temperature 0.7) from
+Qwen2.5-1.5B-Instruct, Phi-3.5-mini, and, pre-registered, Qwen2.5-7B-Instruct \cite{qwen25} (R1) and
+deepseek-math-7b-rl (R4); \textbf{GSM8K} test, pre-registered: Qwen2.5-1.5B-Instruct (R2) and Qwen2.5-Math-1.5B-Instruct
+\cite{qwen25math} (R3). Checkers: Math-Shepherd PRM \cite{wang2024shepherd} (weakest step) and a Qwen2.5-7B-Instruct
+judge ($P(\text{Yes})$); for R1 the judge is the generator itself; R4's judge pass failed (the judge prompt exceeded its
+3{,}072-token context on some long solutions) and R4 is PRM-only, a deviation we report. \textbf{HotpotQA}
+\cite{yang2018hotpotqa}: 1{,}000 dev questions with gold and distractor paragraphs, eight short answers from
+Qwen2.5-7B-Instruct and Phi-3.5-mini, checker LettuceDetect. Generation used vLLM \cite{vllm} on two T4 GPUs. R1--R4 were
+specified with hypotheses H5--H10 before any of their data existed; amendments 5 and 6 (k-normalised weighted vote,
+randomised vote, disjoint-fold and loop-level rules, FLOPs cost; H11, H12, H15) were committed before any R1--R4 output
+was downloaded. The five earlier runs had been analysed before and are exploratory for every rule in this paper; two
+earlier runs (Qwen2.5-Math-1.5B and SmolLM2 on MATH-500) are no longer reported because their raw samples are not
+available to recheck.
 
 \subsection{Retry inflation is present in every run}
-Fig.~\ref{fig:inflation} shows the wrong share among checker passes (risk $<0.5$), first attempt against a retry
-after a rejection. It rises in all seven math and HotpotQA runs, e.g.\ from 0.31 to 0.59 (Qwen2.5-1.5B, PRM), 0.24 to
-0.62 (same samples, judge checker) and 0.20 to 0.35 (HotpotQA, Qwen2.5-7B). On RAGTruth the rise is smaller (13.3\%
-[11.7, 15.0] to 15.9\% [13.5, 18.3]). Failures cluster by question: on RAGTruth, if one generator hallucinates on a
-source another does so 47\% of the time (29\% otherwise), and 65\% within the Llama-2 family against 41\% across
-families; a retry pass is wrong 22.3\% of the time within a family and 14.7\% across.
+Fig.~\ref{fig:inflation} and Table~\ref{tab:infl} show the wrong share among checker passes ($P(\text{correct})>0.5$)
+on a first attempt and on a retry after a rejection. It rises in all fourteen math and HotpotQA run/checker pairs, and the 95\%
+intervals are disjoint in every pre-registered run (H9 holds). On RAGTruth the rise is smaller (13.3\% to 15.9\%).
 
 \begin{figure}[t]\centering
 \includegraphics[width=\columnwidth]{fig1_inflation.pdf}
 \caption{Wrong share among checker-passed answers on the first attempt (blue) and on a retry after a rejection
-(orange), 95\% bootstrap intervals over questions. Seven runs: four math generators with a PRM, one with an LLM
-judge, and two HotpotQA generators with LettuceDetect.}
+(orange), 95\% bootstrap intervals over questions; the earlier runs (the pre-registered ones are in Table~\ref{tab:infl}).}
 \label{fig:inflation}
 \end{figure}
 
-\subsection{A single bar breaks its budget; CAR does not}
-On RAGTruth, held out one generator at a time (it answers first; the others are fallbacks; $K=3$), the single bar
-breaks the budget on 3 of 6 generators at every $\varepsilon\in\{0.1,0.15,0.2,0.3\}$ (12/24 cells) with LettuceDetect
-and with MiniCheck. CAR+shift breaks it on 0/24 cells with LettuceDetect, answering 72--96\% of questions, and on
-4/24 with MiniCheck (all four on Mistral-7B, where the label-shift assumption fails for that checker). Within the
-same distribution (50 splits), the single bar breaks its budget in 16--32\% of splits ($\varepsilon\le0.2$) and CAR in
-none, answering 90\% of questions at $\varepsilon=0.2$ with 14.6\% wrong among certified answers.
-On math (Table~\ref{tab:math}), the single bar breaks its budget in 38\%, 66\% and 76\% of splits at
-$\varepsilon=0.15,0.2,0.3$; the share grows with the retry budget (50\%, 66\%, 82\% at $K=3,4,5$, $\varepsilon=0.2$).
-CAR stays valid at the price of coverage.
-
 \begin{table}[t]\centering\small
-\caption{Math (Qwen2.5-1.5B, PRM checker, $K=4$, 50 splits): share of splits breaking the budget, wrong share
-among delivered answers, answered share, mean model calls, and answered share against CAR (95\% CI).}
-\label{tab:math}
+\caption{Retry inflation in the pre-registered runs (H9): wrong share among passes on the first attempt and on a
+retry after a rejection, 95\% bootstrap intervals over questions.}
+\label{tab:infl}
 \setlength{\tabcolsep}{3pt}
-\begin{tabular}{llccccc}\toprule
-$\varepsilon$ & rule & viol. & wrong & answ. & calls & vs CAR\\\midrule
-0.15 & single bar & \textbf{0.38} & .094 & .289 & 3.33 & \\
- & CAR & 0.00 & .068 & .215 & 3.55 & \\
- & value-cond. & 0.02 & .053 & .372 & 3.41 & +.157 [.118,.196]\\
- & + early stop & 0.02 & .053 & .369 & 3.14 & +.154 [.116,.193]\\\midrule
-0.2 & single bar & \textbf{0.66} & .213 & .562 & 2.66 & \\
- & CAR & 0.02 & .130 & .346 & 3.05 & \\
- & value-cond. & 0.04 & .111 & .491 & 3.09 & +.145 [.130,.161]\\
- & + early stop & 0.04 & .111 & .487 & 2.85 & +.141 [.126,.155]\\\midrule
-0.3 & single bar & \textbf{0.76} & .326 & .789 & 2.02 & \\
- & CAR & 0.00 & .228 & .527 & 2.45 & \\
- & value-cond. & 0.00 & .192 & .578 & 2.56 & +.051 [.036,.066]\\\bottomrule
-\end{tabular}
+\resizebox{\columnwidth}{!}{\begin{tabular}{llcc}\toprule
+run & checker & first & retry\\\midrule
+R1 Qwen2.5-7B MATH & prm & 0.209 [0.180, 0.240] & 0.444 [0.368, 0.519]\\
+R1 Qwen2.5-7B MATH & judge & 0.129 [0.104, 0.154] & 0.607 [0.528, 0.687]\\
+R2 Qwen2.5-1.5B GSM8K & prm & 0.107 [0.094, 0.120] & 0.293 [0.258, 0.333]\\
+R2 Qwen2.5-1.5B GSM8K & judge & 0.171 [0.153, 0.187] & 0.411 [0.368, 0.462]\\
+R3 Qwen2.5-Math-1.5B GSM8K & prm & 0.068 [0.057, 0.080] & 0.274 [0.223, 0.324]\\
+R3 Qwen2.5-Math-1.5B GSM8K & judge & 0.094 [0.082, 0.107] & 0.310 [0.246, 0.384]\\
+R4 deepseek-math-7b MATH & prm & 0.390 [0.349, 0.431] & 0.662 [0.617, 0.707]\\
+\bottomrule\end{tabular}}
 \end{table}
 
-\subsection{Free evidence about $v_0$ answers more questions}
-Thresholding the value-conditioned posterior answers +15.7, +14.5 and +5.1 points more math questions than CAR at
-$\varepsilon=0.15,0.2,0.3$, with a lower wrong share among delivered answers and validity intact (Table~\ref{tab:math});
-early stopping cuts model calls by 8\% at the same coverage. A hand-set rule (halve the risk of an answer that
-repeats an earlier one) also helps, but its gain depends on the discount (+3.3, +8.5, +12.0 points for 0.25, 0.5,
-0.75 at $\varepsilon=0.2$), while the posterior gives +14.5 in each case; the gain holds for $K=3$ (+11.4) and $K=5$
-(+14.4). Delivering the most common answer instead of the accepted one adds nothing.
+\subsection{A single bar breaks its budget; calibrating the loop does not}
+\label{sec:attempt}
+Table~\ref{tab:attempt} and Fig.~\ref{fig:attempt} give the loop rules under the exact check. The single bar breaks
+its budget in 54\% of calibration draws at $\varepsilon=0.2$ on the main run (33\% and 73\% at 0.15 and 0.3), 39\% with
+the judge, 28\% on Phi-3.5, and 57--69\% on R1 and R2 (20\% on R4; 0\% on R3, where nearly every first answer
+is accepted). The loop-level bar never exceeds $P(\text{risk}>\varepsilon)=0.09$ on any of twelve runs at any budget. Per-attempt thresholds on disjoint folds (CAR) are valid
+too, but each fold holds a quarter of the calibration questions and they answer far less (main run: 11\% against 43\%
+for the loop bar). The value-conditioned posterior helps when it is calibrated at loop level (VC-loop: 59\% on the main
+run, 59\% with the judge, where the raw-risk loop bar certifies nothing) but not when it is calibrated per attempt on
+folds (5\%). The same-data CAR of our first version stays within budget empirically but is not covered by a proposition
+and is dominated by the loop bar.
 
-\textbf{Pre-registered replication.} Table~\ref{tab:runs} and Fig.~\ref{fig:coverage} report every pre-registered
-run at $\varepsilon=0.2$. The posterior was valid in every run (at most 4\% of splits). CAR broke its budget in one cell
-(Qwen2.5-Math, $\varepsilon=0.2$: 12\% of splits). Coverage gains over CAR: Qwen2.5-Math +14.7 [11.5, 17.8] (+20.6 at
-$\varepsilon=0.15$), Phi-3.5 +22.8 [18.4, 27.1], and the judge checker +44.6 [40.5, 47.9], where CAR answers 3.2\% and
-the posterior 47.8\%. At $\varepsilon=0.3$ the posterior answers about 3.5 points fewer questions than CAR on two math runs while
-delivering fewer wrong answers. SmolLM2 (19\% accuracy) is too weak for any rule to certify at $\varepsilon\le0.2$.
+On RAGTruth (exact check, 200 draws of half the sources), the answer-level bar breaks the budget in 12.5--20\% of draws
+at $\varepsilon\le0.2$ with LettuceDetect and 19.5--36.5\% with MiniCheck. The loop bar breaks it in at most 0.5\% and
+answers more than same-data CAR (LettuceDetect at $\varepsilon=0.2$: 93.9\% vs 89.2\%; MiniCheck: 72.9\% vs 62.8\%),
+which in turn answers more than fold-CAR (73.3\%, 35.0\%). Attempt indexing buys nothing on any of our runs: what
+matters is that the threshold is calibrated against what the loop delivers.
 
 \begin{table}[t]\centering\small
-\caption{Pre-registered runs at $\varepsilon=0.2$: accuracy, share $c$ of wrong answers repeated by another sample of the same
-question (raw-string grouping, the earlier metric; per-question estimates with equivalence grouping are in
-\S\ref{sec:collision}) and answered share (CAR $\to$ value-conditioned). $^\dagger$CAR broke
-its budget in 12\% of splits. --: nothing certifiable by any rule.}
-\label{tab:runs}
-\setlength{\tabcolsep}{3pt}
-\begin{tabular}{lccc}\toprule
-run (generator / checker) & acc. & $c$ & answered\\\midrule
-Qwen2.5-1.5B / PRM & .53 & .29 & .346 $\to$ .491\\
-Qwen2.5-Math-1.5B / PRM & .72 & .49 & .534$^\dagger\to$ .681\\
-Phi-3.5-mini / PRM & .46 & .33 & .062 $\to$ .290\\
-SmolLM2-1.7B / PRM & .19 & .23 & --\\
-Qwen2.5-1.5B / judge & .53 & .29 & .032 $\to$ .478\\
-HotpotQA Qwen2.5-7B / LD & .51 & .96 & --\\
-HotpotQA Phi-3.5 / LD & .73 & .85 & --\\\bottomrule
-\end{tabular}
+\caption{Loop rules at $\varepsilon=0.2$, $K=4$, exact population: answered share / $P(\text{risk}>\varepsilon)$ over
+200 calibration draws, and mean generator calls of the loop bar. Bold: breaks the 10\% level.}
+\label{tab:attempt}
+\setlength{\tabcolsep}{2.5pt}
+\resizebox{\columnwidth}{!}{\begin{tabular}{lccccc}\toprule
+run & single bar & loop & CAR (folds) & VC (folds) & VC-loop\\\midrule
+Qwen2.5-1.5B / PRM & .485/\textbf{.54} & .433/.09 & .109/.02 & .046/.01 & .593/.03\\
+Qwen2.5-1.5B / judge & .304/\textbf{.39} & .000/.00 & .081/.06 & .053/.01 & .592/.05\\
+Phi-3.5-mini / PRM & .280/\textbf{.28} & .180/.03 & .020/.01 & .005/.01 & .440/.06\\
+\midrule
+R1 Qwen2.5-7B MATH / PRM & 0.832/\textbf{.62} & 0.686/.05 & 0.349/.01 & 0.520/.01 & 0.845/.06\\
+R1 Qwen2.5-7B MATH / judge (self) & 0.935/\textbf{.68} & 0.699/.04 & 0.628/.00 & 0.595/.00 & 0.848/.06\\
+R2 Qwen2.5-1.5B GSM8K / PRM & 0.980/\textbf{.57} & 0.957/.04 & 0.793/.00 & 0.734/.01 & 0.942/.06\\
+R2 Qwen2.5-1.5B GSM8K / judge & 0.975/\textbf{.69} & 0.767/.07 & 0.741/.03 & 0.761/.03 & 0.893/.07\\
+R3 Qwen2.5-Math-1.5B GSM8K / PRM & 1.000/.00 & 1.000/.00 & 0.984/.00 & 0.933/.00 & 0.999/.00\\
+R3 Qwen2.5-Math-1.5B GSM8K / judge & 0.995/.00 & 0.995/.00 & 0.950/.00 & 0.947/.00 & 0.999/.00\\
+R4 deepseek-math-7b MATH / PRM & 0.191/\textbf{.20} & 0.159/.03 & 0.009/.00 & 0.000/.00 & 0.313/.06\\
+\bottomrule\end{tabular}}
 \end{table}
 
 \begin{figure}[t]\centering
-\includegraphics[width=\columnwidth]{fig2_coverage.pdf}
-\caption{Answered share at a 20\% hallucination budget: CAR (grey) and value-conditioned acceptance (green), with each
-run's wrong-answer collision rate $c$. The gain appears where wrong answers scatter (low $c$).}
-\label{fig:coverage}
+\includegraphics[width=\columnwidth]{fig2_attempt.pdf}
+\caption{Answered share at $\varepsilon=0.2$ (exact population) of the single bar (invalid), the loop-level bar, per-attempt thresholds on disjoint folds (CAR), the value-conditioned posterior calibrated at loop level, and the checker-free randomised vote@3; numbers above bars: $P(\text{risk}>\varepsilon)$ over 200 calibration draws.}
+\label{fig:attempt}
 \end{figure}
 
-\subsection{Against voting, at matched calls and at matched cost}
+\subsection{Against voting, at matched calls and matched cost}
 \label{sec:vote}
-The comparison above is against CAR, which looks at one sample at a time. That is the wrong baseline: risk-controlled
-majority voting, an instance of conformal abstention \cite{yadkori2024}, needs no checker. We compare four rules on
-the five runs whose raw samples we hold (Table~\ref{tab:vote}): vote@$k$ (no checker, random ties), the
-checker-weighted vote wvote@$k$, check@$k$ and combo@$k$. Answers are grouped by mathematical equivalence; grouping
-raw strings, as our earlier draft did, split the correct answers of 30 of the 388 solvable questions of the main
-run across string variants (0 after grouping), which penalised vote share and favoured the checker.
+\textbf{At equal generator calls.} Table~\ref{tab:vote} compares the rules on three samples. On the exploratory runs
+the k-normalised weighted vote answers 9.3, 5.9 and 12.7 points more than the plain vote at $\varepsilon=0.2$, $k=3$,
+with intervals that include 0 in all three. The weighted-vote collapse we reported with the LLM judge was an artefact of
+normalising by the total weight (a question whose samples the judge all rejects has a tiny total weight, so any answer
+gets a large share): wvote-total answers 0.6\% with the judge, wvote 56.9\%. Randomising the vote threshold inside
+each share level does not help systematically (vote-rand@3 minus vote@3: $+2.7$, $+2.7$, $-2.4$ points, intervals
+spanning about $\pm0.4$); it helps at larger $k$ (vote-rand@8 .694 vs .646 on the main run) and hurts on HotpotQA,
+where share levels are coarse and the randomised score spreads acceptance into low-agreement questions.
 
-\textbf{Protocol.} The cell $\varepsilon=0.2$, $k=3$ was fixed as primary in the pre-registration amendment that also
-introduced wvote and this protocol, before the analysis was rerun; the runs in this table had been analysed before
-under the old protocol, so for them the comparison is not confirmatory, and combo is exploratory. Coverage and risk
-are \emph{exact} on a finite population: the run's questions, each with 20 random sample orders. A calibration set of
-half the questions is drawn i.i.d.\ with replacement from it, thresholds are set on that draw, and the population
-risk and coverage at those thresholds are computed exactly (200 draws). Intervals for differences are 2.5--97.5
-percentiles over 200 two-level bootstrap replicates (resample the questions, then draw a calibration set); they are
-wide because a Learn-then-Test threshold on a 49-point grid jumps between a few values.
+\textbf{Certified consistency is a negative result.} combo, the learned score we proposed, trails the k-normalised
+weighted vote in 27 of 36 exploratory math cells ($\varepsilon\in\{.1,.15,.2,.3\}$, $k\in\{2,3,4\}$, three runs), by
+2.0 points on average, and in the pre-registered runs it is never ahead with an interval excluding 0 (H5 fails in all
+seven). The claim of our first version that combo wins with an LLM judge does not survive the fixed weighted vote
+(combo$-$wvote with the judge: $+1.7$ [$-18.1$, $+17.2$]).
+
+\textbf{At equal compute.} Priced in FLOPs, three checked samples cost 17.9 generator calls for Qwen2.5-1.5B with
+either checker, and 9.0 for Phi-3.5. Voting over all eight samples costs 8 and answers more than every checker rule at
+$k\le3$ on all three exploratory math runs (Fig.~\ref{fig:cost}; main run: vote-rand@8 .694 against wvote@3 .617, combo@3
+.596 and VC-loop .593 at 16.1). The break-even ratio is at most 0.67 generator calls for every checker rule at $k=3$ on
+these runs: a checker would have to cost less than two thirds of a generator call to pay for itself, against 2--5 for
+ours. On the pre-registered runs (Table~\ref{tab:conf}, last column) the checker rules and voting tie at equal FLOPs:
+no difference has an interval excluding 0, including R1 and R4, where the PRM costs about one generator call. Whether a checker much cheaper than the generator reverses this is the question of our
+1.5B-PRM runs (G2--G3), which were launched but had not finished at the time of writing.
 
 \begin{table}[t]\centering\small
-\caption{Answered share at the pre-specified cell $\varepsilon=0.2$, $k=3$ (exact population, mean of 200 calibration
-draws). cost: generator calls plus checker calls at the parameter ratio (Math-Shepherd 7.2B, judge 7.6B). vote@8 uses
-8 calls and no checker. Bottom: differences at the same cell with 95\% two-level bootstrap intervals.}
+\caption{Answered share at $\varepsilon=0.2$, $k=3$ unless stated (exact population, mean of 200 draws), exploratory
+runs. cost: FLOPs of three checked samples in generator calls. vote@8 and vote-rand@8 use 8 calls and no checker.}
 \label{tab:vote}
-\setlength{\tabcolsep}{2.5pt}
-\resizebox{\columnwidth}{!}{\begin{tabular}{lcccccc}\toprule
-run & acc. & vote@3 & wvote@3 & combo@3 & cost@3 & vote@8\\\midrule
-Qwen2.5-1.5B / PRM & .53 & .530 & \textbf{.627} & .594 & 17.1 & .656\\
-Qwen2.5-1.5B / judge & .53 & .530 & .003 & \textbf{.593} & 17.7 & .656\\
-Phi-3.5-mini / PRM & .46 & .343 & \textbf{.461} & .421 & 8.7 & .521\\
-HotpotQA Qwen2.5-7B / LD & .51 & \textbf{.174} & .050 & .104 & 3.1 & .293\\
-HotpotQA Phi-3.5 / LD & .73 & .000 & .000 & .010 & 3.1 & .030\\\midrule
- & \multicolumn{2}{c}{combo $-$ wvote} & \multicolumn{2}{c}{wvote $-$ vote} & \multicolumn{2}{c}{combo $-$ vote}\\
-Qwen2.5-1.5B / PRM & \multicolumn{2}{c}{$-.035$ [$-.23$, $+.08$]} & \multicolumn{2}{c}{$+.110$ [$-.01$, $+.25$]} & \multicolumn{2}{c}{$+.075$ [$-.15$, $+.27$]}\\
-Qwen2.5-1.5B / judge & \multicolumn{2}{c}{$+.593$ [$+.36$, $+.78$]} & \multicolumn{2}{c}{$-.510$ [$-.66$, $-.35$]} & \multicolumn{2}{c}{$+.082$ [$-.05$, $+.23$]}\\
-Phi-3.5-mini / PRM & \multicolumn{2}{c}{$-.029$ [$-.35$, $+.10$]} & \multicolumn{2}{c}{$+.114$ [$.00$, $+.21$]} & \multicolumn{2}{c}{$+.085$ [$-.30$, $+.22$]}\\\bottomrule
+\setlength{\tabcolsep}{2pt}
+\resizebox{\columnwidth}{!}{\begin{tabular}{lccccccccc}\toprule
+run & acc. & vote & v-rand & wvote-tot & wvote & combo & cost & vote@8 & v-rand@8\\\midrule
+Qwen2.5-1.5B / PRM & .53 & .506 & .514 & .625 & .617 & .596 & 17.9 & .646 & .694\\
+Qwen2.5-1.5B / judge & .53 & .506 & .514 & .006 & .569 & .597 & 18.1 & .646 & .694\\
+Phi-3.5-mini / PRM & .46 & .345 & .288 & .466 & .468 & .440 & 9.0 & .523 & .537\\
+HotpotQA Qwen-7B / LD & .51 & .162 & .020 & .048 & .149 & .121 & 3.1 & .269 & .039\\
+HotpotQA Phi-3.5 / LD & .73 & .010 & .005 & .011 & .010 & .017 & 3.1 & .025 & .013\\\bottomrule
 \end{tabular}}
 \end{table}
 
-\textbf{Weighted vote matches or beats certified consistency with a PRM.} At the primary cell wvote answers 3.5 and
-2.9 points more than combo on the two PRM runs (intervals include 0), and over all 24 PRM cells ($\varepsilon\in\{.1,.15,.2,.3\}$,
-$k\in\{2,3,4\}$) combo is behind wvote in 18 and ahead in 6, by $-1.6$ points on average. Both beat checker-free voting
-at the same number of generator calls: wvote by +7.1 points on average over those cells (ahead in 21, never behind),
-combo by +5.5. Our earlier headline (+17.7 points of combo over vote, the maximum of 72 cells) was a selected cell
-measured against a vote handicapped by string grouping; we withdraw it. The distinct-answer share adds nothing: dropping
-it changes combo's coverage by less than 0.2 points in every math cell.
-
-\textbf{With an LLM judge, the weighted vote fails and combo does not.} The judge's probabilities are nearly binary
-(44\% of wrong answers get $P(\text{Yes})<0.01$, but 26\% get $>0.9$). wvote normalises by the total weight, so on a
-question whose samples the judge mostly rejects, a wrong answer can carry almost all of a tiny total weight; we have not
-isolated this further, but wvote certifies almost nothing at $\varepsilon\le0.2$ with this checker, while combo, which
-sees vote share and checker risk separately, answers 59\%. Which checker-using rule is better is therefore checker
-dependent; neither is uniformly better.
-
-\textbf{Counting the checker's cost reverses the comparison.} A Math-Shepherd call reads the same tokens as a
-generation with a 7.2B model; priced at the parameter ratio, three checked samples cost 17 generator calls for the
-1.5B generator and 8.7 for Phi-3.5. Plain voting over all eight samples costs 8 and answers more than every
-checker-using rule at $k\le3$ on all three math runs, and about as much as the best one at $k=4$ at a third of its
-cost (Fig.~\ref{fig:cost}; main run: vote@8 .656, wvote@3 .627, wvote@4 .658 at cost 22.8; Phi-3.5: .521, .461, .510). The parameter ratio overstates the checker's wall-clock cost (scoring is prefill, not
-decoding), and a checker that is much cheaper than the generator would change this; but on our runs the honest
-summary is that the checker buys coverage only when generator calls, not total compute, are the binding budget.
-
 \begin{figure*}[t]\centering
 \includegraphics[width=0.85\textwidth]{fig3_cost.pdf}
-\caption{Answered share at $\varepsilon=0.2$ against total cost (generator calls plus checker calls priced at the
-parameter ratio), exact population. vote: $k=2..8$ samples, no checker; wvote and combo: $k=2,3,4$.}
+\caption{Answered share at $\varepsilon=0.2$ against total cost (FLOPs, in generator calls), exact population.
+Randomised vote: $k=2..8$ samples, no checker; weighted vote and combo: $k=2,3,4$.}
 \label{fig:cost}
 \end{figure*}
 
-\textbf{Validity under the exact-population check.} Over every rule and cell with coverage above 1\% (5 runs, 4 budgets,
-$k$ up to 8 for vote), the probability that the calibrated threshold's true risk exceeds $\varepsilon$ is at most 0.10
-(wvote at one cell; combo at most 0.075, check at most 0.085, vote at most 0.095, adaptive at most 0.065); means 1.2\%
-(vote), 3.9\% (wvote), 3.8\% (check), 3.6\% (combo). The check-alone violations of our earlier draft (up to 34\% of
-splits) were measured on noisy held-out halves and do not reappear here on the three runs we could recheck; the two
-runs whose raw samples we do not hold (Qwen2.5-Math, SmolLM2) are not rechecked. \textbf{Adaptive} stopping, now with
-disjoint folds per attempt so that Prop.~\ref{prop:valid} applies, is valid but answers far less than vote@3
-(e.g.\ 31\% vs 53\% on the main run), because each fold has a third of the bar data; we do not recommend it.
+\subsection{Pre-registered runs}
+\label{sec:conf}
+Table~\ref{tab:conf} reports the hypotheses of amendments 3, 5 and 6 on R1--R4, under the registered definitions
+(H5 and H6 use wvote-total). H5 (combo beats the weighted vote) fails in all seven run/checker pairs; combo is never ahead with an interval
+excluding 0. H6 (weighted vote beats the plain vote at three calls) holds in three of seven (R1 with the PRM, R2 with
+both checkers); on R3 (accuracy 86\%) every vote answers almost everything at $\varepsilon=0.2$ and there is nothing to
+separate. H7 fails as stated in five of seven: the largest $P(\text{risk}>\varepsilon)$ among about 70 registered cells
+per run is 0.11--0.13, always for check@$k$ or the weighted vote at $\varepsilon\le0.15$; with 200 draws (standard
+error about 0.02) and that many cells this is what a rule exactly at $\delta=0.1$ would produce, but it is a failure of
+the registered criterion and we count it as one. H8 (descriptive): at equal FLOPs the weighted vote at three samples
+minus vote at the matched sample count ranges from $-0.27$ to $+0.02$, and no checker rule beats voting with an interval
+excluding 0 in any run (on GSM8K the matched count is capped at our 8 samples, below equal cost, which favours the
+checker). H9 holds in all seven (Table~\ref{tab:infl}). H10 holds: $\hat c$ is 0.17--0.51 on these runs against 0.71
+and 0.92 on HotpotQA. H11 (k-normalised weighted vote beats the randomised vote) holds in three of seven. H12 holds in
+five of seven; it fails on R3, where the single bar does not break because nearly every first answer is accepted. H15:
+the loop rules stay within $P(\text{risk}>\varepsilon)\le0.09$ at every budget on every run, but loop beats CAR with an
+interval excluding 0 in only two of seven, so H15 fails in five.
 
-\subsection{Where the gain disappears, and why}
+\begin{table*}[t]\centering\small
+\caption{Pre-registered runs at the primary cell ($\varepsilon=0.2$, $k=3$; exact population). Differences in answered
+share with 95\% two-level bootstrap intervals. H5: combo$>$wvote-total; H6: wvote-total$>$vote; H11: wvote$>$vote-rand
+(each: interval excludes 0). H7: every registered rule with coverage $>1\%$ at every budget and $k\le4$ has
+$P(\text{risk}>\varepsilon)\le0.10$ (max shown). H12: single bar $P>0.10$ and CAR, VC $\le0.10$. H15: loop rules
+$\le0.10$ and loop$>$CAR. cost: vote at equal FLOPs.}
+\label{tab:conf}
+\setlength{\tabcolsep}{2.5pt}
+\resizebox{\textwidth}{!}{\begin{tabular}{lcccccccc}\toprule
+run / checker & acc. & H5 combo$-$wvote-tot & H6 wvote-tot$-$vote & H11 wvote$-$v-rand & H7 max $P$ & single / loop $P$ & loop$-$CAR & wvote@3$-$vote at cost\\\midrule
+R1 Qwen2.5-7B MATH / PRM & 0.72 & $-0.014$ [$-0.10$, $+0.07$] & \textbf{$+0.069$ [$+0.02$, $+0.17$]} & $+0.116$ [$-0.05$, $+0.89$] & 0.070 & 0.62 / 0.05 & $+0.306$ [$-0.02$, $+0.72$] & $+0.008$ [$-0.07$, $+0.10$]\\
+R1 Qwen2.5-7B MATH / judge (self) & 0.72 & $+0.062$ [$-0.12$, $+0.22$] & $+0.003$ [$-0.11$, $+0.17$] & $+0.129$ [$-0.11$, $+0.93$] & 0.110 & 0.68 / 0.04 & $+0.009$ [$-0.81$, $+0.89$] & $-0.066$ [$-0.22$, $+0.08$]\\
+R2 Qwen2.5-1.5B GSM8K / PRM & 0.73 & $-0.019$ [$-0.06$, $+0.02$] & \textbf{$+0.134$ [$+0.09$, $+0.16$]} & \textbf{$+0.213$ [$+0.02$, $+1.00$]} & 0.130 & 0.57 / 0.04 & $+0.159$ [$+0.06$, $+0.29$] & $+0.015$ [$-0.03$, $+0.07$]\\
+R2 Qwen2.5-1.5B GSM8K / judge & 0.73 & $-0.014$ [$-0.11$, $+0.04$] & \textbf{$+0.120$ [$+0.06$, $+0.16$]} & \textbf{$+0.199$ [$+0.00$, $+0.98$]} & 0.130 & 0.69 / 0.07 & $-0.017$ [$-0.86$, $+0.92$] & $+0.001$ [$-0.06$, $+0.06$]\\
+R3 Qwen2.5-Math-1.5B GSM8K / PRM & 0.86 & $-0.001$ [$-0.01$, $+0.00$] & $+0.000$ [$+0.00$, $+0.00$] & \textbf{$+0.038$ [$+0.00$, $+1.00$]} & 0.100 & 0.00 / 0.00 & $+0.024$ [$+0.00$, $+0.09$] & $-0.000$ [$-0.00$, $+0.00$]\\
+R3 Qwen2.5-Math-1.5B GSM8K / judge & 0.86 & $-0.004$ [$-0.02$, $+0.00$] & $+0.000$ [$+0.00$, $+0.00$] & $+0.036$ [$-0.01$, $+0.99$] & 0.110 & 0.00 / 0.00 & $+0.044$ [$+0.03$, $+0.08$] & $-0.000$ [$-0.00$, $+0.00$]\\
+R4 deepseek-math-7b MATH / PRM & 0.44 & $+0.174$ [$-0.12$, $+0.51$] & $-0.146$ [$-0.36$, $+0.18$] & $+0.212$ [$-0.04$, $+0.52$] & 0.110 & 0.20 / 0.03 & $+0.135$ [$-0.04$, $+0.42$] & $-0.269$ [$-0.52$, $+0.08$]\\
+\bottomrule\end{tabular}}
+\end{table*}
+
+\subsection{Where agreement fails, and why}
 \label{sec:collision}
-The primary pre-registered hypothesis for HotpotQA (a coverage gain of the posterior over CAR at
-$\varepsilon=0.2$) failed: neither certifies anything at $\varepsilon\le0.2$, and at $\varepsilon=0.3$ the posterior answers 5.2
-[1.4, 10.2] points fewer questions than CAR on Qwen2.5-7B and +3.5 (n.s.) on Phi-3.5. With SQuAD-normalised grouping,
-plain voting does certify something on Qwen2.5-7B (17\% at $k=3$, 29\% at $k=8$, $\varepsilon=0.2$), and the checker
-lowers that (wvote 5\%, combo 10\%); at $\varepsilon=0.3$ vote and wvote answer 70--92\% (within 1.2 points of each other) and combo 65--73\%.
-The per-question collision of wrong answers, estimated from wrong-answer histograms alone (\S\ref{sec:theory}), averages
-$\hat c=0.15$ (Qwen2.5-1.5B), 0.17 (Phi-3.5) on MATH-500 against 0.92 (Qwen2.5-7B) and 0.71 (Phi-3.5) on HotpotQA:
-on multi-hop QA a model that misreads the passages tends to give the same wrong entity every time. This is consistent
-with Prop.~\ref{prop:collision}: agreement still separates correct from wrong answers on math and much less on
-HotpotQA. With two domains and five runs it is a consistent observation, not a test of a prediction. Two further
-limits apply to HotpotQA: among answers with LettuceDetect risk below 0.02, 20--26\% are wrong, so the checker itself
-sets an error floor near 20\%; and LettuceDetect separates short wrong answers poorly (AUROC 0.55 for Phi-3.5).
+On HotpotQA nothing is certifiable at $\varepsilon\le0.15$ and only plain voting certifies a little at 0.2
+(vote@3 16\%, vote@8 27\% on Qwen2.5-7B); the checker lowers that. The per-question collision of wrong answers averages
+$\hat c=0.15$ and 0.17 on the two exploratory MATH-500 runs and 0.22 (Qwen2.5-7B), 0.17 (deepseek-math-7b), 0.30 and 0.51 (GSM8K) on the pre-registered math runs, against 0.92
+(Qwen2.5-7B) and 0.71 (Phi-3.5) on HotpotQA: a model that misreads the passages gives the same wrong entity every time.
+This matches Prop.~\ref{prop:collision}; with two domains it is a consistent observation, not a test. Among HotpotQA
+answers with LettuceDetect risk below 0.02, 20--26\% are wrong, so the checker itself sets an error floor near 20\%.
 
 \section{System}
-The rule ships as \texttt{choke}, an OpenAI-compatible proxy and Python library: an application changes its base
-URL, and each response carries a certificate (budget, attempt, threshold) or a refusal. Retries go to a different
-model family by default, and the first threshold refits to live traffic without labels (CAR+shift).
+The loop-level rule ships as \texttt{choke}, an OpenAI-compatible proxy: an application changes its base URL, and each
+response carries a certificate (budget, threshold) or a refusal. The shipped RAGTruth calibration is still the
+same-data CAR of our first version; replacing it with the loop-level bar is a one-line change we have not yet made.
 
 \section{Limitations}
-The guarantees hold for traffic exchangeable with the calibration data; the label-free shift step assumes the
-checker's error rates transfer across generators, which failed for MiniCheck on Mistral-7B. The CAR and
-value-conditioned results (Tables~\ref{tab:math}, \ref{tab:runs}, RAGTruth) come from a same-data implementation that
-no proposition covers; their validity is empirical (one cell at 12\% of splits). The rules of \S\ref{sec:vote} are
-covered by Prop.~\ref{prop:fixed} and checked exactly, but only on the five runs whose raw samples we hold. Math
-evidence comes from small generators (1.5--3.8B) on one dataset; larger generators and GSM8K are pre-registered and
-running, and are not reported here. HotpotQA answers were graded automatically against gold, not by people. Our cost
-model prices a checker call by parameter ratio, which ignores the difference between prefill and decoding. The
-weighted vote's failure with the LLM judge is described, not explained. Retry inflation itself is not our
-discovery. A live run with four API models (200 HotpotQA questions) was cut short by rate limits and is not reported.
+The guarantees hold for traffic exchangeable with the calibration data. Our math generators are 1.5--7B models on
+MATH-500 and GSM8K; a harder set (OlympiadBench, Qwen2.5-7B), 32-sample runs with token log-probs and a 1.5B PRM
+(G2--G4) are pre-registered and running and are not reported here, so the cost conclusion is established only for
+checkers about as large as the generator or larger. RAGTruth retries are other generators' answers, not resamples.
+FLOPs ignore that prefill is faster than decoding; the break-even ratio is given so readers can plug in their own
+cost. Intervals for differences are wide because thresholds on a grid are discrete. HotpotQA was graded
+automatically against gold. The value-conditioned features were chosen after looking at the first math run. Retry
+inflation is not our discovery.
 
 \section{Conclusion}
-In a generate--verify--retry loop the checker's ``yes'' gets less reliable with every retry, so a threshold
-calibrated on first answers does not keep its promise; calibrating one threshold per attempt does. The samples a
-loop has already drawn are evidence about the question, and most of that evidence is agreement. A risk-controlled
-vote is the baseline to beat; weighting it by a good checker answers about ten points more at the same number of
-generator calls, our more elaborate posterior adds nothing over that with a PRM, and when the checker's compute is
-counted, simply drawing more samples and voting is at least as good. Agreement helps where wrong answers scatter and
-much less where they repeat.
+In a generate--verify--retry loop the checker's ``yes'' gets less reliable with every retry, so a threshold calibrated
+on first answers does not keep its promise. Calibrating one threshold against what the loop delivers does, with an
+exact Learn-then-Test guarantee and no need for attempt-indexed thresholds. Once answers are grouped by equivalence and
+compute is counted, risk-controlled self-consistency is the rule to beat: a checker about as costly as the generator
+did not pay for itself in any of our runs, and our learned combination of agreement and checker added nothing over a
+weighted vote. Agreement helps where wrong answers scatter and fails where they repeat.
 
 \begin{thebibliography}{99}\small
 \bibitem{stroebl2026} B.~Stroebl, S.~Kapoor, and A.~Narayanan, ``Inference scaling fLaws: The limits of LLM resampling with imperfect verifiers,'' arXiv:2411.17501, 2024.

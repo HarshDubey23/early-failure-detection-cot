@@ -305,3 +305,30 @@ generations collected; the mount-agnostic, fail-loud glob was in it) and failed 
 No checker score exists for any G2-G4 run (both checker passes crashed), and H16-H18 are defined on the value-
 conditioned checker loop (H18's matched budgets are set by VC-loop's calls), so none of them can be evaluated yet.
 They are recorded as untested, not as pass or fail; the rescoring kernels will provide the scores.
+
+### Stage 85 rerun (amendment 8, eps 0.2 only; 500 validity draws, 200 x 20 bootstrap)
+Only eps 0.2 was rerun (the paper uses only eps 0.2 from stage 85; other eps cells of the round-3 files are gone).
+VC-loop minus AC (deterministic) at matched generator calls: Qwen-1.5B MATH PRM +0.008 [-0.05, +0.06], judge +0.020
+[-0.01, +0.07], Phi +0.090 [-0.02, +0.24]; R1 PRM +0.153 [+0.12, +0.19], judge +0.160; R2 +0.251 / +0.215; R3 0;
+R4 +0.186. At matched FLOPs: -0.02 to +0.08, intervals include 0 on 8/10; exceptions R2 PRM +0.053 [+0.03, +0.07]
+and R4 +0.177 [+0.03, +0.30] (corrupted checker). Break-even rho*: 0.12 / 0.20 on the old Qwen-1.5B runs (FLOPs rho
+~5); infinite on R1/R2/R4 because the deterministic AC loop saturates below VC-loop's coverage within 8 samples.
+Deterministic AC is conservative (mean delivered risk 0.05-0.14 at eps 0.2); the randomised ablation beats it at
+Kmax = 8 on R1 (.878 vs .844), R2 (.942 vs .891), R4 (.27 vs .13), and loses badly at small Kmax (R1 AC@2 .466 vs
+.697). Neither score dominates. Exploratory H16 (stage 84): pass R1 x2, R2 x2, R4; H17: pass R2 PRM, R4; H18 all pass.
+H11 vs deterministic vote: 2/7 (R2 x2).
+
+### choke
+Shipped calibration switched to the loop-level bar (risk.loop_threshold; stage 74 export; app/car.json). Held-out
+RAGTruth halves at eps 0.2: 16.2% delivered wrong, 94.2% answered, 2/50 halves over budget (same-data CAR: 14.6%,
+89.9%, 0/50). Stage 74's exact() step exceeds this container's memory, so the export now runs before it; results/car
+csv/md files are unchanged.
+
+### Theory
+Prop. 5 reduced to its necessary part (i); the Hoeffding sufficient conditions and the "about K times more data"
+claim are withdrawn (required margin ~0.29 > eps at our sizes; comparing sufficient conditions proves nothing).
+
+### Kaggle at end of round
+G2 v2 QUEUED, G3 1.5B rescore QUEUED, G3 7B generation RUNNING, G4 rescore RUNNING. Next round: download the rescores,
+run stages 81/85 (G3 with --kv 32), then 84 with the G runs as confirmatory; launch cc2-rescore-qwen7b-n32 once G3 7B
+finishes (its checker pass will crash like the others).

@@ -70,8 +70,9 @@ What survives is diagnostic:
 RAGTruth; retry inflation appears in every run (Fig.~\ref{fig:inflation}, Table~\ref{tab:infl}).
 \item \textbf{Calibrating the loop fixes it.} One bar chosen by Learn-then-Test on the loop's delivered answers is
 covered by Prop.~\ref{prop:fixed} and held its budget everywhere. Attempt-indexed thresholds (our earlier ``CAR'') are
-valid with disjoint folds but, as Prop.~\ref{prop:size} shows, need about $K$ times more data per attempt; they were
-never better than the loop-level bar.
+valid with disjoint folds, but each attempt sees only the questions of its fold that reach it, and
+Prop.~\ref{prop:size} gives a necessary condition that late attempts fail at our sizes; they were never better than
+the loop-level bar.
 \item \textbf{A checker pays only per generator call, not per FLOP} (\S\ref{sec:vote}, \S\ref{sec:ac}). Against
 risk-controlled self-consistency and against a checker-free adaptive-consistency loop with the same loop-level
 calibration, checker rules win at matched generator calls and tie at matched FLOPs (exploratory); our learned
@@ -85,8 +86,7 @@ removing unsupported claims with a guarantee \cite{mohri2024} are established; r
 combination and we treat it as the baseline. Loop-level calibration is a direct application of Learn-then-Test
 \cite{angelopoulos2022ltt} to the loop's output and a special case of conformal language modeling \cite{quach2024}.
 Our contribution is the measurement (which rules hold their budget in a retry loop, which to use at equal compute)
-and a calibration-size result explaining why the loop-level bar, not attempt-indexed thresholds, is the right
-construction.
+and a necessary-condition result explaining why attempt-indexed thresholds starve at realistic calibration sizes.
 
 \section{Related work}
 \textbf{Risk control for LLM outputs.} Learn-then-Test \cite{angelopoulos2022ltt} turns a family of thresholds into
@@ -182,51 +182,34 @@ population conditioned on reaching $k$; apply Prop.~\ref{prop:fixed} and a union
 Our first version calibrated every $\tau_k$ on the same questions (``same-data CAR''); no proposition covers it and we
 report it only as an ablation.
 
-\paragraph{How much calibration data each needs.} Loop-level calibration is Learn-then-Test applied to the loop's
-output, so its validity is not new. What the next result adds is why it should be preferred over the per-attempt
-construction that a retry loop seems to call for: per-attempt calibration pays for its finer guarantee with data it
-usually does not have. Let $n$ be the number of calibration questions, $m_{\min}$ the least number of accepted
-questions at which a threshold is tested (thresholds with fewer are skipped; we use 20), and
-$m^\star(\varepsilon,\delta)=\max\{m_{\min},\lceil\log\delta/\log(1-\varepsilon)\rceil\}$.
-For a common bar $\tau$ write $q(\tau)$ for the probability that the loop delivers and $R(\tau)$ for its delivered
-risk; for attempt $k$ under per-attempt bars, $r_k$ is the probability that a question reaches attempt $k$ given
-the bars of the earlier attempts.
-\begin{proposition}[Calibration size]\label{prop:size}
-(i) \emph{Necessary, per attempt.} Under Prop.~\ref{prop:valid} with $K$ equal folds, attempt $k$ receives any
-non-zero bar with probability at most $n\,r_k/(K\,m^\star(\varepsilon,\delta/K))$.
-(ii) \emph{Sufficient, loop.} Let $\tau_1<\dots<\tau_j=\tau$ be the grid points up to $\tau$ and
-$c=\sqrt{\log(2j/\beta)}+\sqrt{\log(1/\delta)}$. If for every $i\le j$, $n\,q(\tau_i)\ge8\log(2j/\beta)$ and
-$R(\tau_i)\le\varepsilon-c/\sqrt{n\,q(\tau_i)}$, then the loop-level bar is at least $\tau$ with probability at
-least $1-\beta$.
-(iii) The per-attempt bar at attempt $k$ satisfies (ii) with $n$ replaced by $n/K$, $\delta$ by $\delta/K$ and
-$q(\tau_i)$ by $q_k(\tau_i)$, the probability of being accepted at attempt $k$.
+\paragraph{How much calibration data attempt-indexed thresholds need.} Loop-level calibration is Learn-then-Test
+applied to the loop's output, so its validity is not new. The next result explains why the per-attempt construction
+that a retry loop seems to call for starves in practice. Let $n$ be the number of calibration questions, $m_{\min}$
+the least number of accepted questions at which a threshold is tested (thresholds with fewer are skipped; we use 20),
+and $m^\star(\varepsilon,\delta)=\max\{m_{\min},\lceil\log\delta/\log(1-\varepsilon)\rceil\}$. Under per-attempt
+bars, $r_k$ is the probability that a question reaches attempt $k$ given the bars of the earlier attempts.
+\begin{proposition}[A necessary condition for per-attempt bars]\label{prop:size}
+Under Prop.~\ref{prop:valid} with $K$ equal folds, attempt $k$ receives any non-zero bar with probability at most
+$n\,r_k/(K\,m^\star(\varepsilon,\delta/K))$.
 \end{proposition}
 \begin{proof}
-(i) A Clopper--Pearson upper bound from $m$ accepted questions with $w$ wrong is at least its value at $w=0$,
+A Clopper--Pearson upper bound from $m$ accepted questions with $w$ wrong is at least its value at $w=0$,
 $1-\delta^{1/m}$, which is $\le\varepsilon$ only if $m\ge\log\delta/\log(1-\varepsilon)$; and no threshold with
 fewer than $m_{\min}$ is tested. So a bar $\tau_k>0$ at attempt $k$ requires
 $M_k(\tau_k)\ge m^\star(\varepsilon,\delta/K)$ accepted questions in fold $D_k$, and $M_k(\tau_k)\le N_k$, the
 number of questions of $D_k$ that reach attempt $k$. Given $\tau_1..\tau_{k-1}$ (fixed by the other folds),
-$N_k\sim\mathrm{Bin}(n/K,r_k)$, and Markov's inequality gives
-$\Prob(N_k\ge m^\star)\le n r_k/(K m^\star)$.
-(ii) Fix $i$. By a Chernoff bound, $M_i\ge n q(\tau_i)/2$ except with probability $e^{-nq(\tau_i)/8}\le\beta/(2j)$.
-Given $M_i=m$, the delivered calibration questions are i.i.d.\ from the delivered subpopulation, so the wrong count
-is $\mathrm{Bin}(m,R(\tau_i))$ and, by Hoeffding, $\hat R_i\le R(\tau_i)+\sqrt{\log(2j/\beta)/(2m)}$ except with
-probability $\beta/(2j)$. Hoeffding's inequality also bounds the Clopper--Pearson upper bound itself: at
-$u=\hat R_i+\sqrt{\log(1/\delta)/(2m)}$ the binomial tail $\Prob(\mathrm{Bin}(m,u)\le m\hat R_i)$ is at most $\delta$,
-so the bound is at most $u$. On both events the bound at $\tau_i$ is at most
-$R(\tau_i)+c/\sqrt{2m}\le R(\tau_i)+c/\sqrt{nq(\tau_i)}\le\varepsilon$, so $\tau_i$ passes (or is skipped). A union
-bound over the $2j$ events gives probability $\ge1-\beta$ that every $\tau_i$, $i\le j$, passes, so fixed-sequence
-testing reaches $\tau$. (iii) is (ii) applied to fold $D_k$ at level $\delta/K$.
+$N_k\sim\mathrm{Bin}(n/K,r_k)$, and Markov's inequality gives $\Prob(N_k\ge m^\star)\le n r_k/(K m^\star)$.
 \end{proof}
-With a common bar the loop's delivery probability is $q=\sum_k q_k$, so (ii)--(iii) say that the margin below
-$\varepsilon$ needed to certify attempt $k$ is larger than the loop's by a factor
-$\sqrt{Kq/q_k}\cdot c_{K}/c$ (with $c_K$ the constant at $\delta/K$): at least $K$ for an attempt that carries an
-average share of the acceptances, and more for late attempts, which carry few. (i) is a hard limit: on our MATH-500
-runs ($n=250$, $K=4$, $m^\star=20$) attempt $k$ can be certified at all only in draws where at least 20 of the 62
-questions of its fold reach it, so for attempts reached by fewer than a third of the questions the expected count is
-below the minimum. This is the starvation we observe (\S\ref{sec:attempt}); the loop-level bar pools all attempts'
-acceptances into one test and does not split $\delta$. Both are sufficient/necessary bounds, not tight rates.
+The loop-level bar faces the same kind of limit with $n$ in place of $n/K$ and the loop's delivery probability in
+place of $r_k$: it pools every attempt's acceptances into one test and does not split $\delta$. On our MATH-500 runs
+($n=250$, $K=4$, $m^\star=20$) attempt $k$ can be certified at all only in draws where at least 20 of the 62 questions
+of its fold reach it, so for attempts reached by fewer than a third of the questions the expected count is below the
+minimum; this is the starvation we observe (\S\ref{sec:attempt}). The proposition is a necessary condition only. An
+earlier version of this paper also stated Hoeffding-type sufficient conditions and concluded that per-attempt bars
+need ``about $K$ times more data''; at our sample sizes those conditions require a margin below $\varepsilon$ of about
+0.29, larger than $\varepsilon=0.2$ itself, so they say nothing here, and comparing two sufficient conditions does not
+show that one construction needs more data than the other. We have withdrawn that claim; the evidence that the
+loop-level bar answers more is empirical (Table~\ref{tab:attempt}).
 
 \section{Rules and protocol}
 \label{sec:method}
@@ -268,9 +251,21 @@ calls, is 4.95 (Math-Shepherd 7.2B on Qwen2.5-1.5B), 5.02 (Qwen2.5-7B judge on Q
 Phi-3.5-mini); on the pre-registered runs it is 1.00 (R1, PRM), 1.01 (R1, judge), 4.95 and 5.06 (R2), 4.92 and 5.06
 (R3) and 1.11 (R4, on the decoded texts), within 7\% of the parameter ratios. (Our previous version labelled the
 R1--R4 costs as FLOPs although they were parameter ratios; all R1--R4 cost numbers here are recomputed in FLOPs,
-which moves R1's equal-cost vote from 5 to 6 samples.) Because the true cost of a checker depends on hardware
-and serving, we also report the \emph{break-even ratio}: the cheapest checker cost, in generator calls, at which
-vote-rand at equal cost answers as many questions as the checker rule.
+which moves R1's equal-cost vote from 5 to 6 samples.) This FLOPs model is unfavourable to checkers: a PRM only
+prefills, and prefill runs many tokens per forward pass while decoding runs one, so on a GPU a checker call costs far
+less wall-clock time than its FLOPs suggest. We therefore report two bracketing comparisons and the number that
+separates them. \emph{Matched generator calls} prices the checker at zero, which is roughly the latency picture when
+checker prefill is cheap relative to sequential decoding (the assumption: latency is dominated by the number of
+sequential decoding steps, and the checker runs once per attempt on hardware that is otherwise idle). \emph{Matched
+FLOPs} prices it at its compute. The \emph{break-even checker cost} $\rho^\star$ is the cost per checker call, in
+generator calls, at which the checker rule and the checker-free rule tie: for a loop rule with mean coverage $c$ and
+mean calls $n$, $\rho^\star=n_{\mathrm{AC}}(c)/n-1$, where $n_{\mathrm{AC}}(c)$ is the fewest mean generator calls at
+which the checker-free adaptive-consistency frontier (linear interpolation between adjacent $K_{\max}$, which a
+randomised $K_{\max}$ achieves) reaches coverage $c$. A checker is worth deploying when its actual cost per call, in
+whatever unit the deployment cares about, is below $\rho^\star$; $\rho^\star<0$ means the checker-free loop
+reaches the same coverage with fewer generator calls even if checking were free, and $\rho^\star=\infty$ means the
+checker-free loop never reaches it within our 8 samples. For the rules on $k$ samples (\S\ref{sec:vote}) the
+break-even ratio is the cheapest checker cost at which plain vote at equal cost answers as much.
 
 \section{Experiments}
 \subsection{Data and pre-registration}
@@ -372,11 +367,12 @@ R4 deepseek-math-7b MATH / PRM$^\dagger$ & 0.329/\textbf{.33} & 0.291/.04 & 0.02
 \begin{table*}[t]\centering\small
 \caption{How far the delivered risk goes over budget, $\varepsilon=0.2$, 500 calibration draws, exact population,
 199-point grid (stage 85). Each cell: $P(\text{risk}>\varepsilon)$ / $P(\text{risk}>\varepsilon+0.02)$ / mean /
-90th percentile / maximum of the delivered risk. AC: the largest $P$ values over $K_{\max}=2..8$.}
+90th percentile / maximum of the delivered risk. AC (deterministic score): the largest $P$ values over
+$K_{\max}=2..8$ and the range of the mean delivered risk.}
 \label{tab:exceed}
 \setlength{\tabcolsep}{3pt}
 \resizebox{\textwidth}{!}{\begin{tabular}{lcccc}\toprule
-run / checker & single bar & loop & VC-loop & AC loop (max $P$)\\\midrule
+run / checker & single bar & loop & VC-loop & AC loop (max $P$ / mean risk)\\\midrule
 %EXROWS-BEGIN
 Qwen2.5-1.5B / PRM & 0.55 / 0.43 / 0.179 / 0.267 / 0.332 & 0.06 / 0.01 / 0.134 / 0.182 / 0.251 & 0.05 / 0.02 / 0.136 / 0.190 / 0.264 & 0.07 / 0.03\\
 Qwen2.5-1.5B / judge & 0.61 / 0.48 / 0.188 / 0.281 / 0.332 & 0.02 / 0.01 / 0.020 / 0.000 / 0.241 & 0.08 / 0.03 / 0.124 / 0.194 / 0.261 & 0.07 / 0.03\\
@@ -470,13 +466,14 @@ nothing; the expected gain is what a practitioner choosing a rule cares about.
 text). VC-loop: answered share (mean generator calls; mean FLOPs in generator calls). AC@4: same maximum of four
 generator calls. Matched calls / FLOPs: $K_{\max}$ and answered share of the AC loop given at least VC-loop's calls /
 FLOPs (8 if the AC loop never uses that much; it then uses less compute than VC-loop). Gains: expected
-paired difference in answered share, 95\% interval over question resamples; bold excludes 0. CLM: mean set size /
-share of calibration draws in which any configuration was valid. $^\dagger$R4's checker scored corrupted text
-(\S\ref{sec:data}).}
+paired difference in answered share, 95\% interval over question resamples; bold excludes 0. $\rho^\star$:
+break-even checker cost of VC-loop in generator calls ($\infty$: the AC loop never reaches VC-loop's coverage with 8
+samples), with the FLOPs ratio $\rho$ in brackets; the checker pays for itself in FLOPs only if $\rho<\rho^\star$.
+AC loop: deterministic score $1-$share (amendment 8). $^\dagger$R4's checker scored corrupted text (\S\ref{sec:data}).}
 \label{tab:ac}
 \setlength{\tabcolsep}{2.5pt}
 \resizebox{\textwidth}{!}{\begin{tabular}{lcccccccc}\toprule
-run / checker & acc. & VC-loop & AC@4 & AC, matched calls & AC, matched FLOPs & VC-loop$-$AC (calls) & VC-loop$-$AC (FLOPs) & CLM\\\midrule
+run / checker & acc. & VC-loop & AC@4 & AC, matched calls & AC, matched FLOPs & VC-loop$-$AC (calls) & VC-loop$-$AC (FLOPs) & $\rho^\star$ ($\rho$)\\\midrule
 %ACROWS-BEGIN
 Qwen2.5-1.5B / PRM & 0.53 & 0.597 (2.67; 15.9) & 0.391 (3.33) & 3: 0.290 & 8: 0.609 (4.71) & \textbf{$+0.294$ [$+0.14$, $+0.44$]} & $-0.033$ [$-0.11$, $+0.05$] & --/0.00\\
 Qwen2.5-1.5B / judge & 0.53 & 0.610 (2.70; 16.2) & 0.391 (3.33) & 3: 0.290 & 8: 0.609 (4.71) & \textbf{$+0.309$ [$+0.14$, $+0.45$]} & $-0.018$ [$-0.07$, $+0.08$] & --/0.00\\

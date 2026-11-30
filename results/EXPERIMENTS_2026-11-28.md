@@ -270,3 +270,26 @@ Abstract/intro/limitations/conclusion rewritten around: single bar overshoots mo
 valid; calibration-size proposition; checker wins per generator call, ties per FLOP (exploratory). R1 timing corrected
 (launched before amendment 3; amendment 4 disclosed). §System states that the shipped calibration is same-data CAR.
 Formal comparison with CLM added.
+
+## 2026-11-30 (round 4 of review): deterministic AC score, frontiers, break-even cost, G2/G3 checker failure
+
+### Pre-registration
+Amendment 8 committed (c707e14) before any G2-G4 output was downloaded. At the start of the round G2 and G3 1.5B
+reported COMPLETE, G3 7B and G4 RUNNING. Amendment 8: the checker-free baselines (ac_loop, and vote in place of
+vote_rt in H11/H13/H14 and the stage-81 break-even) use the deterministic score 1 - share; frontiers over attempt
+budgets; break-even checker cost rho*; CLM out of the headline.
+
+### Why the round-3 headline was wrong
+The randomised score 1 - share + U/k puts a random subsample of unanimous questions at the start of the
+fixed-sequence search (~20 accepted); one or two wrong among them push the CP bound over eps and the search stops at
+a tiny bar (R1 AC@2 median bar 0.05). Quick check on R1/PRM (stage 85 --quick): AC@2 .697 deterministic vs .461
+randomised; AC@3 .815 at 2.30 calls. The "+20 to +55 points per generator call" was an artefact.
+
+### G2 / G3 1.5B: both checkers failed on Kaggle
+Downloaded after amendment 8. Generations are fine (G3 1.5B: 32 x 500 samples with token counts and log-probs), but
+sky.jsonl / qprm.jsonl are empty: Skywork PRM_MODEL has no `.device` under the image's transformers, and
+Qwen2.5-Math-PRM-7B's remote code reads `config.pad_token_id`, which the new transformers no longer defaults.
+Fixed in the kernel template (device from parameters; pad_token_id set; transformers pinned to 4.45-4.49 for the
+checker phase), G2 relaunched (version 2) and a `rescore_gen` kernel `harshitsaini1/cc2-rescore-qwen15-n32` launched on
+G3 1.5B's generations (kernel source). G3 7B and G4 were already running with the broken checker code and will need
+the same rescoring. Both relaunched kernels were QUEUED at launch.

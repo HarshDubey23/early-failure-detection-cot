@@ -140,10 +140,10 @@ def fig3() -> None:
     fig, axs = plt.subplots(1, len(CC_RUNS), figsize=(7.0, 2.2), sharey=True)
     for ax, (label, d) in zip(axs, CC_RUNS):
         r = json.loads((ROOT / "results/certified_consistency" / d / "summary.json").read_text())["eps"]["0.2"]["rules"]
-        for rule, col, mk in (("vote_rt", "0.35", "o"), ("wvotek", "#2b4c7e", "s"), ("combo", "#b8400f", "^")):
+        for rule, col, mk in (("vote", "0.35", "o"), ("wvotek", "#2b4c7e", "s"), ("combo", "#b8400f", "^")):
             ks = [k for k in range(2, 9) if f"{rule}@{k}" in r]
             ax.plot([r[f"{rule}@{k}"]["cost"] for k in ks], [r[f"{rule}@{k}"]["coverage"] for k in ks],
-                    marker=mk, color=col, ms=3.5, lw=1, label={"vote_rt": "vote (rand.)", "wvotek": "weighted vote"}.get(rule, rule))
+                    marker=mk, color=col, ms=3.5, lw=1, label={"vote": "vote", "wvotek": "weighted vote"}.get(rule, rule))
         ax.set_title(label, fontsize=7)
         ax.set_xlabel("cost (generator-call FLOPs)", fontsize=7)
         ax.tick_params(labelsize=6.5)
@@ -156,7 +156,7 @@ def fig3() -> None:
 def fig2() -> None:
     """Attempt-indexed rules, exact population, eps = 0.2: answered share (bars) and P(risk > eps) (labels)."""
     rules = (("single", "single bar (invalid)", "#b8400f"), ("loop", "loop bar", "#2b4c7e"), ("car", "CAR (folds)", "0.6"),
-             ("vc_loop", "VC-loop", "#3b7d3b"), ("vote_rt@3", "vote@3 (rand.)", "0.25"))
+             ("vc_loop", "VC-loop", "#3b7d3b"), ("vote@3", "vote@3", "0.25"))
     fig, ax = plt.subplots(figsize=(3.4, 2.2))
     w = 0.16
     for i, (label, d) in enumerate(CC_RUNS):
@@ -181,27 +181,83 @@ LB_RUNS = [("Qwen2.5-1.5B MATH / PRM", "math_qwen15_prm", 4.95), ("R1 Qwen2.5-7B
 
 
 def fig4() -> None:
-    """Stage 85, eps = 0.2: checker-free adaptive-consistency loop (Kmax = 2..8) vs loop and VC-loop, against FLOPs."""
-    fig, axs = plt.subplots(1, len(LB_RUNS), figsize=(7.0, 1.9), sharey=True)
-    for ax, (label, d, rho) in zip(axs, LB_RUNS):
+    """Stage 85 (amendment 8), eps = 0.2: Pareto frontiers. Checker-free AC loop (deterministic score, Kmax = 2..8),
+    loop bar and VC-loop over attempt budgets K' = 2, 3, 4, 6, 8; answered share against mean generator calls (top)
+    and against FLOPs in generator calls (bottom; checker calls priced at the stage-82 ratio)."""
+    fig, axs = plt.subplots(2, len(LB_RUNS), figsize=(7.0, 3.4), sharey=True)
+    for j, (label, d, rho) in enumerate(LB_RUNS):
         r = json.loads((ROOT / "results/loop_baselines" / d / "summary.json").read_text())["eps"]["0.2"]["rules"]
-        ks = [k for k in range(2, 9) if f"ac@{k}" in r]
-        ax.plot([r[f"ac@{k}"]["calls"] for k in ks], [r[f"ac@{k}"]["coverage"] for k in ks], marker="o", ms=3, lw=1,
-                color="0.35", label="AC loop (no checker)")
-        for rule, col, mk, name in (("loop", "#2b4c7e", "s", "loop bar"), ("vc_loop", "#3b7d3b", "^", "VC-loop")):
-            ax.plot([r[rule]["calls"] * (1 + rho)], [r[rule]["coverage"]], marker=mk, color=col, ms=5, ls="", label=name)
-        ax.set_title(label, fontsize=6)
-        ax.set_xlabel("FLOPs (generator calls)", fontsize=6.5)
-        ax.tick_params(labelsize=6)
-    axs[0].set_ylabel(r"answered at $\varepsilon=0.2$", fontsize=7)
-    axs[0].legend(fontsize=5.5, frameon=False, loc="lower right")
+        r["loop@4"], r["vc_loop@4"] = r["loop"], r["vc_loop"]
+        for i, flops in enumerate((False, True)):
+            ax = axs[i, j]
+            ks = [k for k in range(2, 9) if f"ac@{k}" in r]
+            ax.plot([r[f"ac@{k}"]["calls"] for k in ks], [r[f"ac@{k}"]["coverage"] for k in ks], marker="o", ms=2.5,
+                    lw=1, color="0.35", label="AC loop (no checker)")
+            for rule, col, mk, name in (("loop", "#2b4c7e", "s", "loop bar"), ("vc_loop", "#3b7d3b", "^", "VC-loop")):
+                kk = [k for k in (2, 3, 4, 6, 8) if f"{rule}@{k}" in r]
+                ax.plot([r[f"{rule}@{k}"]["calls"] * (1 + rho * flops) for k in kk], [r[f"{rule}@{k}"]["coverage"] for k in kk],
+                        marker=mk, color=col, ms=3, lw=1, label=name)
+            ax.tick_params(labelsize=6)
+            if i == 0:
+                ax.set_title(label, fontsize=6)
+            ax.set_xlabel("FLOPs (generator calls)" if flops else "generator calls", fontsize=6.5)
+        axs[0, j].set_xlim(left=0)
+        axs[1, j].set_xlim(left=0)
+    for i in range(2):
+        axs[i, 0].set_ylabel(r"answered at $\varepsilon=0.2$", fontsize=7)
+    axs[1, 0].legend(fontsize=5.5, frameon=False, loc="lower right")
     fig.tight_layout()
     fig.savefig(ROOT / "paper2/figures/fig4_ac_loop.pdf")
 
 
+TAB_RUNS = [("Qwen2.5-1.5B / PRM", "math_qwen15_prm"), ("Qwen2.5-1.5B / judge", "math_judge_qwen15"),
+            ("Phi-3.5-mini / PRM", "math_phi35"), ("R1 Qwen2.5-7B MATH / PRM", "r1_math_qwen7b_prm"),
+            ("R1 Qwen2.5-7B MATH / judge", "r1_math_qwen7b_judge"), ("R2 Qwen2.5-1.5B GSM8K / PRM", "r2_gsm8k_qwen15_prm"),
+            ("R2 Qwen2.5-1.5B GSM8K / judge", "r2_gsm8k_qwen15_judge"),
+            ("R3 Qwen2.5-Math-1.5B GSM8K / PRM", "r3_gsm8k_qwenmath15_prm"),
+            ("R3 Qwen2.5-Math-1.5B GSM8K / judge", "r3_gsm8k_qwenmath15_judge"),
+            ("R4 deepseek-math-7b MATH / PRM$^\\dagger$", "r4_math_dsmath7b_prm")]
+
+
+def tables() -> None:
+    """Stage 85 rows for paper2/main.tex (Tables exceed and ac), written between the %ACROWS / %EXROWS markers."""
+    import re
+    f = lambda g: f"${g['expected_gain']:+.3f}$ [${g['ci95'][0]:+.2f}$, ${g['ci95'][1]:+.2f}$]"  # noqa: E731
+    b = lambda g: ("\\textbf{" + f(g) + "}") if g["ci95"][0] > 0 or g["ci95"][1] < 0 else f(g)  # noqa: E731
+    rs = lambda x: "$\\infty$" if x == float("inf") else f"{x:+.2f}"  # noqa: E731
+    ac, ex = [], []
+    for lab, d in TAB_RUNS:
+        s = json.loads((ROOT / "results/loop_baselines" / d / "summary.json").read_text())
+        e = s["eps"]["0.2"]
+        R, G, M = e["rules"], e["gains"], e["matched"]
+        v, mc, mf = R["vc_loop"], M["calls"], M["flops"]
+        ac.append(f"{lab} & {s['accuracy']:.2f} & {v['coverage']:.3f} ({v['calls']:.2f}; {v['calls'] * (1 + s['rho']):.1f}) & "
+                  f"{R['ac@4']['coverage']:.3f} ({R['ac@4']['calls']:.2f}) & {mc[3:]}: {R[mc]['coverage']:.3f} & "
+                  f"{mf[3:]}: {R[mf]['coverage']:.3f} ({R[mf]['calls']:.2f}) & {b(G['vc_loop-ac(calls)'])} & "
+                  f"{b(G['vc_loop-ac(flops)'])} & {rs(e['break_even_rho']['vc_loop'])} ({s['rho']:.2f})\\\\")
+        row = [lab]
+        for k in ("single", "loop", "vc_loop"):
+            x = R[k]
+            row.append(f"{x['p_violation']:.2f} / {x['p_violation_02']:.2f} / {x['risk_mean']:.3f} / {x['risk_p90']:.3f} / "
+                       f"{x['risk_max']:.3f}")
+        acs = [k for k in R if k.startswith("ac@")]
+        row.append(f"{max(R[k]['p_violation'] for k in acs):.2f} / {max(R[k]['p_violation_02'] for k in acs):.2f} / "
+                   f"{min(R[k]['risk_mean'] for k in acs):.3f}--{max(R[k]['risk_mean'] for k in acs):.3f}")
+        ex.append(" & ".join(row) + "\\\\")
+    tex = ROOT / "paper2/main.tex"
+    t = tex.read_text(encoding="utf-8")
+    for tag, rows in (("ACROWS", ac), ("EXROWS", ex)):
+        rows = rows[:3] + ["\\midrule"] + rows[3:]
+        t = re.sub(rf"%{tag}-BEGIN\n.*?%{tag}-END", lambda m: f"%{tag}-BEGIN\n" + "\n".join(rows) + f"\n%{tag}-END",
+                   t, flags=re.S)
+    tex.write_text(t, encoding="utf-8")
+
+
 if __name__ == "__main__":
     import sys
-    if sys.argv[1:] == ["cc"]:
+    if sys.argv[1:] == ["tables"]:
+        tables()
+    elif sys.argv[1:] == ["cc"]:
         fig2()
         fig3()
     elif sys.argv[1:] == ["ac"]:

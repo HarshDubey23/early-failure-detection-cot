@@ -256,7 +256,10 @@ completion tokens, a checker call $2N_c X$ for its $X$ input tokens; token count
 re-tokenised with each model's tokenizer. This ignores attention FLOPs and the fact that prefill (all a PRM does) runs
 faster per token than decoding; it is a compute count, not a latency model. The resulting checker cost, in generator
 calls, is 4.95 (Math-Shepherd 7.2B on Qwen2.5-1.5B), 5.02 (Qwen2.5-7B judge on Qwen2.5-1.5B) and 2.01 (Math-Shepherd on
-Phi-3.5-mini), within 7\% of the parameter ratios used before. Because the true cost of a checker depends on hardware
+Phi-3.5-mini); on the pre-registered runs it is 1.00 (R1, PRM), 1.01 (R1, judge), 4.95 and 5.06 (R2), 4.92 and 5.06
+(R3) and 1.11 (R4, on the decoded texts), within 7\% of the parameter ratios. (Our previous version labelled the
+R1--R4 costs as FLOPs although they were parameter ratios; all R1--R4 cost numbers here are recomputed in FLOPs,
+which moves R1's equal-cost vote from 5 to 6 samples.) Because the true cost of a checker depends on hardware
 and serving, we also report the \emph{break-even ratio}: the cheapest checker cost, in generator calls, at which
 vote-rand at equal cost answers as many questions as the checker rule.
 
@@ -311,7 +314,7 @@ R2 Qwen2.5-1.5B GSM8K & prm & 0.107 [0.094, 0.120] & 0.293 [0.258, 0.333]\\
 R2 Qwen2.5-1.5B GSM8K & judge & 0.171 [0.153, 0.187] & 0.411 [0.368, 0.462]\\
 R3 Qwen2.5-Math-1.5B GSM8K & prm & 0.068 [0.057, 0.080] & 0.274 [0.223, 0.324]\\
 R3 Qwen2.5-Math-1.5B GSM8K & judge & 0.094 [0.082, 0.107] & 0.310 [0.246, 0.384]\\
-R4 deepseek-math-7b MATH & prm & 0.390 [0.349, 0.431] & 0.662 [0.617, 0.707]\\
+R4 deepseek-math-7b MATH$^\dagger$ & prm & 0.373 [0.333, 0.416] & 0.645 [0.599, 0.692]\\
 \bottomrule\end{tabular}}
 \end{table}
 
@@ -319,8 +322,10 @@ R4 deepseek-math-7b MATH & prm & 0.390 [0.349, 0.431] & 0.662 [0.617, 0.707]\\
 \label{sec:attempt}
 Table~\ref{tab:attempt} and Fig.~\ref{fig:attempt} give the loop rules under the exact check. The single bar breaks
 its budget in 54\% of calibration draws at $\varepsilon=0.2$ on the main run (33\% and 73\% at 0.15 and 0.3), 39\% with
-the judge, 28\% on Phi-3.5, and 57--69\% on R1 and R2 (20\% on R4; 0\% on R3, where nearly every first answer
-is accepted). The loop-level bar never exceeds $P(\text{risk}>\varepsilon)=0.09$ on any of twelve runs at any budget. Per-attempt thresholds on disjoint folds (CAR) are valid
+the judge, 28\% on Phi-3.5, and 57--69\% on R1 and R2 (33\% on R4; 0\% on R3, where nearly every first answer
+is accepted). The violations are small in magnitude: on R1 with the PRM the single bar's delivered risk averages
+0.207 over calibration draws (90th percentile 0.240, maximum 0.267) against a budget of 0.2, and it exceeds
+$\varepsilon+0.02$ in 34\% of draws (Table~\ref{tab:exceed}). The loop-level bar never exceeds $P(\text{risk}>\varepsilon)=0.09$ on any of twelve runs at any budget. Per-attempt thresholds on disjoint folds (CAR) are valid
 too, but each fold holds a quarter of the calibration questions and they answer far less (main run: 11\% against 43\%
 for the loop bar). The value-conditioned posterior helps when it is calibrated at loop level (VC-loop: 59\% on the main
 run, 59\% with the judge, where the raw-risk loop bar certifies nothing) but not when it is calibrated per attempt on
@@ -350,7 +355,7 @@ R2 Qwen2.5-1.5B GSM8K / PRM & 0.980/\textbf{.57} & 0.957/.04 & 0.793/.00 & 0.734
 R2 Qwen2.5-1.5B GSM8K / judge & 0.975/\textbf{.69} & 0.767/.07 & 0.741/.03 & 0.761/.03 & 0.893/.07\\
 R3 Qwen2.5-Math-1.5B GSM8K / PRM & 1.000/.00 & 1.000/.00 & 0.984/.00 & 0.933/.00 & 0.999/.00\\
 R3 Qwen2.5-Math-1.5B GSM8K / judge & 0.995/.00 & 0.995/.00 & 0.950/.00 & 0.947/.00 & 0.999/.00\\
-R4 deepseek-math-7b MATH / PRM & 0.191/\textbf{.20} & 0.159/.03 & 0.009/.00 & 0.000/.00 & 0.313/.06\\
+R4 deepseek-math-7b MATH / PRM$^\dagger$ & 0.329/\textbf{.33} & 0.291/.04 & 0.022/.01 & 0.000/.00 & 0.322/.04\\
 \bottomrule\end{tabular}}
 \end{table}
 
@@ -415,14 +420,16 @@ Table~\ref{tab:conf} reports the hypotheses of amendments 3, 5 and 6 on R1--R4, 
 excluding 0. H6 (weighted vote beats the plain vote at three calls) holds in three of seven (R1 with the PRM, R2 with
 both checkers); on R3 (accuracy 86\%) every vote answers almost everything at $\varepsilon=0.2$ and there is nothing to
 separate. H7 fails as stated in five of seven: the largest $P(\text{risk}>\varepsilon)$ among about 70 registered cells
-per run is 0.11--0.13, always for check@$k$ or the weighted vote at $\varepsilon\le0.15$; with 200 draws (standard
+per run is 0.11--0.13, for check@$k$ or the weighted vote; with 200 draws (standard
 error about 0.02) and that many cells this is what a rule exactly at $\delta=0.1$ would produce, but it is a failure of
 the registered criterion and we count it as one. H8 (descriptive): at equal FLOPs the weighted vote at three samples
-minus vote at the matched sample count ranges from $-0.27$ to $+0.02$, and no checker rule beats voting with an interval
+minus vote at the matched sample count ranges from $-0.29$ to $+0.02$, and no checker rule beats voting with an interval
 excluding 0 in any run (on GSM8K the matched count is capped at our 8 samples, below equal cost, which favours the
 checker). H9 holds in all seven (Table~\ref{tab:infl}). H10 holds: $\hat c$ is 0.17--0.51 on these runs against 0.71
-and 0.92 on HotpotQA. H11 (k-normalised weighted vote beats the randomised vote) holds in three of seven. H12 holds in
-five of seven; it fails on R3, where the single bar does not break because nearly every first answer is accepted. H15:
+and 0.92 on HotpotQA. H11 (k-normalised weighted vote beats the randomised vote) holds in three of seven. H12 was registered for the
+PRM-checked MATH-500 runs only and holds in both (R1, R4: single bar $P=0.62$ and $0.33$, CAR and VC $\le0.01$).
+Outside that scope (exploratory) it holds on R1 with the judge and on R2 with both checkers and fails on R3, where the
+single bar does not break because nearly every first answer is accepted. H15:
 the loop rules stay within $P(\text{risk}>\varepsilon)\le0.09$ at every budget on every run, but loop beats CAR with an
 interval excluding 0 in only two of seven, so H15 fails in five.
 
@@ -436,13 +443,13 @@ $\le0.10$ and loop$>$CAR. cost: vote at equal FLOPs.}
 \setlength{\tabcolsep}{2.5pt}
 \resizebox{\textwidth}{!}{\begin{tabular}{lcccccccc}\toprule
 run / checker & acc. & H5 combo$-$wvote-tot & H6 wvote-tot$-$vote & H11 wvote$-$v-rand & H7 max $P$ & single / loop $P$ & loop$-$CAR & wvote@3$-$vote at cost\\\midrule
-R1 Qwen2.5-7B MATH / PRM & 0.72 & $-0.014$ [$-0.10$, $+0.07$] & \textbf{$+0.069$ [$+0.02$, $+0.17$]} & $+0.116$ [$-0.05$, $+0.89$] & 0.070 & 0.62 / 0.05 & $+0.306$ [$-0.02$, $+0.72$] & $+0.008$ [$-0.07$, $+0.10$]\\
+R1 Qwen2.5-7B MATH / PRM & 0.72 & $-0.014$ [$-0.10$, $+0.07$] & \textbf{$+0.069$ [$+0.02$, $+0.17$]} & $+0.116$ [$-0.05$, $+0.89$] & 0.070 & 0.62 / 0.05 & $+0.306$ [$-0.02$, $+0.72$] & $-0.001$ [$-0.08$, $+0.09$]\\
 R1 Qwen2.5-7B MATH / judge (self) & 0.72 & $+0.062$ [$-0.12$, $+0.22$] & $+0.003$ [$-0.11$, $+0.17$] & $+0.129$ [$-0.11$, $+0.93$] & 0.110 & 0.68 / 0.04 & $+0.009$ [$-0.81$, $+0.89$] & $-0.066$ [$-0.22$, $+0.08$]\\
 R2 Qwen2.5-1.5B GSM8K / PRM & 0.73 & $-0.019$ [$-0.06$, $+0.02$] & \textbf{$+0.134$ [$+0.09$, $+0.16$]} & \textbf{$+0.213$ [$+0.02$, $+1.00$]} & 0.130 & 0.57 / 0.04 & $+0.159$ [$+0.06$, $+0.29$] & $+0.015$ [$-0.03$, $+0.07$]\\
 R2 Qwen2.5-1.5B GSM8K / judge & 0.73 & $-0.014$ [$-0.11$, $+0.04$] & \textbf{$+0.120$ [$+0.06$, $+0.16$]} & \textbf{$+0.199$ [$+0.00$, $+0.98$]} & 0.130 & 0.69 / 0.07 & $-0.017$ [$-0.86$, $+0.92$] & $+0.001$ [$-0.06$, $+0.06$]\\
 R3 Qwen2.5-Math-1.5B GSM8K / PRM & 0.86 & $-0.001$ [$-0.01$, $+0.00$] & $+0.000$ [$+0.00$, $+0.00$] & \textbf{$+0.038$ [$+0.00$, $+1.00$]} & 0.100 & 0.00 / 0.00 & $+0.024$ [$+0.00$, $+0.09$] & $-0.000$ [$-0.00$, $+0.00$]\\
 R3 Qwen2.5-Math-1.5B GSM8K / judge & 0.86 & $-0.004$ [$-0.02$, $+0.00$] & $+0.000$ [$+0.00$, $+0.00$] & $+0.036$ [$-0.01$, $+0.99$] & 0.110 & 0.00 / 0.00 & $+0.044$ [$+0.03$, $+0.08$] & $-0.000$ [$-0.00$, $+0.00$]\\
-R4 deepseek-math-7b MATH / PRM & 0.44 & $+0.174$ [$-0.12$, $+0.51$] & $-0.146$ [$-0.36$, $+0.18$] & $+0.212$ [$-0.04$, $+0.52$] & 0.110 & 0.20 / 0.03 & $+0.135$ [$-0.04$, $+0.42$] & $-0.269$ [$-0.52$, $+0.08$]\\
+R4 deepseek-math-7b MATH / PRM$^\dagger$ & 0.46 & $+0.187$ [$-0.22$, $+0.53$] & $-0.161$ [$-0.39$, $+0.19$] & $+0.238$ [$-0.17$, $+0.54$] & 0.120 & 0.33 / 0.04 & $+0.227$ [$-0.03$, $+0.46$] & $-0.286$ [$-0.53$, $+0.08$]\\
 \bottomrule\end{tabular}}
 \end{table*}
 

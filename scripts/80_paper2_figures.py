@@ -175,10 +175,36 @@ def fig2() -> None:
     fig.savefig(ROOT / "paper2/figures/fig2_attempt.pdf")
 
 
+LB_RUNS = [("Qwen2.5-1.5B MATH / PRM", "math_qwen15_prm", 4.95), ("R1 Qwen2.5-7B MATH / PRM", "r1_math_qwen7b_prm", 1.0),
+           ("R1 Qwen2.5-7B MATH / judge", "r1_math_qwen7b_judge", 1.01), ("R2 Qwen2.5-1.5B GSM8K / PRM", "r2_gsm8k_qwen15_prm", 4.95),
+           ("R2 Qwen2.5-1.5B GSM8K / judge", "r2_gsm8k_qwen15_judge", 5.06)]
+
+
+def fig4() -> None:
+    """Stage 85, eps = 0.2: checker-free adaptive-consistency loop (Kmax = 2..8) vs loop and VC-loop, against FLOPs."""
+    fig, axs = plt.subplots(1, len(LB_RUNS), figsize=(7.0, 1.9), sharey=True)
+    for ax, (label, d, rho) in zip(axs, LB_RUNS):
+        r = json.loads((ROOT / "results/loop_baselines" / d / "summary.json").read_text())["eps"]["0.2"]["rules"]
+        ks = [k for k in range(2, 9) if f"ac@{k}" in r]
+        ax.plot([r[f"ac@{k}"]["calls"] for k in ks], [r[f"ac@{k}"]["coverage"] for k in ks], marker="o", ms=3, lw=1,
+                color="0.35", label="AC loop (no checker)")
+        for rule, col, mk, name in (("loop", "#2b4c7e", "s", "loop bar"), ("vc_loop", "#3b7d3b", "^", "VC-loop")):
+            ax.plot([r[rule]["calls"] * (1 + rho)], [r[rule]["coverage"]], marker=mk, color=col, ms=5, ls="", label=name)
+        ax.set_title(label, fontsize=6)
+        ax.set_xlabel("FLOPs (generator calls)", fontsize=6.5)
+        ax.tick_params(labelsize=6)
+    axs[0].set_ylabel(r"answered at $\varepsilon=0.2$", fontsize=7)
+    axs[0].legend(fontsize=5.5, frameon=False, loc="lower right")
+    fig.tight_layout()
+    fig.savefig(ROOT / "paper2/figures/fig4_ac_loop.pdf")
+
+
 if __name__ == "__main__":
     import sys
     if sys.argv[1:] == ["cc"]:
         fig2()
         fig3()
+    elif sys.argv[1:] == ["ac"]:
+        fig4()
     else:
         main()

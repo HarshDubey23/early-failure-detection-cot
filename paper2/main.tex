@@ -31,20 +31,22 @@
 LLM systems often retry a generation until a checker accepts it: a hallucination detector for retrieval-augmented
 answers, a process reward model (PRM) or an LLM judge for reasoning. We ask what it takes to guarantee the error rate of
 the answers such a loop delivers, and whether the checker is worth its compute. This is a diagnostic paper with
-mostly negative findings. All risks are measured exactly on a finite population of questions and sample orders.
+mostly negative findings; all risks are measured exactly on a finite population of questions and sample orders.
 (a)~A threshold calibrated on first answers, the usual practice, breaks its budget inside a retry loop: with a PRM on
-MATH-500 its true delivered risk exceeds the budget in 33\%, 54\% and 73\% of calibration draws at
-$\varepsilon=0.15,0.2,0.3$, in up to 69\% on new pre-registered runs, and in 16--36\% on RAGTruth; the cause is retry
-inflation, which we confirm in every generator/checker run, including seven new pre-registered ones. (b)~The fix is to calibrate one threshold on the
-loop's \emph{delivered} answers, which Learn-then-Test covers exactly; it held its budget in every run and budget ($P(\text{risk}>\varepsilon)\le0.09$). Per-attempt
-thresholds with the disjoint calibration folds that a proof requires are valid but answer far less, and add nothing.
-(c)~Once equivalent answers are grouped and the checker's compute is counted, risk-controlled self-consistency is the
-rule to beat. A checker-weighted vote answers more than a plain vote at equal generator calls in some runs (pre-registered
-tests: 3 of 7 run/checker pairs), but at equal FLOPs voting over more samples matches or beats every checker-using rule we tried
-whenever the checker is about as large as the generator or larger: no checker rule answered significantly more than
-voting at equal FLOPs in any run. Our own learned posterior (``certified consistency'')
-is not better than the weighted vote; we report it as a negative result. Agreement fails where wrong answers repeat
-(multi-hop QA). Code, pre-registration and every failed hypothesis: \url{https://github.com/HarshDubey23/early-failure-detection-cot}.
+MATH-500 its delivered risk exceeds the budget in 33\%, 54\% and 73\% of calibration draws at
+$\varepsilon=0.15,0.2,0.3$, in up to 69\% on pre-registered runs, and in 16--36\% on RAGTruth. The overshoot is
+modest (on Qwen2.5-7B, mean delivered risk 0.207 and 90th percentile 0.240 at $\varepsilon=0.2$) but systematic, and
+its cause, retry inflation, appears in every run. (b)~Calibrating one threshold on the loop's \emph{delivered}
+answers (Learn-then-Test applied to the loop, a single-answer special case of conformal language modeling) holds the
+budget everywhere ($P(\text{risk}>\varepsilon)\le0.10$). We prove why per-attempt thresholds, which a retry loop
+seems to call for, should not be used: they need about $K$ times more calibration data per attempt, and late attempts
+cannot be certified at all at realistic sizes. (c)~Is the checker worth it? Against a checker-free adaptive-consistency
+loop calibrated the same way, a value-conditioned checker loop answers 20--55 points more at matched generator calls,
+but at matched FLOPs the difference is between $-3$ and $+3$ points on every run, with no interval excluding 0, and the
+checker-free loop often gets there with less compute. These comparisons were pre-registered, but on runs we had already
+analysed, so they are exploratory; the confirmatory runs (a cheap 1.5B PRM, 32 samples, OlympiadBench) are queued.
+Our own learned agreement-plus-checker score is a negative result. Code, pre-registration and every failed
+hypothesis: \url{https://github.com/HarshDubey23/early-failure-detection-cot}.
 \end{abstract}
 
 \section{Introduction}
@@ -68,18 +70,23 @@ What survives is diagnostic:
 RAGTruth; retry inflation appears in every run (Fig.~\ref{fig:inflation}, Table~\ref{tab:infl}).
 \item \textbf{Calibrating the loop fixes it.} One bar chosen by Learn-then-Test on the loop's delivered answers is
 covered by Prop.~\ref{prop:fixed} and held its budget everywhere. Attempt-indexed thresholds (our earlier ``CAR'') are
-valid with disjoint folds but data-hungry, and never better than the loop-level bar.
-\item \textbf{Voting is the rule to beat} (\S\ref{sec:vote}). Checker-using rules rarely beat risk-controlled
-self-consistency at equal compute; our learned combination of agreement and checker is a negative result; agreement
-fails where wrong answers repeat (Prop.~\ref{prop:collision}, \S\ref{sec:collision}).
+valid with disjoint folds but, as Prop.~\ref{prop:size} shows, need about $K$ times more data per attempt; they were
+never better than the loop-level bar.
+\item \textbf{A checker pays only per generator call, not per FLOP} (\S\ref{sec:vote}, \S\ref{sec:ac}). Against
+risk-controlled self-consistency and against a checker-free adaptive-consistency loop with the same loop-level
+calibration, checker rules win at matched generator calls and tie at matched FLOPs (exploratory); our learned
+combination of agreement and checker is a negative result; agreement fails where wrong answers repeat
+(Prop.~\ref{prop:collision}, \S\ref{sec:collision}).
 \end{itemize}
 
 \paragraph{What is not new.} Retry inflation is published \cite{stroebl2026}; we confirm it. Self-consistency as a
 correctness signal \cite{wang2023sc}, abstention on low agreement with a conformal guarantee \cite{yadkori2024}, and
 removing unsupported claims with a guarantee \cite{mohri2024} are established; risk-controlled voting is their obvious
 combination and we treat it as the baseline. Loop-level calibration is a direct application of Learn-then-Test
-\cite{angelopoulos2022ltt} to the loop's output. Our contribution is the measurement: which of these rules hold their
-budget in a retry loop, and which one to use at equal compute.
+\cite{angelopoulos2022ltt} to the loop's output and a special case of conformal language modeling \cite{quach2024}.
+Our contribution is the measurement (which rules hold their budget in a retry loop, which to use at equal compute)
+and a calibration-size result explaining why the loop-level bar, not attempt-indexed thresholds, is the right
+construction.
 
 \section{Related work}
 \textbf{Risk control for LLM outputs.} Learn-then-Test \cite{angelopoulos2022ltt} turns a family of thresholds into
@@ -248,8 +255,10 @@ set of half the questions is drawn i.i.d.\ with replacement (one order each), th
 49-point grid, at least 20 accepted questions per tested threshold), and the population's delivered risk and coverage
 at those thresholds are computed exactly; we report $P(\text{risk}>\varepsilon)$ over 200 draws (Monte Carlo standard
 error about 0.02 at 0.10). Differences carry 2.5--97.5 percentile intervals over 200 two-level bootstrap replicates
-(resample questions, then calibrate). Intervals are wide: a Learn-then-Test threshold on a grid jumps between a few
-values. On RAGTruth the population is the 450 sources with all chains of every source.
+(resample questions, then calibrate). These single-draw intervals are wide: a Learn-then-Test threshold on a grid
+jumps between a few values. For the loop comparisons (Tables~\ref{tab:exceed} and \ref{tab:ac}) we therefore use a
+199-point grid, 500 validity draws, and intervals for the expected paired gain (200 question resamples $\times$ 20
+calibration draws each). On RAGTruth the population is the 450 sources with all chains of every source.
 
 \textbf{Cost.} We count FLOPs, $2N$ per token processed: a generator call costs $2N_g(P+T)$ for $P$ prompt and $T$
 completion tokens, a checker call $2N_c X$ for its $X$ input tokens; token counts come from the stored samples
@@ -265,6 +274,7 @@ vote-rand at equal cost answers as many questions as the checker rule.
 
 \section{Experiments}
 \subsection{Data and pre-registration}
+\label{sec:data}
 \textbf{RAGTruth} \cite{ragtruth}: 2{,}675 human-labelled answers from six generators to 450 sources; a retry is
 another generator's answer ($K=3$); checkers LettuceDetect-base \cite{lettucedetect} and MiniCheck-RoBERTa-Large
 \cite{minicheck}. \textbf{MATH-500} \cite{lightman2023}: eight solutions per problem (temperature 0.7) from
@@ -359,6 +369,18 @@ R4 deepseek-math-7b MATH / PRM$^\dagger$ & 0.329/\textbf{.33} & 0.291/.04 & 0.02
 \bottomrule\end{tabular}}
 \end{table}
 
+\begin{table*}[t]\centering\small
+\caption{How far the delivered risk goes over budget, $\varepsilon=0.2$, 500 calibration draws, exact population,
+199-point grid (stage 85). Each cell: $P(\text{risk}>\varepsilon)$ / $P(\text{risk}>\varepsilon+0.02)$ / mean /
+90th percentile / maximum of the delivered risk. AC: the largest $P$ values over $K_{\max}=2..8$.}
+\label{tab:exceed}
+\setlength{\tabcolsep}{3pt}
+\resizebox{\textwidth}{!}{\begin{tabular}{lcccc}\toprule
+run / checker & single bar & loop & VC-loop & AC loop (max $P$)\\\midrule
+%EXROWS%
+\bottomrule\end{tabular}}
+\end{table*}
+
 \begin{figure}[t]\centering
 \includegraphics[width=\columnwidth]{fig2_attempt.pdf}
 \caption{Answered share at $\varepsilon=0.2$ (exact population) of the single bar (invalid), the loop-level bar, per-attempt thresholds on disjoint folds (CAR), the value-conditioned posterior calibrated at loop level, and the checker-free randomised vote@3; numbers above bars: $P(\text{risk}>\varepsilon)$ over 200 calibration draws.}
@@ -412,6 +434,60 @@ HotpotQA Phi-3.5 / LD & .73 & .010 & .005 & .011 & .010 & .017 & 3.1 & .025 & .0
 Randomised vote: $k=2..8$ samples, no checker; weighted vote and combo: $k=2,3,4$.}
 \label{fig:cost}
 \end{figure*}
+
+\subsection{Against a checker-free adaptive-consistency loop}
+\label{sec:ac}
+The fairest checker-free competitor to a calibrated loop is a calibrated loop without a checker. \textbf{AC loop}
+(adaptive consistency \cite{aggarwal2023} with loop-level risk control): draw samples one at a time from the same
+orders as the checker rules; from $k=2$ on, stop when the randomised vote score $1-\text{share}+U/k$ is below one bar
+$\tau$ and deliver the plurality answer; abstain after $K_{\max}$ samples. $\tau$ is chosen by Learn-then-Test on the
+loop's delivered answers (Prop.~\ref{prop:fixed}); no checker is called. We also run \textbf{CLM} \cite{quach2024}
+(quality and stopping thresholds on a $10\times10$ grid, Bonferroni Learn-then-Test on the set miss rate, smallest
+valid set). This comparison was registered as amendment 7 (H16: VC-loop answers more than the AC loop at matched
+generator calls; H17: at matched FLOPs; H18: the AC loop is valid) while G2--G4 were still queued; every run reported
+here had been analysed before, so all of Table~\ref{tab:ac} is \emph{exploratory}. Matched budgets give the AC loop at
+least the checker loop's mean generator calls (matched calls) or its mean FLOPs (matched FLOPs), using the smallest
+such $K_{\max}\le8$, or 8 if none reaches it. Intervals are for the \emph{expected} paired gain over calibration
+draws: 200 bootstrap resamples of the questions, each averaging the paired difference over 20 calibration draws
+(the threshold grid is also finer, 199 points). The spread of single-draw differences stays wide (e.g.\ $-0.04$ to
+$+0.91$ for the R1 matched-calls gain), because a Learn-then-Test bar on few accepted questions sometimes certifies
+nothing; the expected gain is what a practitioner choosing a rule cares about.
+
+\begin{table*}[t]\centering\small
+\caption{Loop rules against the checker-free adaptive-consistency (AC) loop at $\varepsilon=0.2$ (exploratory, see
+text). VC-loop: answered share (mean generator calls; mean FLOPs in generator calls). AC@4: same maximum of four
+generator calls. Matched calls / FLOPs: $K_{\max}$ and answered share of the AC loop given at least VC-loop's calls /
+FLOPs (8 if the AC loop never uses that much; it then uses less compute than VC-loop). Gains: expected
+paired difference in answered share, 95\% interval over question resamples; bold excludes 0. CLM: mean set size /
+share of calibration draws in which any configuration was valid. $^\dagger$R4's checker scored corrupted text
+(\S\ref{sec:data}).}
+\label{tab:ac}
+\setlength{\tabcolsep}{2.5pt}
+\resizebox{\textwidth}{!}{\begin{tabular}{lcccccccc}\toprule
+run / checker & acc. & VC-loop & AC@4 & AC, matched calls & AC, matched FLOPs & VC-loop$-$AC (calls) & VC-loop$-$AC (FLOPs) & CLM\\\midrule
+%ACROWS%
+\bottomrule\end{tabular}}
+\end{table*}
+
+\begin{figure*}[t]\centering
+\includegraphics[width=0.95\textwidth]{fig4_ac_loop.pdf}
+\caption{Answered share at $\varepsilon=0.2$ against FLOPs (in generator calls), exact population. Grey: the
+checker-free AC loop with $K_{\max}=2..8$ (mean calls); squares and triangles: the raw-risk loop bar and VC-loop with
+the checker's FLOPs counted.}
+\label{fig:ac}
+\end{figure*}
+
+\textbf{Result.} At matched generator calls VC-loop answers more than the AC loop on every run
+(Table~\ref{tab:ac}; e.g.\ R1 with the PRM $+0.38$ [$+0.16$, $+0.58$]): the checker lets the loop stop after one or two
+samples, while agreement needs at least two. At matched FLOPs the advantage disappears on every run: the expected
+gains are between $-0.03$ and $+0.03$ and no interval excludes 0, and on most runs the AC loop at $K_{\max}=8$ reaches
+VC-loop's answered share while spending less compute (R1: 3.0 against 3.6 generator calls of FLOPs; Qwen2.5-1.5B: 4.7
+against 15.9). The raw-risk loop bar is worse than the AC loop at matched FLOPs on all three exploratory MATH-500 runs
+and on R1 with the PRM. The AC loop is valid on every run (largest $P(\text{risk}>\varepsilon)$ over $K_{\max}$
+0.10, H18 holds as an exploratory check). CLM rarely certifies anything at $\varepsilon=0.2$ on MATH-500, because its
+loss is unconditional (no abstention) and four samples contain a correct answer for only 84\% of R1's questions; on
+GSM8K it certifies with sets of about one answer. If these exploratory results hold on G2--G4, the answer to ``is the
+checker worth it inside a calibrated loop'' is: only if it is much cheaper than a generator call.
 
 \subsection{Pre-registered runs}
 \label{sec:conf}
@@ -472,21 +548,25 @@ Prop.~\ref{prop:fixed}; switching the proxy to the loop-level bar is future work
 
 \section{Limitations}
 The guarantees hold for traffic exchangeable with the calibration data. Our math generators are 1.5--7B models on
-MATH-500 and GSM8K; a harder set (OlympiadBench, Qwen2.5-7B), 32-sample runs with token log-probs and a 1.5B PRM
-(G2--G4) are pre-registered and running and are not reported here, so the cost conclusion is established only for
-checkers about as large as the generator or larger. RAGTruth retries are other generators' answers, not resamples.
-FLOPs ignore that prefill is faster than decoding; the break-even ratio is given so readers can plug in their own
-cost. Intervals for differences are wide because thresholds on a grid are discrete. HotpotQA was graded
-automatically against gold. The value-conditioned features were chosen after looking at the first math run. Retry
-inflation is not our discovery.
+MATH-500 and GSM8K, and every checker is about as large as the generator or larger. The runs that would test the
+cost conclusion where it could flip (a 1.5B PRM and Qwen2.5-Math-PRM-7B rescoring MATH-500, G2; 32 samples with token
+log-probs, G3; OlympiadBench, G4) are pre-registered with the AC-loop comparison (amendment 7) but were still queued on
+Kaggle at the time of writing and their code has not yet run on a GPU; until they report, H16--H18 are untested in
+their registered scope and the AC-loop results are exploratory. R4's PRM scores are from corrupted input. RAGTruth
+retries are other generators' answers, not resamples. FLOPs ignore that prefill is faster than decoding; the
+break-even ratio is given so readers can plug in their own cost. Single-draw differences remain wide; we report
+expected gains with question-bootstrap intervals. HotpotQA was graded automatically against gold. The
+value-conditioned features were chosen after looking at the first math run. Retry inflation is not our discovery,
+and loop-level calibration is a special case of CLM.
 
 \section{Conclusion}
 In a generate--verify--retry loop the checker's ``yes'' gets less reliable with every retry, so a threshold calibrated
-on first answers does not keep its promise. Calibrating one threshold against what the loop delivers does, with an
-exact Learn-then-Test guarantee and no need for attempt-indexed thresholds. Once answers are grouped by equivalence and
-compute is counted, risk-controlled self-consistency is the rule to beat: a checker about as costly as the generator
-did not pay for itself in any of our runs, and our learned combination of agreement and checker added nothing over a
-weighted vote. Agreement helps where wrong answers scatter and fails where they repeat.
+on first answers does not keep its promise; the overshoot is a few points of risk, systematically. Calibrating one
+threshold against what the loop delivers keeps it, with an exact Learn-then-Test guarantee, and needs far less
+calibration data than attempt-indexed thresholds. Once compute is counted, a checker about as costly as the generator
+did not pay for itself in any of our runs, either against risk-controlled voting or against a checker-free
+adaptive-consistency loop calibrated the same way; whether a much cheaper checker does is the pre-registered question
+our queued runs will answer. Agreement helps where wrong answers scatter and fails where they repeat.
 
 \begin{thebibliography}{99}\small
 \bibitem{stroebl2026} B.~Stroebl, S.~Kapoor, and A.~Narayanan, ``Inference scaling fLaws: The limits of LLM resampling with imperfect verifiers,'' arXiv:2411.17501, 2024.

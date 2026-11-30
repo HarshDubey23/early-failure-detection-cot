@@ -121,3 +121,50 @@ runs, so on those runs it is exploratory; these runs test it.
 - R4 (new, a second model family at 7B): `deepseek-ai/deepseek-math-7b-rl` on MATH-500, same kernel, settings,
   grading, checkers (PRM and the Qwen2.5-7B-Instruct judge; here the judge is not the generator) and analysis as
   R1. Checker ratio 7.2 / 6.9 = 1.0. Kernel `harshdubey123/cc-math500-dsmath7b`. H5-H10 apply to it as written.
+
+## Amendment 5 (2026-11-30, before any output of R1-R4 has been downloaded and before G2-G4 are launched)
+Written in response to a second review. At the time of writing R1-R3 are running and R4 is queued on Kaggle;
+none of their outputs has been seen. G2-G4 below have not been launched.
+
+### Analysis additions (stage 81 revision committed with or after this amendment; all secondary)
+H5-H10 are evaluated exactly as written in amendment 3, with the registered rules (in particular `wvote` scored by
+1 - W_top / sum(W)). Added as secondary rules, reported alongside:
+- `wvotek@k`: the same weighted vote scored by 1 - W_top / k (does not collapse when every weight is small).
+- `vote_rt@k`: checker-free vote whose score is 1 - share + U / k with U ~ Uniform(0, 1) independent of everything
+  (a randomised threshold inside each vote-share level; ordering of levels unchanged).
+- Attempt-indexed rules on one sample per attempt (K = 4), all with disjoint calibration folds as in Prop. 4:
+  `single` (one bar on first attempts, used at every attempt), `car` (one LTT threshold per attempt on the raw
+  checker risk, folds D_1..D_K, delta / K each), `vc` (value-conditioned: logistic on [risk, k, earlier agreeing
+  answers capped at 2, best earlier risk, risk x agreement] fitted on half of the calibration questions, per-attempt
+  thresholds on K disjoint folds of the other half). The earlier same-data versions are computed as ablations.
+  All are evaluated with the exact-population check of amendment 3.
+- math-verify comparisons: timeout raised from 5 s to 30 s; timeouts are counted and reported (they count as
+  "not equal").
+- Cost, secondary: FLOPs per call = 2 N (prompt + completion tokens) for the generator and 2 N (checker input
+  tokens) for a checker, with token counts from the samples; plus the break-even checker cost ratio (the cheapest
+  checker cost, in generator calls, at which vote_rt at equal cost matches the checker rule).
+
+### Added hypotheses
+- H11. At the primary cell (eps 0.2, k 3), wvotek@3 answers more than vote_rt@3 (two-level bootstrap interval
+  excludes 0), on R1-R4 and G2-G4 with every checker.
+- H12. Under the exact-population check at eps = 0.2, K = 4, `single` has P(risk > eps) > 0.10 and `car` and `vc`
+  have P(risk > eps) <= 0.10, on every PRM-checked MATH-500 run.
+- H13 (cost, G2/G3). With the 1.5B Skywork PRM as checker, the best checker rule at k <= 4 answers more than
+  vote_rt at equal FLOPs cost (interval excludes 0). We do not predict a direction; either outcome is reported.
+- H14 (G3). With 32 samples, vote_rt@k' at k' = 16 and 32 is compared with the best checker rule at equal FLOPs
+  cost; a checker-free confidence baseline (mean token log-prob of one sample, LTT-thresholded) is compared with
+  check@1. Descriptive.
+
+### New runs (code `scripts/kaggle_cc/cc2-*/`; 2x T4, vLLM, temperature 0.7, top_p 0.95, prompt as amendment 3)
+Checkers in all: `Qwen/Qwen2.5-Math-PRM-7B` (qprm, weakest step, P(correct)) and
+`Skywork/Skywork-o1-Open-PRM-Qwen-2.5-1.5B` (sky, weakest step reward). Each (run, checker) analysed separately.
+- G2 `harshdubey123/cc2-rescore-math500`: re-score the existing MATH-500 samples of Qwen2.5-1.5B and Phi-3.5-mini
+  (8 per problem; uploaded as the private Kaggle dataset `harshdubey123/cc-rescore-samples`) with both checkers.
+- G3 `harshitsaini1/cc2-math500-qwen15-n32`, `harshitsaini1/cc2-math500-qwen7b-n32`: 32 samples per MATH-500
+  problem from Qwen2.5-1.5B-Instruct and Qwen2.5-7B-Instruct (max 1,024 new tokens), with prompt/completion token
+  counts and token log-probs saved. Stage 81 is run with KV = 32 (vote up to 32) and the K = 4 checker rules.
+- G4 `harshdubey123/cc2-olympiad-qwen7b`: OlympiadBench OE_TO_maths_en_COMP (674 text-only English competition
+  problems, gold = the listed final answers), Qwen2.5-7B-Instruct, 8 samples, max 2,048 new tokens.
+H5-H7, H9-H12 apply to G2-G4 as to R1-R4; H13 to G2/G3; H14 to G3.
+Kaggle allows two concurrent GPU sessions per account; runs are launched as slots free up, in the order G2, G3
+(1.5B), G4, G3 (7B), and the lab notebook records which were launched.

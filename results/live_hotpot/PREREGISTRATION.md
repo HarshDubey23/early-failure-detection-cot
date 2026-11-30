@@ -168,3 +168,14 @@ Checkers in all: `Qwen/Qwen2.5-Math-PRM-7B` (qprm, weakest step, P(correct)) and
 H5-H7, H9-H12 apply to G2-G4 as to R1-R4; H13 to G2/G3; H14 to G3.
 Kaggle allows two concurrent GPU sessions per account; runs are launched as slots free up, in the order G2, G3
 (1.5B), G4, G3 (7B), and the lab notebook records which were launched.
+
+## Amendment 6 (2026-11-30, after a 5-replicate exploratory pass of the amendment-5 code on the old runs, before any output of R1-R4 or G2-G4 has been seen)
+The exploratory pass on the main run showed that disjoint folds per attempt leave too few calibration questions per
+fold (CAR answers 0.21 and the value-conditioned rule 0.00 at eps = 0.2, against 0.51 for the invalid single bar).
+Added, before any confirmatory data: **loop-level calibration**. One bar is applied at every attempt, and it is
+chosen by Learn-then-Test on the loop's *delivered* answers (per calibration question: delivered or not, and if
+delivered whether the first accepted answer is wrong; one Bernoulli per question, so Prop. 3 applies exactly):
+`loop` on the raw checker risk, `vc_loop` on the value-conditioned posterior (fitted on the other half).
+- H15. At eps = 0.2, K = 4, `loop` and `vc_loop` have P(risk > eps) <= 0.10 under the exact-population check on every
+  run, and `loop` answers more than `car` (interval excludes 0). Both are compared with vote_rt at matched
+  generator calls and at matched cost (descriptive).

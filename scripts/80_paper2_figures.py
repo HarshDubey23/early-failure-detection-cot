@@ -3,8 +3,11 @@ sample files of every pre-registered run and the stage 78 summaries.
 
   fig1  retry inflation: wrong share among checker passes (risk < 0.5), first attempt vs a retry after a rejection
   fig2  answered share at eps = 0.2: CAR vs value-conditioned posterior, with each run's wrong-answer collision rate
-  fig3  (`python scripts/80_paper2_figures.py fig3`, stage 81 summaries only) answered share at eps = 0.2 against total
-        cost (generator + checker calls) for vote, weighted vote and combo, per math run
+  `python scripts/80_paper2_figures.py cc` (stage 81 summaries only):
+  fig2_attempt  single bar, CAR and value-conditioned acceptance (disjoint folds) against randomised vote, exact
+        population, eps = 0.2, with P(risk > eps) above each bar
+  fig3  answered share at eps = 0.2 against total cost (FLOPs in generator calls) for randomised vote, k-normalised
+        weighted vote and combo, per math run
 Output: paper2/figures/{fig1_inflation.pdf,fig2_coverage.pdf,fig3_cost.pdf}, paper2/runs.json
 """
 from __future__ import annotations
@@ -129,18 +132,20 @@ def main() -> None:
               f"first {i['first'][0]:.3f} retry {i['retry'][0]:.3f}")
 
 
+CC_RUNS = [("Qwen2.5-1.5B / PRM", "math_qwen15_prm"), ("Qwen2.5-1.5B / judge", "math_judge_qwen15"),
+           ("Phi-3.5-mini / PRM", "math_phi35")]
+
+
 def fig3() -> None:
-    runs = [("Qwen2.5-1.5B / PRM", "math_qwen15_prm"), ("Qwen2.5-1.5B / judge", "math_judge_qwen15"),
-            ("Phi-3.5-mini / PRM", "math_phi35")]
-    fig, axs = plt.subplots(1, len(runs), figsize=(7.0, 2.2), sharey=True)
-    for ax, (label, d) in zip(axs, runs):
+    fig, axs = plt.subplots(1, len(CC_RUNS), figsize=(7.0, 2.2), sharey=True)
+    for ax, (label, d) in zip(axs, CC_RUNS):
         r = json.loads((ROOT / "results/certified_consistency" / d / "summary.json").read_text())["eps"]["0.2"]["rules"]
-        for rule, col, mk in (("vote", "0.35", "o"), ("wvote", "#2b4c7e", "s"), ("combo", "#b8400f", "^")):
+        for rule, col, mk in (("vote_rt", "0.35", "o"), ("wvotek", "#2b4c7e", "s"), ("combo", "#b8400f", "^")):
             ks = [k for k in range(2, 9) if f"{rule}@{k}" in r]
             ax.plot([r[f"{rule}@{k}"]["cost"] for k in ks], [r[f"{rule}@{k}"]["coverage"] for k in ks],
-                    marker=mk, color=col, ms=3.5, lw=1, label=rule)
+                    marker=mk, color=col, ms=3.5, lw=1, label={"vote_rt": "vote (rand.)", "wvotek": "weighted vote"}.get(rule, rule))
         ax.set_title(label, fontsize=7)
-        ax.set_xlabel("generator-call equivalents", fontsize=7)
+        ax.set_xlabel("cost (generator-call FLOPs)", fontsize=7)
         ax.tick_params(labelsize=6.5)
     axs[0].set_ylabel(r"answered at $\varepsilon=0.2$", fontsize=7)
     axs[0].legend(fontsize=6.5, frameon=False, loc="lower right")
@@ -148,6 +153,32 @@ def fig3() -> None:
     fig.savefig(ROOT / "paper2/figures/fig3_cost.pdf")
 
 
+def fig2() -> None:
+    """Attempt-indexed rules, exact population, eps = 0.2: answered share (bars) and P(risk > eps) (labels)."""
+    rules = (("single", "single bar", "#b8400f"), ("car", "CAR (folds)", "0.55"), ("vc", "value-cond. (folds)", "#3b7d3b"),
+             ("vote_rt@3", "vote@3 (rand.)", "0.25"), ("vote_rt@4", "vote@4 (rand.)", "0.1"))
+    fig, ax = plt.subplots(figsize=(3.4, 2.2))
+    w = 0.16
+    for i, (label, d) in enumerate(CC_RUNS):
+        r = json.loads((ROOT / "results/certified_consistency" / d / "summary.json").read_text())["eps"]["0.2"]["rules"]
+        for j, (rule, name, col) in enumerate(rules):
+            x = i + (j - 2) * w
+            ax.bar(x, r[rule]["coverage"], w, color=col, label=name if i == 0 else None)
+            ax.text(x, r[rule]["coverage"] + 0.01, f"{r[rule]['p_violation']:.2f}", ha="center", fontsize=4.5, rotation=90)
+    ax.set_xticks(range(len(CC_RUNS)))
+    ax.set_xticklabels([l for l, _ in CC_RUNS], fontsize=6)
+    ax.set_ylabel(r"answered at $\varepsilon=0.2$", fontsize=7)
+    ax.tick_params(labelsize=6.5)
+    ax.set_ylim(0, 0.9)
+    ax.legend(fontsize=5.5, frameon=False, ncol=2, loc="upper right")
+    fig.tight_layout()
+    fig.savefig(ROOT / "paper2/figures/fig2_attempt.pdf")
+
+
 if __name__ == "__main__":
     import sys
-    fig3() if sys.argv[1:] == ["fig3"] else main()
+    if sys.argv[1:] == ["cc"]:
+        fig2()
+        fig3()
+    else:
+        main()

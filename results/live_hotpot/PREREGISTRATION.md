@@ -227,3 +227,44 @@ R4's stored solution texts are byte-level-encoded (vLLM returned raw byte-level 
 `Ġ`, newlines as `Ċ`; 3,990 of 4,000 samples). Its answers were extracted from the encoded text and its PRM scored the
 encoded text (no step breaks). Labels are regraded on CPU after decoding (stage 85 note); the R4 PRM scores cannot be
 repaired without a GPU, so R4 checker results are reported as compromised.
+
+## Amendment 8 (2026-11-30, round 4 of review; written and committed before any G2-G4 output was downloaded or seen)
+Status at the time of writing (checked 2026-11-30 at the start of this round): G2 (`cc2-rescore-math500`) and G3
+1.5B (`cc2-math500-qwen15-n32`) report `COMPLETE` on Kaggle, G3 7B and G4 report `RUNNING`. No output file of any of
+them has been downloaded, listed or opened; they are downloaded only after this amendment is committed.
+
+### Why
+The round-4 review found that the randomised vote score of amendments 5 and 7 (1 - share + U / k) makes the
+fixed-sequence Learn-then-Test search start at about 20 accepted questions that are a random subsample of the
+unanimous ones; one or two wrong answers in that small set push the Clopper-Pearson bound over eps and the search
+stops at a tiny bar (R1, AC@2: median bar 0.05). The randomised checker-free baselines were therefore far weaker than
+the deterministic score allows, and the "checker beats adaptive consistency by 20-55 points" result of round 3 was an
+artefact of that choice. The deterministic score is valid under Prop. 3 (any fixed score; ties only coarsen the
+grid). This amendment replaces it everywhere a checker-free baseline is compared with a checker rule.
+
+### Changes (stage 85, stage 81)
+- `ac_loop` (amendment 7) now uses the deterministic score 1 - share (plurality share among the first k samples,
+  ties for the plurality answer broken by the stored random key, as `vote`). Everything else is unchanged (one bar for
+  all k >= 2, LTT on delivered answers, Kmax = 2..KV). The randomised version is kept as an ablation `ac_rt@Kmax`
+  (Kmax <= 8). H16-H18 are evaluated with the deterministic `ac_loop`; nothing else in them changes.
+- Stage 81: every comparison that used `vote_rt` as the checker-free comparator (H11, H13, H14 and the break-even
+  checker cost) now uses the deterministic `vote` (score 1 - share). `vote_rt` remains in the tables as an ablation.
+- Frontiers (stage 85, descriptive): `loop` and `vc_loop` are also computed with attempt budgets K' in {2, 3, 4, 6, 8}
+  (sequential features computed for KV attempts; the value-conditioned logistic refitted for each K'), next to
+  `ac_loop@Kmax` for every Kmax. Reported: answered share against mean generator calls and against mean FLOPs cost
+  (calls x (1 + rho) for checker rules), at eps = 0.2. H16/H17 keep `vc_loop` at K = 4 as registered.
+- Break-even checker cost (stage 85, descriptive): rho* = c_AC(cov_vc) / calls_vc - 1, where cov_vc and calls_vc are
+  `vc_loop`'s mean coverage and calls and c_AC(c) is the smallest mean call count at which the AC frontier
+  (linear interpolation between adjacent Kmax, achievable by randomising Kmax) reaches coverage c. The checker is
+  worth its cost only if its cost per call, in generator calls, is below rho*. rho* < 0 means adaptive consistency
+  reaches the same coverage with fewer generator calls even if the checker were free. Matched generator calls is the
+  latency-optimistic comparison for the checker (its prefill assumed free); matched FLOPs is the FLOPs comparison.
+- CLM (amendment 7) stays descriptive and is removed from the headline: its registered loss (no correct answer in the
+  set, unconditionally) is not the selective risk the other rules control. Specialised to selective delivery (one
+  delivered answer, risk conditional on delivery, one bar) it is the `loop` rule, which is reported.
+
+### Not changed
+eps, delta, grid, MIN_PASS, NC, N_VAL, bootstrap sizes, the matched-budget rules, the decision rule of amendment 7,
+the saturation flag, and the treatment of failed kernels. R1-R4 and the five earlier runs stay exploratory; their
+numbers in the paper are recomputed with this amendment and the earlier (randomised) numbers are reported as
+superseded.

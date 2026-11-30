@@ -33,7 +33,7 @@ def evaluate(run: str) -> dict:
             "H7 max P(risk>eps)": h7, "H7": h7[0] <= 0.10,
             "H8 " + kc: g[kc], "H8 " + kc2: g[kc2],
             "H10": s["c_q"] < QA_CQ,
-            "H11 wvotek@3-vote_rt@3": g["wvotek@3-vote_rt@3"], "H11": g["wvotek@3-vote_rt@3"][1] > 0,
+            "H11 wvotek@3-vote@3": g["wvotek@3-vote@3"], "H11": g["wvotek@3-vote@3"][1] > 0,  # amendment 8
             "H12 P(viol) single/car/vc": [r[k]["p_violation"] for k in ("single", "car", "vc")],
             "H12": r["single"]["p_violation"] > 0.10 and max(r["car"]["p_violation"], r["vc"]["p_violation"]) <= 0.10,
             "H15 P(viol) loop/vc_loop": [r[k]["p_violation"] for k in ("loop", "vc_loop")],
@@ -62,7 +62,7 @@ def main() -> None:
     out = {"confirmatory": {r: evaluate(r) for r in CONF if (C / r).exists()},
            "exploratory": {r: evaluate(r) for r in EXPL}}
     (C / "hypotheses.json").write_text(json.dumps(out, indent=1))
-    md = ["| set | run | H5 | H6 | H7 | H10 | H11 | H12 | H15 | H16* | H17* | H18* | combo-wvote | wvote-vote | wvotek-vote_rt | max P(viol) |",
+    md = ["| set | run | H5 | H6 | H7 | H10 | H11 | H12 | H15 | H16* | H17* | H18* | combo-wvote | wvote-vote | wvotek-vote | max P(viol) |",
           "|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|"]
     f = lambda x: f"{x[0]:+.3f} [{x[1]:+.3f}, {x[2]:+.3f}]"  # noqa: E731
     for st, runs in out.items():
@@ -71,7 +71,7 @@ def main() -> None:
             hs[5] += "" if v["H12 registered scope"] else " (expl.)"
             hs += [("pass" if v[h] else "fail") if h in v else "-" for h in ("H16", "H17", "H18")]
             md.append(f"| {st} | {r} | " + " | ".join(hs)
-                      + f" | {f(v['H5 combo@3-wvote@3'])} | {f(v['H6 wvote@3-vote@3'])} | {f(v['H11 wvotek@3-vote_rt@3'])} | "
+                      + f" | {f(v['H5 combo@3-wvote@3'])} | {f(v['H6 wvote@3-vote@3'])} | {f(v['H11 wvotek@3-vote@3'])} | "
                       f"{v['H7 max P(risk>eps)'][0]:.3f} ({v['H7 max P(risk>eps)'][1]}) |")
     md += ["", "H12 registered only for PRM-checked MATH-500 runs; (expl.) = outside that scope. *H16-H18 (amendment 7) are",
            "confirmatory only on G2-G4; on these runs they are exploratory."]

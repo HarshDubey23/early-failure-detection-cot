@@ -23,7 +23,7 @@ on one sample per attempt with disjoint folds (single bar, CAR, value-conditione
 Amendment 6 adds loop-level calibration: one bar for all attempts chosen by LTT on the loop's delivered answers
 (`loop` on the raw risk, `vc_loop` on the value-conditioned posterior); one Bernoulli per question, so Prop. 3 applies.
 Cost: k generator calls, plus k checker calls priced at --checker-ratio generator calls for checker rules; the
-break-even ratio is the checker cost at which vote_rt at equal cost answers as much (see 82_token_cost.py).
+break-even ratio is the checker cost at which vote (amendment 8; was vote_rt) at equal cost answers as much (see 82_token_cost.py).
 
 Output: results/certified_consistency/<run>/{summary.json,summary.md}
 """
@@ -153,10 +153,10 @@ def collision(cls, cor) -> tuple:
     return cq, rep
 
 
-def sequential(cls, s, cor) -> np.ndarray:
-    """Per attempt j < K of one order: [risk, earlier answers in the same group, best earlier risk, wrong]."""
+def sequential(cls, s, cor, n=None) -> np.ndarray:
+    """Per attempt j < n (default K) of one order: [risk, earlier answers in the same group, best earlier risk, wrong]."""
     out = []
-    for j in range(K):
+    for j in range(n or K):
         agree = int(((cls[:j] == cls[j]) & (cls[j] >= 0)).sum())
         out.append([s[j], agree, s[:j].min() if j else 1.0, float(not cor[j])])
     return np.array(out)
@@ -291,7 +291,7 @@ def replicate(D, pop, eps, rng) -> dict:
 
 def vc_feats(x) -> np.ndarray:
     """x: (..., K, 4) sequential rows -> (..., K, 5) value-conditioned features."""
-    kk = np.broadcast_to(np.arange(K, dtype=float)[:, None], x.shape[:-1] + (1,))
+    kk = np.broadcast_to(np.arange(x.shape[-2], dtype=float)[:, None], x.shape[:-1] + (1,))
     ag = np.minimum(x[..., 1:2], 2)
     return np.concatenate([x[..., 0:1], kk, ag, x[..., 2:3], x[..., 0:1] * (ag > 0)], -1)
 
@@ -411,12 +411,13 @@ def main() -> None:
             for fr in FREE:
                 gains[f"{a}-{fr}@{kv}(calls)"] = interval([o[a][1] - o[f"{fr}@{kv}"][1] for o in two])
                 gains[f"{a}-{fr}@{kc}(cost)"] = interval([o[a][1] - o[f"{fr}@{kc}"][1] for o in two])
-        # break-even checker cost: the smallest ratio r at which vote_rt at cost k (1 + r) answers as much
+        # break-even checker cost: the smallest ratio r at which vote (deterministic, amendment 8) at cost k (1 + r)
+        # answers as much
         be = {}
         for r in ("check", "wvote", "wvotek", "combo"):
             for k in range(2, K + 1):
                 cov = cell[f"{r}@{k}"]["coverage"]
-                kk = [j for j in range(k, KV + 1) if cell[f"vote_rt@{j}"]["coverage"] >= cov]
+                kk = [j for j in range(k, KV + 1) if cell[f"vote@{j}"]["coverage"] >= cov]
                 be[f"{r}@{k}"] = (kk[0] / k - 1) if kk else f">{KV / k - 1:.2f}"
         res["eps"][str(eps)] = {"rules": cell, "gains": gains, "break_even_ratio": be}
     res["math_verify"] = dict(MV)

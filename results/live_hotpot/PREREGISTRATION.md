@@ -268,3 +268,69 @@ eps, delta, grid, MIN_PASS, NC, N_VAL, bootstrap sizes, the matched-budget rules
 the saturation flag, and the treatment of failed kernels. R1-R4 and the five earlier runs stay exploratory; their
 numbers in the paper are recomputed with this amendment and the earlier (randomised) numbers are reported as
 superseded.
+
+## Amendment 9 (2026-11-30, round 5 of review; written and committed before any checker score of G2-G4 exists locally and before any G2-G4 file is analysed)
+Status at the time of writing (checked 19:46Z): `harshdubey123/cc2-rescore-olympiad-qwen7b` (G4 checkers),
+`harshdubey123/cc2-rescore-math500` (G2 v2), `harshitsaini1/cc2-rescore-qwen15-n32` (G3 1.5B checkers) and
+`harshitsaini1/cc2-math500-qwen7b-n32` (G3 7B generation) are all `RUNNING`; no output of any of them has been
+downloaded. The generation-only outputs of G3 1.5B and G4 (round 4, checker passes crashed) are on disk; in round 4
+they were opened only to confirm they were well formed (row counts, fields present, log-probs saved). No accuracy,
+agreement, log-prob, label or any other statistic of any G2-G4 file has been computed or recorded, and none is
+computed before this amendment is committed. Code: `scripts/87_hybrid.py`, committed with this amendment (developed
+and tried on R1, R2 and the main Qwen-1.5B run only, which stay exploratory).
+
+### Why
+Round-5 review: (W1) the checker-free comparator was under-tuned: VC-loop's posterior is learned (logistic, fitted on
+one calibration half, one LTT bar on the other) while AC used a fixed score 1 - share; a learned checker-free loop with
+the same protocol closes most of the gap (reviewer's script, R1 PRM: .886 at 3.04 calls vs VC-loop .848 at 3.6 FLOPs-
+calls). (W2) Matching "the smallest Kmax with calls >= the checker rule's budget" lets the checker-free loop underspend
+when its frontier saturates (all of KV used is still below the checker's FLOPs), which favours the checker at matched
+FLOPs. (W3) rho* is knife-edge and was reported without intervals. (W4) "AC" was not Aggarwal et al.'s adaptive
+consistency (Beta stopping statistic). (W5) H16-H18 must be tested on G2-G4.
+
+### Changes (stage 87; stages 81, 84, 85 unchanged and still run as registered)
+(a) Registered checker-free comparator for H16-H18: `lac@Kmax`, a learned checker-free loop with VC-loop's protocol
+exactly: logistic P(plurality wrong | share, k, distinct answers / k, (top count - second count) / k), fitted on half
+A of the calibration questions (5 orders each, k = 2..Kmax), one bar chosen by fixed-sequence LTT on the loop's
+delivered answers on half B (one order each). Kmax in {2..8} (KV = 8) or {2, 3, 4, 5, 6, 7, 8, 10, 12, 16, 24, 32}
+(G3, KV = 32). The deterministic `ac` of amendment 8 is kept for continuity; stage 85's H16-H18 (amendment 7/8 form)
+are still computed and reported.
+(b) Matching. For a rule X with budget b_X (mean generator calls, or FLOPs in generator-call units = calls + rho x
+checker calls actually made) and a comparator family Y with frontier F_Y (points (budget, coverage) of its Kmax
+variants plus (0, 0), coverage made monotone, linear interpolation = randomising between adjacent variants), the
+comparison is made at b = min(b_X, largest budget on F_Y), with X's own coverage read off X's frontier at b (VC-loop:
+K' in {2, 3, 4, 6, 8}; hybrid: K in {2, 3, 4, 6, 8}). Gain = F_X(b) - F_Y(b). An interpolated point is a randomised
+mixture of two certified policies; its delivered risk is <= eps whenever both are, so it holds at 2 delta (union
+bound), not delta; this is stated wherever an interpolated point is used.
+(c) Log-prob baseline `lp@Kmax` on runs whose samples carry token log-probs (G3, G4): score 1 - exp(mean token
+log-prob) of the current sample, deliver it when below one bar, loop-level LTT (Prop. 3), k from 1 (the only
+checker-free rule that can stop after one sample). Compared with `lac` at matched calls (descriptive; this also
+answers H14's log-prob part).
+(d) Break-even checker cost rho*_X = (c_lac(cov_X) - calls_X) / checks_X (c_lac: fewest mean generator calls at which
+the lac frontier reaches X's coverage). If the frontier never reaches cov_X within KV samples, rho* is reported as
+censored at the sample cap (+inf), not as a number. Interval: question bootstrap (outer) x calibration draws
+(inner, means), percentile 95% interval, with the share of censored resamples.
+(e) Hybrid policy `hyb@K` (derived from the optimal-stopping result, Thm. 1 of the paper, in its single-bar form):
+at attempt k, deliver the plurality if the learned free posterior q_k (lac's logistic, fitted for k = 1..K) is
+below the bar; otherwise call the checker on the new sample and deliver it if VC-loop's posterior v_k is below the
+same bar; otherwise continue; abstain after K. Fits on half A, one bar by fixed-sequence LTT on the hybrid's
+delivered answers on half B. Cost = calls + rho x checks actually made. Primary: K = 4; frontier K in {2, 3, 4, 6,
+8}. Exploratory only: `dp@4,mu`, the plug-in solution of Thm. 1's programme on a discretised state (20 x 10 posterior
+bins), lambda family certified by fixed-sequence LTT (on R1 it is worse than VC-loop; reported, not tuned).
+(f) `aac@Kmax`: Aggarwal et al.'s adaptive consistency, stopping statistic P(p_second >= p_top) under
+Beta(n_top + 1, n_second + 1), as a score with one LTT bar (risk-controlled), plus their fixed bar 0.05 (`aac95`,
+no risk control, reported). The deterministic loop of amendment 8 is renamed "share loop" in the paper.
+(g) Replicates (compute): 300 validity draws; intervals 150 outer x 8 inner. eps = 0.2, delta = 0.1, grid, MIN_PASS
+as before. rho for G2-G4 from the kernels' token counts (checker `<c>_tokens`; generator prompt + completion tokens
+where saved, else stage 82's counts for the same generations) with N = 7.62e9 (Qwen2.5-Math-PRM-7B) and 1.54e9
+(Skywork PRM 1.5B).
+
+### Hypotheses (confirmatory on every (run, checker) pair of G2-G4 that has checker scores; eps 0.2)
+- H16'. VC-loop (K = 4) answers more than `lac` at matched generator calls (matching (b); 95% interval > 0).
+- H17'. The same at matched FLOPs.
+- H18'. Every `lac@Kmax` has P(risk > eps) <= 0.10 over the validity draws.
+- H19. `hyb@4` answers more than `lac` at matched FLOPs, and more than VC-loop (K = 4) at matched FLOPs (both
+  intervals > 0). H20: every `hyb@K` has P(risk > eps) <= 0.10.
+- Decision rules: as amendment 7 for H17' (two thirds of pairs, saturated pairs flagged). The hybrid becomes the
+  paper's method only if H19 passes on at least two thirds of the confirmatory pairs; otherwise the paper reports it
+  as a negative or mixed result. Missing kernels are reported as missing.

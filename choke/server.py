@@ -108,9 +108,13 @@ def generate(model: str, messages: list, params: dict | None = None) -> str:
 
 def make_guard(budget: str, messages: list, params: dict | None = None) -> Guard:
     budget = budget if budget in CAL["budgets"] else DEFAULT_BUDGET
-    g = Guard({m: (lambda p, m=m: generate(m, messages, params)) for m in MODELS}, verify, CAL, float(budget))
-    if budget in ADAPTED:
-        g.taus[0] = ADAPTED[budget]
+    # the proxy honours the caller's model and retries on the least-correlated family; that is not the calibrated
+    # (uniformly random) order, so its certificates carry covered = false
+    g = Guard({m: (lambda p, m=m: generate(m, messages, params)) for m in MODELS}, verify, CAL, float(budget),
+              order="decorrelated")
+    if budget in ADAPTED:          # label-free shift estimate: one bar for the loop, flagged as not covered
+        g.taus = [ADAPTED[budget]] * len(g.taus)
+        g.adapted = True
     return g
 
 

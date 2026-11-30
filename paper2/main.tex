@@ -744,9 +744,11 @@ times). Earlier versions shipped same-data CAR, which no proposition covers. A r
 (1) The certificate claimed $P(\text{wrong}\mid\text{certified at attempt }k)\le\varepsilon$; a loop-level bar bounds
 only the delivered-answer rate of the whole loop, and the certificate now says that. (2) Calibration draws the model
 order uniformly at random (every ordered choice of $K$ of the six generators, each source weighted once), while the
-proxy tried a caller-chosen first model and then the least-correlated fallback. The default order is now the
-calibrated one (uniformly random); a caller-chosen first model or the decorrelated order are still available but the
-certificate marks them as not covered. (3) The label-free adaptation for a new generator overwrote only the first
+proxy tried a caller-chosen first model and then the least-correlated fallback. The library's default order is
+now the calibrated one (uniformly random); a caller-chosen first model or the decorrelated order are still available
+but the certificate marks them as not covered. The proxy keeps honouring the caller's model and the decorrelated
+fallback, so its certificates are marked not covered; a deployment that wants the guarantee must use the random
+order (or recalibrate on its own order policy). (3) The label-free adaptation for a new generator overwrote only the first
 attempt's bar, breaking the single bar; it now sets one bar for the loop and is flagged as a heuristic outside the
 certificate. (4) The bound used the number of distinct sources as its sample size with weighted, rounded counts, which
 is not exactly Prop.~\ref{prop:fixed}; it now keeps one uniformly random chain per source, so the delivered sources

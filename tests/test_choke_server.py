@@ -26,6 +26,7 @@ def test_failed_answer_is_retried_on_another_family_and_certified(monkeypatch):
     # the other Llama is skipped: same family as the model that just failed
     assert [a["model"] for a in j["choke"]["attempts"]] == ["llama-3.1-8b-instant", "openai/gpt-oss-20b"]
     assert j["choke"]["certificate"]["attempt"] == 2
+    assert j["choke"]["certificate"]["covered"] is False      # caller-chosen model + decorrelated order
 
 
 def test_unverifiable_answer_becomes_a_refusal_not_a_guess(monkeypatch):

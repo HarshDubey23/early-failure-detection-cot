@@ -96,3 +96,70 @@ Verdict: combo@k (vote share + checker risk + distinct share) is the method to l
 controlled majority voting at matched compute on 4 of 5 math runs with signal; its validity slips (<= 0.18 on the
 noisy metric) are of the size test-half noise produces (P(>= 9 of 50 | p = 0.1) = 0.06 for one cell; 58 cells tested).
 The checker alone is not trustworthy. Adaptive early stopping is valid but does not beat vote@3.
+
+## 2026-11-30 (later): response to review — weighted vote, equivalence grouping, exact-population validity
+
+Pre-registration first: amendments 3 and 4 in `results/live_hotpot/PREREGISTRATION.md` (committed and pushed
+before any new kernel was launched and before the GSM8K outputs were downloaded). Primary cell fixed: eps 0.2, k 3.
+
+### Kaggle runs
+| slug | config | status at writing |
+|---|---|---|
+| harshitsaini1/cc-gsm8k-qwen15 | GSM8K, Qwen2.5-1.5B, PRM + judge (R2) | running (not downloaded) |
+| harshitsaini1/cc-gsm8k-qwenmath15 | GSM8K, Qwen2.5-Math-1.5B, PRM + judge (R3) | running |
+| harshdubey123/cc-math-qwen7b | MATH-500, Qwen2.5-7B, PRM + self-judge (R1) | running (launched 04:49 by a co-author, before amendment 3; identical config, adopted as R1 in amendment 4) |
+| harshdubey123/cc-math500-dsmath7b | MATH-500, deepseek-math-7b-rl, PRM + Qwen-7B judge (R4) | queued (pushed by me; expected 3-5 h) |
+`kernels push` on harshitsaini1 was refused by Kaggle ("Maximum batch GPU session count of 2 reached"), not by the
+proxy. Kernel code: `scripts/kaggle_cc/`.
+
+### Stage 81 rewritten (`scripts/81_certified_consistency.py`)
+- Answers grouped by `math-verify` equivalence (+ light string normalisation); HotpotQA by SQuAD normalisation.
+  Main run: questions whose correct samples were split across string variants 30/388 raw -> 0/388; Phi-3.5 29 -> 1.
+  Groups that mix correct and wrong labels (grader inconsistency): 2 (main), 0 (Phi-3.5).
+- New rules: `vote@k` checker-free with random ties (k up to 8), `wvote@k` (weights 1 - risk, deliver heaviest,
+  score 1 - weighted share), `combo2@k` ablation (no distinct share). Adaptive now uses disjoint folds per k.
+- Validity: exact-population check (200 i.i.d. calibration draws of n = Q/2 from the empirical population of
+  questions x 20 sample orders; exact risk). Gains: 200 two-level bootstrap replicates.
+- Cost: checker call priced at the parameter ratio (4.7 Qwen-1.5B/PRM, 4.9 judge, 1.9 Phi-3.5/PRM, ~0.02-0.04 LD).
+- Rerun on the 5 runs with raw data: math_qwen15_prm, math_judge_qwen15, math_phi35, hotpot_qwen7b, hotpot_phi35.
+  The math_qwenmath15 and math_smollm2 summaries are the old format (raw data not reachable) and are superseded.
+- Note: the judge run's samples are identical to the main run's (same answers and correctness; only the checker differs).
+
+### Results at the primary cell (eps 0.2, k 3; answered share, exact population)
+| run | vote@3 | wvote@3 | combo@3 | vote@8 | combo - wvote | wvote - vote |
+|---|---|---|---|---|---|---|
+| Qwen-1.5B / PRM | .530 | .627 | .594 | .656 | -.035 [-.23, +.08] | +.110 [-.01, +.25] |
+| Qwen-1.5B / judge | .530 | .003 | .593 | .656 | +.593 [+.36, +.78] | -.510 [-.66, -.35] |
+| Phi-3.5 / PRM | .343 | .461 | .421 | .521 | -.029 [-.35, +.10] | +.114 [.00, +.21] |
+| HotpotQA Qwen-7B / LD | .174 | .050 | .104 | .293 | | |
+| HotpotQA Phi-3.5 / LD | .000 | .000 | .010 | .030 | | |
+Averages over 24 PRM cells (4 eps x k 2-4): combo - wvote -1.6 (combo behind in 18, ahead in 6); wvote - vote +7.1
+(ahead 21, behind 0); combo - vote +5.5. combo - combo2 = 0.0 everywhere on math (distinct share adds nothing).
+Judge checker: wvote collapses (judge P(yes) nearly binary; 44% of wrong answers < 0.01, 26% > 0.9); cause not isolated.
+At equal total cost vote@8 (cost 8) beats every checker rule at k <= 3 on all three math runs and ties wvote@4
+(cost 22.8) on the main run.
+Validity (exact): max P(risk > eps) over cells with coverage > 1%: vote 0.095, wvote 0.10, check 0.085, combo 0.075,
+adaptive 0.065; no cell above 0.10. The old check-alone violations (up to 0.34) do not reappear on these runs.
+Collision c(q) (unbiased, wrong-answer histograms): 0.15 / 0.15 / 0.17 math, 0.92 / 0.71 HotpotQA.
+
+Verdict, honestly: with a PRM, the checker-weighted vote is the best checker-using rule and our combo is
+exploratory and not better; with an LLM judge combo is the only checker rule that works. Counting checker compute,
+plain voting with more samples is at least as good. The paper is repositioned accordingly (headline +17.7 withdrawn).
+
+### Citations
+HF papers API: 2411.17501 = Stroebl, Kapoor, Narayanan, "Inference Scaling fLaws" (2024) — bib fixed.
+2602.05370, 2610.23255, 2602.01637, 2509.23007: not found on HF (API or title search); arxiv.org unreachable;
+removed from the paper with the claims that rested only on them. Verified and added: 2405.01563 (conformal
+abstention), 2401.10480 (ESC), 2305.11860 (Adaptive-Consistency), 2208.02814 (CRC), 2407.21787 (Large Language
+Monkeys), 2408.03314 (Snell et al.). Conformal Alignment (Gui, Jin, Ren, NeurIPS 2024) and Jin & Candes (JMLR 2023)
+are not indexed on HF; cited by venue without an arXiv id.
+
+### Theory
+Prop. 2 split into Prop. 3 (fixed-k rules, one order per question, exact) and Prop. 4 (attempt-indexed, disjoint
+folds, delta/(K-1) each); the paper now says the CAR/value-conditioned numbers come from the same-data version that no
+proposition covers. Cor. "optimal acceptance" removed; Prop. 1 described as elementary; collision prop is a bound,
+used descriptively.
+
+### Open
+H5-H10 await R1-R4; retry inflation (H9) for them needs stage 78/80 once downloaded. CAR and RAGTruth results still
+from the same-data implementation (not rerun with folds).

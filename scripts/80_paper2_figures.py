@@ -3,7 +3,9 @@ sample files of every pre-registered run and the stage 78 summaries.
 
   fig1  retry inflation: wrong share among checker passes (risk < 0.5), first attempt vs a retry after a rejection
   fig2  answered share at eps = 0.2: CAR vs value-conditioned posterior, with each run's wrong-answer collision rate
-Output: paper2/figures/{fig1_inflation.pdf,fig2_coverage.pdf}, paper2/runs.json
+  fig3  (`python scripts/80_paper2_figures.py fig3`, stage 81 summaries only) answered share at eps = 0.2 against total
+        cost (generator + checker calls) for vote, weighted vote and combo, per math run
+Output: paper2/figures/{fig1_inflation.pdf,fig2_coverage.pdf,fig3_cost.pdf}, paper2/runs.json
 """
 from __future__ import annotations
 
@@ -127,5 +129,25 @@ def main() -> None:
               f"first {i['first'][0]:.3f} retry {i['retry'][0]:.3f}")
 
 
+def fig3() -> None:
+    runs = [("Qwen2.5-1.5B / PRM", "math_qwen15_prm"), ("Qwen2.5-1.5B / judge", "math_judge_qwen15"),
+            ("Phi-3.5-mini / PRM", "math_phi35")]
+    fig, axs = plt.subplots(1, len(runs), figsize=(7.0, 2.2), sharey=True)
+    for ax, (label, d) in zip(axs, runs):
+        r = json.loads((ROOT / "results/certified_consistency" / d / "summary.json").read_text())["eps"]["0.2"]["rules"]
+        for rule, col, mk in (("vote", "0.35", "o"), ("wvote", "#2b4c7e", "s"), ("combo", "#b8400f", "^")):
+            ks = [k for k in range(2, 9) if f"{rule}@{k}" in r]
+            ax.plot([r[f"{rule}@{k}"]["cost"] for k in ks], [r[f"{rule}@{k}"]["coverage"] for k in ks],
+                    marker=mk, color=col, ms=3.5, lw=1, label=rule)
+        ax.set_title(label, fontsize=7)
+        ax.set_xlabel("generator-call equivalents", fontsize=7)
+        ax.tick_params(labelsize=6.5)
+    axs[0].set_ylabel(r"answered at $\varepsilon=0.2$", fontsize=7)
+    axs[0].legend(fontsize=6.5, frameon=False, loc="lower right")
+    fig.tight_layout()
+    fig.savefig(ROOT / "paper2/figures/fig3_cost.pdf")
+
+
 if __name__ == "__main__":
-    main()
+    import sys
+    fig3() if sys.argv[1:] == ["fig3"] else main()

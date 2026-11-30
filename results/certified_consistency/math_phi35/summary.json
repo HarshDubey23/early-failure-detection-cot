@@ -1,330 +1,1336 @@
 {
-  "0.1": {
-    "vote@2": {
-      "violation_rate": 0.0,
-      "violation_rate_alldata": 0.0,
-      "wrong_delivered": 0.0,
-      "coverage": 0.0,
-      "calls": 2.0,
-      "coverage_sd": 0.0
+  "n_questions": 500,
+  "accuracy": 0.45675,
+  "c_q": 0.17275368480725622,
+  "c_q_n": 336,
+  "repeat_wrong": 0.35898617511520736,
+  "repeat_correct": 0.9671592775041051,
+  "mixed_groups": 0,
+  "checker_ratio": 1.9,
+  "eps": {
+    "0.1": {
+      "rules": {
+        "vote@2": {
+          "p_violation": 0.01,
+          "risk": 0.0013075462743236828,
+          "coverage": 0.004214,
+          "coverage_boot": [
+            0.0,
+            0.0
+          ],
+          "calls": 2.0,
+          "cost": 2.0
+        },
+        "wvote@2": {
+          "p_violation": 0.01,
+          "risk": 0.0014606227106227108,
+          "coverage": 0.004368,
+          "coverage_boot": [
+            0.0,
+            0.0
+          ],
+          "calls": 2.0,
+          "cost": 5.8
+        },
+        "check@2": {
+          "p_violation": 0.01,
+          "risk": 0.009561851764935493,
+          "coverage": 0.020135,
+          "coverage_boot": [
+            0.0,
+            0.1571775
+          ],
+          "calls": 2.0,
+          "cost": 5.8
+        },
+        "combo@2": {
+          "p_violation": 0.03,
+          "risk": 0.014017297825464065,
+          "coverage": 0.0675625,
+          "coverage_boot": [
+            0.0,
+            0.35041
+          ],
+          "calls": 2.0,
+          "cost": 5.8
+        },
+        "combo2@2": {
+          "p_violation": 0.03,
+          "risk": 0.013716153442170058,
+          "coverage": 0.0660765,
+          "coverage_boot": [
+            0.0,
+            0.3508375
+          ],
+          "calls": 2.0,
+          "cost": 5.8
+        },
+        "vote@3": {
+          "p_violation": 0.0,
+          "risk": 0.024054689797118497,
+          "coverage": 0.13774050000000002,
+          "coverage_boot": [
+            0.0,
+            0.3646175
+          ],
+          "calls": 3.0,
+          "cost": 3.0
+        },
+        "wvote@3": {
+          "p_violation": 0.035,
+          "risk": 0.03198962774994863,
+          "coverage": 0.1517315,
+          "coverage_boot": [
+            0.0,
+            0.44599
+          ],
+          "calls": 3.0,
+          "cost": 8.7
+        },
+        "check@3": {
+          "p_violation": 0.02,
+          "risk": 0.011828567562077947,
+          "coverage": 0.036320500000000006,
+          "coverage_boot": [
+            0.0,
+            0.238505
+          ],
+          "calls": 3.0,
+          "cost": 8.7
+        },
+        "combo@3": {
+          "p_violation": 0.04,
+          "risk": 0.01978495021342689,
+          "coverage": 0.133779,
+          "coverage_boot": [
+            0.0,
+            0.4614025
+          ],
+          "calls": 3.0,
+          "cost": 8.7
+        },
+        "combo2@3": {
+          "p_violation": 0.04,
+          "risk": 0.019817337109482344,
+          "coverage": 0.1346825,
+          "coverage_boot": [
+            0.0,
+            0.4603275
+          ],
+          "calls": 3.0,
+          "cost": 8.7
+        },
+        "vote@4": {
+          "p_violation": 0.0,
+          "risk": 0.03226574909012199,
+          "coverage": 0.24183299999999996,
+          "coverage_boot": [
+            0.0,
+            0.4691025
+          ],
+          "calls": 4.0,
+          "cost": 4.0
+        },
+        "wvote@4": {
+          "p_violation": 0.055,
+          "risk": 0.049591599400738456,
+          "coverage": 0.289881,
+          "coverage_boot": [
+            0.0,
+            0.48041
+          ],
+          "calls": 4.0,
+          "cost": 11.6
+        },
+        "check@4": {
+          "p_violation": 0.03,
+          "risk": 0.01914769002449028,
+          "coverage": 0.05424949999999999,
+          "coverage_boot": [
+            0.0,
+            0.19924000000000006
+          ],
+          "calls": 4.0,
+          "cost": 11.6
+        },
+        "combo@4": {
+          "p_violation": 0.04,
+          "risk": 0.02483545472924279,
+          "coverage": 0.1907595,
+          "coverage_boot": [
+            0.0,
+            0.47934000000000004
+          ],
+          "calls": 4.0,
+          "cost": 11.6
+        },
+        "combo2@4": {
+          "p_violation": 0.055,
+          "risk": 0.02584164404094131,
+          "coverage": 0.1949605,
+          "coverage_boot": [
+            0.0,
+            0.4712575
+          ],
+          "calls": 4.0,
+          "cost": 11.6
+        },
+        "vote@5": {
+          "p_violation": 0.0,
+          "risk": 0.03863596962107666,
+          "coverage": 0.29099800000000003,
+          "coverage_boot": [
+            0.0,
+            0.42921750000000003
+          ],
+          "calls": 5.0,
+          "cost": 5.0
+        },
+        "vote@6": {
+          "p_violation": 0.0,
+          "risk": 0.04132677913326864,
+          "coverage": 0.31387149999999997,
+          "coverage_boot": [
+            0.0,
+            0.47057000000000004
+          ],
+          "calls": 6.0,
+          "cost": 6.0
+        },
+        "vote@7": {
+          "p_violation": 0.02,
+          "risk": 0.042268779090291295,
+          "coverage": 0.33649850000000003,
+          "coverage_boot": [
+            0.0,
+            0.48841000000000007
+          ],
+          "calls": 7.0,
+          "cost": 7.0
+        },
+        "vote@8": {
+          "p_violation": 0.0,
+          "risk": 0.04302128285790239,
+          "coverage": 0.34693000000000007,
+          "coverage_boot": [
+            0.0,
+            0.50205
+          ],
+          "calls": 8.0,
+          "cost": 8.0
+        },
+        "adaptive": {
+          "p_violation": 0.0,
+          "risk": 0.0,
+          "coverage": 0.0,
+          "coverage_boot": [
+            0.0,
+            0.0
+          ],
+          "calls": 4.0,
+          "cost": 11.6
+        }
+      },
+      "gains": {
+        "combo@2-wvote@2": [
+          0.070734,
+          0.0,
+          0.35041
+        ],
+        "wvote@2-vote@2": [
+          6.699999999999984e-05,
+          0.0,
+          0.0
+        ],
+        "combo@2-vote@2": [
+          0.070801,
+          0.0,
+          0.35041
+        ],
+        "combo@2-combo2@2": [
+          -0.0002765000000000002,
+          0.0,
+          0.000505000000000001
+        ],
+        "check@2-vote@2": [
+          0.008264500000000001,
+          0.0,
+          0.1571775
+        ],
+        "combo@2-vote@5(cost)": [
+          -0.20374299999999998,
+          -0.42347,
+          0.18537750000000006
+        ],
+        "wvote@2-vote@5(cost)": [
+          -0.274477,
+          -0.4292175,
+          0.0
+        ],
+        "combo@3-wvote@3": [
+          -0.034681500000000004,
+          -0.39101,
+          0.35133000000000003
+        ],
+        "wvote@3-vote@3": [
+          0.017278,
+          0.0,
+          0.10474750000000001
+        ],
+        "combo@3-vote@3": [
+          -0.017403500000000002,
+          -0.35442,
+          0.35133000000000003
+        ],
+        "combo@3-combo2@3": [
+          -0.0007544999999999993,
+          -0.0030025000000000112,
+          0.002042500000000011
+        ],
+        "check@3-vote@3": [
+          -0.1103365,
+          -0.36323500000000003,
+          0.18248000000000003
+        ],
+        "combo@3-vote@8(cost)": [
+          -0.19325849999999994,
+          -0.462,
+          0.23321000000000006
+        ],
+        "wvote@3-vote@8(cost)": [
+          -0.15857700000000002,
+          -0.44205,
+          0.052187500000000046
+        ],
+        "combo@4-wvote@4": [
+          -0.091799,
+          -0.4497875,
+          0.296065
+        ],
+        "wvote@4-vote@4": [
+          0.045115499999999996,
+          -0.05291249999999994,
+          0.159335
+        ],
+        "combo@4-vote@4": [
+          -0.046683499999999996,
+          -0.32188249999999996,
+          0.296065
+        ],
+        "combo@4-combo2@4": [
+          -0.003564500000000001,
+          -0.19397749999999994,
+          0.037775000000000045
+        ],
+        "check@4-vote@4": [
+          -0.19581799999999996,
+          -0.469,
+          0.10359000000000017
+        ],
+        "combo@4-vote@8(cost)": [
+          -0.14286900000000002,
+          -0.46205,
+          0.2324550000000001
+        ],
+        "wvote@4-vote@8(cost)": [
+          -0.051070000000000004,
+          -0.352,
+          0.15500750000000038
+        ]
+      }
     },
-    "check@2": {
-      "violation_rate": 0.0,
-      "violation_rate_alldata": 0.0,
-      "wrong_delivered": 0.0,
-      "coverage": 0.0,
-      "calls": 2.0,
-      "coverage_sd": 0.0
+    "0.15": {
+      "rules": {
+        "vote@2": {
+          "p_violation": 0.0,
+          "risk": 0.018959420977693403,
+          "coverage": 0.061103000000000005,
+          "coverage_boot": [
+            0.0,
+            0.45387
+          ],
+          "calls": 2.0,
+          "cost": 2.0
+        },
+        "wvote@2": {
+          "p_violation": 0.05,
+          "risk": 0.021092239926742876,
+          "coverage": 0.063255,
+          "coverage_boot": [
+            0.0,
+            0.47130000000000005
+          ],
+          "calls": 2.0,
+          "cost": 5.8
+        },
+        "check@2": {
+          "p_violation": 0.025,
+          "risk": 0.030303995559654948,
+          "coverage": 0.06217650000000001,
+          "coverage_boot": [
+            0.0,
+            0.3229275
+          ],
+          "calls": 2.0,
+          "cost": 5.8
+        },
+        "combo@2": {
+          "p_violation": 0.045,
+          "risk": 0.0458986021135736,
+          "coverage": 0.1848755,
+          "coverage_boot": [
+            0.0,
+            0.47347000000000006
+          ],
+          "calls": 2.0,
+          "cost": 5.8
+        },
+        "combo2@2": {
+          "p_violation": 0.045,
+          "risk": 0.04597763019525881,
+          "coverage": 0.18512150000000002,
+          "coverage_boot": [
+            0.0,
+            0.47327250000000004
+          ],
+          "calls": 2.0,
+          "cost": 5.8
+        },
+        "vote@3": {
+          "p_violation": 0.0,
+          "risk": 0.05345486621581887,
+          "coverage": 0.30609000000000003,
+          "coverage_boot": [
+            0.0,
+            0.3771
+          ],
+          "calls": 3.0,
+          "cost": 3.0
+        },
+        "wvote@3": {
+          "p_violation": 0.045,
+          "risk": 0.09403745546818698,
+          "coverage": 0.3709815,
+          "coverage_boot": [
+            0.0,
+            0.5193025000000001
+          ],
+          "calls": 3.0,
+          "cost": 8.7
+        },
+        "check@3": {
+          "p_violation": 0.065,
+          "risk": 0.04985022058434694,
+          "coverage": 0.131879,
+          "coverage_boot": [
+            0.0,
+            0.36482000000000003
+          ],
+          "calls": 3.0,
+          "cost": 8.7
+        },
+        "combo@3": {
+          "p_violation": 0.035,
+          "risk": 0.06039017635902553,
+          "coverage": 0.2832105,
+          "coverage_boot": [
+            0.0,
+            0.526435
+          ],
+          "calls": 3.0,
+          "cost": 8.7
+        },
+        "combo2@3": {
+          "p_violation": 0.035,
+          "risk": 0.06017350755941029,
+          "coverage": 0.2829385,
+          "coverage_boot": [
+            0.0,
+            0.5264300000000001
+          ],
+          "calls": 3.0,
+          "cost": 8.7
+        },
+        "vote@4": {
+          "p_violation": 0.0,
+          "risk": 0.07184116018092683,
+          "coverage": 0.38647499999999996,
+          "coverage_boot": [
+            0.2578575,
+            0.49353
+          ],
+          "calls": 4.0,
+          "cost": 4.0
+        },
+        "wvote@4": {
+          "p_violation": 0.05,
+          "risk": 0.09846898125389948,
+          "coverage": 0.44089300000000003,
+          "coverage_boot": [
+            0.28154,
+            0.551065
+          ],
+          "calls": 4.0,
+          "cost": 11.6
+        },
+        "check@4": {
+          "p_violation": 0.06,
+          "risk": 0.051556088278598346,
+          "coverage": 0.1397455,
+          "coverage_boot": [
+            0.0,
+            0.390635
+          ],
+          "calls": 4.0,
+          "cost": 11.6
+        },
+        "combo@4": {
+          "p_violation": 0.05,
+          "risk": 0.07377810516087675,
+          "coverage": 0.3745595,
+          "coverage_boot": [
+            0.0,
+            0.5421475000000002
+          ],
+          "calls": 4.0,
+          "cost": 11.6
+        },
+        "combo2@4": {
+          "p_violation": 0.04,
+          "risk": 0.07369603081789136,
+          "coverage": 0.3761070000000001,
+          "coverage_boot": [
+            0.0,
+            0.54722
+          ],
+          "calls": 4.0,
+          "cost": 11.6
+        },
+        "vote@5": {
+          "p_violation": 0.0,
+          "risk": 0.06864637821969848,
+          "coverage": 0.4052855000000001,
+          "coverage_boot": [
+            0.2565425,
+            0.559455
+          ],
+          "calls": 5.0,
+          "cost": 5.0
+        },
+        "vote@6": {
+          "p_violation": 0.005,
+          "risk": 0.07811584915428686,
+          "coverage": 0.4361995,
+          "coverage_boot": [
+            0.257195,
+            0.51513
+          ],
+          "calls": 6.0,
+          "cost": 6.0
+        },
+        "vote@7": {
+          "p_violation": 0.0,
+          "risk": 0.0800989678772707,
+          "coverage": 0.4460130000000001,
+          "coverage_boot": [
+            0.3033725,
+            0.551215
+          ],
+          "calls": 7.0,
+          "cost": 7.0
+        },
+        "vote@8": {
+          "p_violation": 0.0,
+          "risk": 0.08264882898212561,
+          "coverage": 0.45480999999999994,
+          "coverage_boot": [
+            0.22585000000000002,
+            0.566
+          ],
+          "calls": 8.0,
+          "cost": 8.0
+        },
+        "adaptive": {
+          "p_violation": 0.005,
+          "risk": 0.002730464245907599,
+          "coverage": 0.0107715,
+          "coverage_boot": [
+            0.0,
+            0.008485000000001928
+          ],
+          "calls": 3.9918129999999996,
+          "cost": 11.5762577
+        }
+      },
+      "gains": {
+        "combo@2-wvote@2": [
+          0.092959,
+          -0.44133999999999995,
+          0.445215
+        ],
+        "wvote@2-vote@2": [
+          0.004284,
+          0.0,
+          0.0356
+        ],
+        "combo@2-vote@2": [
+          0.09724300000000001,
+          -0.4286775,
+          0.445215
+        ],
+        "combo@2-combo2@2": [
+          -0.00012249999999999956,
+          -0.0005025000000000001,
+          0.001609999999999993
+        ],
+        "check@2-vote@2": [
+          -0.0329555,
+          -0.44697499999999996,
+          0.2900075
+        ],
+        "combo@2-vote@5(cost)": [
+          -0.1999475,
+          -0.52577,
+          0.08195250000000004
+        ],
+        "wvote@2-vote@5(cost)": [
+          -0.2929065,
+          -0.5177999999999999,
+          0.038102500000000025
+        ],
+        "combo@3-wvote@3": [
+          -0.0595005,
+          -0.433985,
+          0.2968
+        ],
+        "wvote@3-vote@3": [
+          0.063758,
+          0.0,
+          0.18214000000000005
+        ],
+        "combo@3-vote@3": [
+          0.004257500000000001,
+          -0.354045,
+          0.2968
+        ],
+        "combo@3-combo2@3": [
+          0.00016949999999999924,
+          -0.004985000000000014,
+          0.010442499999999976
+        ],
+        "check@3-vote@3": [
+          -0.1724445,
+          -0.3679175,
+          0.10075250000000031
+        ],
+        "combo@3-vote@8(cost)": [
+          -0.137105,
+          -0.492,
+          0.08380750000000048
+        ],
+        "wvote@3-vote@8(cost)": [
+          -0.07760449999999999,
+          -0.424,
+          0.04517000000000004
+        ],
+        "combo@4-wvote@4": [
+          -0.06631150000000001,
+          -0.4543775,
+          0.13281500000000007
+        ],
+        "wvote@4-vote@4": [
+          0.054093,
+          -0.0803,
+          0.17187249999999998
+        ],
+        "combo@4-vote@4": [
+          -0.012218499999999997,
+          -0.4416125,
+          0.2160200000000001
+        ],
+        "combo@4-combo2@4": [
+          -0.0017585000000000005,
+          -0.04784250000000002,
+          0.04027500000000003
+        ],
+        "check@4-vote@4": [
+          -0.244846,
+          -0.486905,
+          0.06971750000000003
+        ],
+        "combo@4-vote@8(cost)": [
+          -0.074877,
+          -0.46635000000000004,
+          0.12835500000000008
+        ],
+        "wvote@4-vote@8(cost)": [
+          -0.008565500000000004,
+          -0.15274749999999998,
+          0.11567250000000014
+        ]
+      }
     },
-    "combo@2": {
-      "violation_rate": 0.0,
-      "violation_rate_alldata": 0.0,
-      "wrong_delivered": 0.007508175692057322,
-      "coverage": 0.033488000000000004,
-      "calls": 2.0,
-      "coverage_sd": 0.07853001627403372
+    "0.2": {
+      "rules": {
+        "vote@2": {
+          "p_violation": 0.0,
+          "risk": 0.08564428096820123,
+          "coverage": 0.27601700000000007,
+          "coverage_boot": [
+            0.0,
+            0.45322250000000003
+          ],
+          "calls": 2.0,
+          "cost": 2.0
+        },
+        "wvote@2": {
+          "p_violation": 0.03,
+          "risk": 0.10390052466730695,
+          "coverage": 0.2938905,
+          "coverage_boot": [
+            0.0,
+            0.5215650000000001
+          ],
+          "calls": 2.0,
+          "cost": 5.8
+        },
+        "check@2": {
+          "p_violation": 0.035,
+          "risk": 0.0871704204050652,
+          "coverage": 0.17351350000000004,
+          "coverage_boot": [
+            0.0,
+            0.42866000000000015
+          ],
+          "calls": 2.0,
+          "cost": 5.8
+        },
+        "combo@2": {
+          "p_violation": 0.065,
+          "risk": 0.10220454958165259,
+          "coverage": 0.341925,
+          "coverage_boot": [
+            0.0,
+            0.5372750000000001
+          ],
+          "calls": 2.0,
+          "cost": 5.8
+        },
+        "combo2@2": {
+          "p_violation": 0.065,
+          "risk": 0.10249724029892704,
+          "coverage": 0.3426105,
+          "coverage_boot": [
+            0.0,
+            0.5384425
+          ],
+          "calls": 2.0,
+          "cost": 5.8
+        },
+        "vote@3": {
+          "p_violation": 0.02,
+          "risk": 0.0623443991379235,
+          "coverage": 0.3433135,
+          "coverage_boot": [
+            0.298405,
+            0.58101
+          ],
+          "calls": 3.0,
+          "cost": 3.0
+        },
+        "wvote@3": {
+          "p_violation": 0.06,
+          "risk": 0.1396357663671044,
+          "coverage": 0.46146100000000007,
+          "coverage_boot": [
+            0.343735,
+            0.5935625
+          ],
+          "calls": 3.0,
+          "cost": 8.7
+        },
+        "check@3": {
+          "p_violation": 0.085,
+          "risk": 0.11471087703263126,
+          "coverage": 0.27729149999999997,
+          "coverage_boot": [
+            0.0,
+            0.48489750000000004
+          ],
+          "calls": 3.0,
+          "cost": 8.7
+        },
+        "combo@3": {
+          "p_violation": 0.03,
+          "risk": 0.11218519048804687,
+          "coverage": 0.4212375,
+          "coverage_boot": [
+            0.0,
+            0.5854125
+          ],
+          "calls": 3.0,
+          "cost": 8.7
+        },
+        "combo2@3": {
+          "p_violation": 0.035,
+          "risk": 0.11236714067082997,
+          "coverage": 0.4219804999999999,
+          "coverage_boot": [
+            0.0,
+            0.58545
+          ],
+          "calls": 3.0,
+          "cost": 8.7
+        },
+        "vote@4": {
+          "p_violation": 0.0,
+          "risk": 0.09377166357609391,
+          "coverage": 0.44497800000000004,
+          "coverage_boot": [
+            0.2798575,
+            0.488155
+          ],
+          "calls": 4.0,
+          "cost": 4.0
+        },
+        "wvote@4": {
+          "p_violation": 0.05,
+          "risk": 0.14198494942598403,
+          "coverage": 0.510036,
+          "coverage_boot": [
+            0.380035,
+            0.6292725
+          ],
+          "calls": 4.0,
+          "cost": 11.6
+        },
+        "check@4": {
+          "p_violation": 0.075,
+          "risk": 0.110721809686315,
+          "coverage": 0.281727,
+          "coverage_boot": [
+            0.0,
+            0.5025625
+          ],
+          "calls": 4.0,
+          "cost": 11.6
+        },
+        "combo@4": {
+          "p_violation": 0.07,
+          "risk": 0.12083574452373332,
+          "coverage": 0.47825850000000003,
+          "coverage_boot": [
+            0.19863,
+            0.6090075
+          ],
+          "calls": 4.0,
+          "cost": 11.6
+        },
+        "combo2@4": {
+          "p_violation": 0.06,
+          "risk": 0.11971467089607987,
+          "coverage": 0.47826599999999997,
+          "coverage_boot": [
+            0.19882750000000002,
+            0.6114525000000001
+          ],
+          "calls": 4.0,
+          "cost": 11.6
+        },
+        "vote@5": {
+          "p_violation": 0.0,
+          "risk": 0.10982372423783131,
+          "coverage": 0.4790120000000001,
+          "coverage_boot": [
+            0.36840249999999997,
+            0.56331
+          ],
+          "calls": 5.0,
+          "cost": 5.0
+        },
+        "vote@6": {
+          "p_violation": 0.0,
+          "risk": 0.10969352617339474,
+          "coverage": 0.4896115,
+          "coverage_boot": [
+            0.378415,
+            0.6122175
+          ],
+          "calls": 6.0,
+          "cost": 6.0
+        },
+        "vote@7": {
+          "p_violation": 0.02,
+          "risk": 0.11531038296870032,
+          "coverage": 0.5052835,
+          "coverage_boot": [
+            0.39076750000000005,
+            0.6455449999999999
+          ],
+          "calls": 7.0,
+          "cost": 7.0
+        },
+        "vote@8": {
+          "p_violation": 0.0,
+          "risk": 0.12222865639010808,
+          "coverage": 0.52092,
+          "coverage_boot": [
+            0.396,
+            0.5945500000000001
+          ],
+          "calls": 8.0,
+          "cost": 8.0
+        },
+        "adaptive": {
+          "p_violation": 0.015,
+          "risk": 0.01919916609346685,
+          "coverage": 0.07045900000000001,
+          "coverage_boot": [
+            0.0,
+            0.5585825000000001
+          ],
+          "calls": 3.9544254999999997,
+          "cost": 11.46783395
+        }
+      },
+      "gains": {
+        "combo@2-wvote@2": [
+          0.043786000000000005,
+          -0.43075250000000004,
+          0.44438750000000005
+        ],
+        "wvote@2-vote@2": [
+          0.0199105,
+          0.0,
+          0.08581500000000003
+        ],
+        "combo@2-vote@2": [
+          0.0636965,
+          -0.41743,
+          0.44438750000000005
+        ],
+        "combo@2-combo2@2": [
+          0.0007140000000000007,
+          -0.004907500000000014,
+          0.004137500000000002
+        ],
+        "check@2-vote@2": [
+          -0.080212,
+          -0.4329675,
+          0.327035
+        ],
+        "combo@2-vote@5(cost)": [
+          -0.14120950000000002,
+          -0.50642,
+          0.04208250000000004
+        ],
+        "wvote@2-vote@5(cost)": [
+          -0.18499549999999998,
+          -0.5347824999999999,
+          0.04060250000000001
+        ],
+        "combo@3-wvote@3": [
+          -0.0292855,
+          -0.35038,
+          0.09455250000000004
+        ],
+        "wvote@3-vote@3": [
+          0.114453,
+          0.0,
+          0.21448750000000003
+        ],
+        "combo@3-vote@3": [
+          0.08516750000000002,
+          -0.29561,
+          0.21926750000000003
+        ],
+        "combo@3-combo2@3": [
+          0.0004185000000000014,
+          -0.0020850000000000005,
+          0.005539999999999994
+        ],
+        "check@3-vote@3": [
+          -0.08441549999999999,
+          -0.346445,
+          0.13984750000000007
+        ],
+        "combo@3-vote@8(cost)": [
+          -0.08486750000000001,
+          -0.42305,
+          0.060197500000000057
+        ],
+        "wvote@3-vote@8(cost)": [
+          -0.05558199999999999,
+          -0.13611999999999996,
+          0.04029250000000004
+        ],
+        "combo@4-wvote@4": [
+          -0.0352095,
+          -0.213785,
+          0.07517000000000007
+        ],
+        "wvote@4-vote@4": [
+          0.06976650000000001,
+          -0.02263249999999996,
+          0.18070750000000002
+        ],
+        "combo@4-vote@4": [
+          0.034557,
+          -0.1711125,
+          0.16969000000000004
+        ],
+        "combo@4-combo2@4": [
+          -0.00036799999999999886,
+          -0.041560000000000034,
+          0.03983750000000007
+        ],
+        "check@4-vote@4": [
+          -0.156769,
+          -0.46091,
+          0.07027250000000021
+        ],
+        "combo@4-vote@8(cost)": [
+          -0.04257850000000001,
+          -0.27332249999999997,
+          0.09360250000000003
+        ],
+        "wvote@4-vote@8(cost)": [
+          -0.007369000000000003,
+          -0.08611250000000001,
+          0.07760750000000001
+        ]
+      }
     },
-    "vote@3": {
-      "violation_rate": 0.02,
-      "violation_rate_alldata": 0.0,
-      "wrong_delivered": 0.012463729420051044,
-      "coverage": 0.045488,
-      "calls": 3.0000000000000004,
-      "coverage_sd": 0.11296079433148477
-    },
-    "check@3": {
-      "violation_rate": 0.04,
-      "violation_rate_alldata": 0.04,
-      "wrong_delivered": 0.013784035996106767,
-      "coverage": 0.022688,
-      "calls": 3.0000000000000004,
-      "coverage_sd": 0.058676116572247694
-    },
-    "combo@3": {
-      "violation_rate": 0.04,
-      "violation_rate_alldata": 0.02,
-      "wrong_delivered": 0.009879212980962645,
-      "coverage": 0.05974400000000001,
-      "calls": 3.0000000000000004,
-      "coverage_sd": 0.1205877276674538
-    },
-    "vote@4": {
-      "violation_rate": 0.04,
-      "violation_rate_alldata": 0.04,
-      "wrong_delivered": 0.024925574974517226,
-      "coverage": 0.11974400000000002,
-      "calls": 4.0,
-      "coverage_sd": 0.14979627253039376
-    },
-    "check@4": {
-      "violation_rate": 0.0,
-      "violation_rate_alldata": 0.0,
-      "wrong_delivered": 0.009694935973752645,
-      "coverage": 0.009632000000000002,
-      "calls": 4.0,
-      "coverage_sd": 0.02628968953791581
-    },
-    "combo@4": {
-      "violation_rate": 0.02,
-      "violation_rate_alldata": 0.02,
-      "wrong_delivered": 0.008293664914271463,
-      "coverage": 0.07001600000000001,
-      "calls": 4.0,
-      "coverage_sd": 0.12260899699451097
-    },
-    "adaptive": {
-      "violation_rate": 0.0,
-      "violation_rate_alldata": 0.0,
-      "wrong_delivered": 0.0004761904761904762,
-      "coverage": 0.005376000000000001,
-      "calls": 4.0,
-      "coverage_sd": 0.03763200000000001
-    }
-  },
-  "0.15": {
-    "vote@2": {
-      "violation_rate": 0.04,
-      "violation_rate_alldata": 0.0,
-      "wrong_delivered": 0.007086885513637107,
-      "coverage": 0.015856000000000002,
-      "calls": 2.0,
-      "coverage_sd": 0.07777706643992174
-    },
-    "check@2": {
-      "violation_rate": 0.02,
-      "violation_rate_alldata": 0.0,
-      "wrong_delivered": 0.008563256596366076,
-      "coverage": 0.014704000000000004,
-      "calls": 2.0,
-      "coverage_sd": 0.058362923024810894
-    },
-    "combo@2": {
-      "violation_rate": 0.08,
-      "violation_rate_alldata": 0.08,
-      "wrong_delivered": 0.03737909828766916,
-      "coverage": 0.12771200000000002,
-      "calls": 2.0,
-      "coverage_sd": 0.16793185360734875
-    },
-    "vote@3": {
-      "violation_rate": 0.0,
-      "violation_rate_alldata": 0.0,
-      "wrong_delivered": 0.05735454864618823,
-      "coverage": 0.26027200000000006,
-      "calls": 3.0000000000000004,
-      "coverage_sd": 0.13082156250404597
-    },
-    "check@3": {
-      "violation_rate": 0.08,
-      "violation_rate_alldata": 0.04,
-      "wrong_delivered": 0.04195893235211164,
-      "coverage": 0.09156800000000002,
-      "calls": 3.0000000000000004,
-      "coverage_sd": 0.12680797047504547
-    },
-    "combo@3": {
-      "violation_rate": 0.06,
-      "violation_rate_alldata": 0.02,
-      "wrong_delivered": 0.05085681086557006,
-      "coverage": 0.22681600000000002,
-      "calls": 3.0000000000000004,
-      "coverage_sd": 0.18153424289648498
-    },
-    "vote@4": {
-      "violation_rate": 0.0,
-      "violation_rate_alldata": 0.0,
-      "wrong_delivered": 0.07863674478599536,
-      "coverage": 0.3664,
-      "calls": 4.0,
-      "coverage_sd": 0.09305152121271312
-    },
-    "check@4": {
-      "violation_rate": 0.04,
-      "violation_rate_alldata": 0.0,
-      "wrong_delivered": 0.019587923757856004,
-      "coverage": 0.04520000000000001,
-      "calls": 4.0,
-      "coverage_sd": 0.10602752850085681
-    },
-    "combo@4": {
-      "violation_rate": 0.06,
-      "violation_rate_alldata": 0.02,
-      "wrong_delivered": 0.06485591917111497,
-      "coverage": 0.314672,
-      "calls": 4.0,
-      "coverage_sd": 0.1604957607415224
-    },
-    "adaptive": {
-      "violation_rate": 0.08,
-      "violation_rate_alldata": 0.04,
-      "wrong_delivered": 0.0350744482365759,
-      "coverage": 0.17619200000000002,
-      "calls": 3.789344,
-      "coverage_sd": 0.15530038485464226
-    }
-  },
-  "0.2": {
-    "vote@2": {
-      "violation_rate": 0.0,
-      "violation_rate_alldata": 0.0,
-      "wrong_delivered": 0.0844357981449274,
-      "coverage": 0.23256000000000004,
-      "calls": 2.0,
-      "coverage_sd": 0.2066786491149969
-    },
-    "check@2": {
-      "violation_rate": 0.12,
-      "violation_rate_alldata": 0.02,
-      "wrong_delivered": 0.07435774210130047,
-      "coverage": 0.137888,
-      "calls": 2.0,
-      "coverage_sd": 0.14913225357379942
-    },
-    "combo@2": {
-      "violation_rate": 0.1,
-      "violation_rate_alldata": 0.04,
-      "wrong_delivered": 0.08547444791655008,
-      "coverage": 0.26137600000000005,
-      "calls": 2.0,
-      "coverage_sd": 0.18245241632820325
-    },
-    "vote@3": {
-      "violation_rate": 0.0,
-      "violation_rate_alldata": 0.0,
-      "wrong_delivered": 0.06954829556478886,
-      "coverage": 0.326272,
-      "calls": 3.0000000000000004,
-      "coverage_sd": 0.016936859685313575
-    },
-    "check@3": {
-      "violation_rate": 0.1,
-      "violation_rate_alldata": 0.08,
-      "wrong_delivered": 0.14634518299995788,
-      "coverage": 0.337072,
-      "calls": 3.0000000000000004,
-      "coverage_sd": 0.060219887213444706
-    },
-    "combo@3": {
-      "violation_rate": 0.06,
-      "violation_rate_alldata": 0.06,
-      "wrong_delivered": 0.09815645967517017,
-      "coverage": 0.3668,
-      "calls": 3.0000000000000004,
-      "coverage_sd": 0.14099470628360486
-    },
-    "vote@4": {
-      "violation_rate": 0.0,
-      "violation_rate_alldata": 0.0,
-      "wrong_delivered": 0.10484864208504728,
-      "coverage": 0.44520000000000004,
-      "calls": 4.0,
-      "coverage_sd": 0.01834583331440685
-    },
-    "check@4": {
-      "violation_rate": 0.02,
-      "violation_rate_alldata": 0.02,
-      "wrong_delivered": 0.11052595180931252,
-      "coverage": 0.27363200000000004,
-      "calls": 4.0,
-      "coverage_sd": 0.13651778703158063
-    },
-    "combo@4": {
-      "violation_rate": 0.06,
-      "violation_rate_alldata": 0.0,
-      "wrong_delivered": 0.10665019120777805,
-      "coverage": 0.42336000000000007,
-      "calls": 4.0,
-      "coverage_sd": 0.11854196893927484
-    },
-    "adaptive": {
-      "violation_rate": 0.02,
-      "violation_rate_alldata": 0.02,
-      "wrong_delivered": 0.06569189178628872,
-      "coverage": 0.2856,
-      "calls": 3.6423360000000002,
-      "coverage_sd": 0.11582353474143328
-    }
-  },
-  "0.3": {
-    "vote@2": {
-      "violation_rate": 0.0,
-      "violation_rate_alldata": 0.0,
-      "wrong_delivered": 0.14236090622563846,
-      "coverage": 0.41768000000000005,
-      "calls": 2.0,
-      "coverage_sd": 0.017141108482242335
-    },
-    "check@2": {
-      "violation_rate": 0.16,
-      "violation_rate_alldata": 0.04,
-      "wrong_delivered": 0.23123549970175275,
-      "coverage": 0.4600480000000001,
-      "calls": 2.0,
-      "coverage_sd": 0.12672731393034417
-    },
-    "combo@2": {
-      "violation_rate": 0.06,
-      "violation_rate_alldata": 0.06,
-      "wrong_delivered": 0.21575411979630552,
-      "coverage": 0.511616,
-      "calls": 2.0,
-      "coverage_sd": 0.11794857075861497
-    },
-    "vote@3": {
-      "violation_rate": 0.0,
-      "violation_rate_alldata": 0.0,
-      "wrong_delivered": 0.19877278834859102,
-      "coverage": 0.550064,
-      "calls": 3.0000000000000004,
-      "coverage_sd": 0.07381101749738993
-    },
-    "check@3": {
-      "violation_rate": 0.14,
-      "violation_rate_alldata": 0.0,
-      "wrong_delivered": 0.2391444336544397,
-      "coverage": 0.51424,
-      "calls": 3.0000000000000004,
-      "coverage_sd": 0.051082615438131196
-    },
-    "combo@3": {
-      "violation_rate": 0.04,
-      "violation_rate_alldata": 0.0,
-      "wrong_delivered": 0.2098102998428196,
-      "coverage": 0.567008,
-      "calls": 3.0000000000000004,
-      "coverage_sd": 0.079015633491101
-    },
-    "vote@4": {
-      "violation_rate": 0.06,
-      "violation_rate_alldata": 0.0,
-      "wrong_delivered": 0.1166827019166482,
-      "coverage": 0.46304,
-      "calls": 4.0,
-      "coverage_sd": 0.058742883824340786
-    },
-    "check@4": {
-      "violation_rate": 0.12,
-      "violation_rate_alldata": 0.0,
-      "wrong_delivered": 0.22322743143460713,
-      "coverage": 0.514816,
-      "calls": 4.0,
-      "coverage_sd": 0.05578226011914541
-    },
-    "combo@4": {
-      "violation_rate": 0.02,
-      "violation_rate_alldata": 0.0,
-      "wrong_delivered": 0.195308017134378,
-      "coverage": 0.573056,
-      "calls": 4.0,
-      "coverage_sd": 0.051940751477043516
-    },
-    "adaptive": {
-      "violation_rate": 0.0,
-      "violation_rate_alldata": 0.0,
-      "wrong_delivered": 0.18236895177264079,
-      "coverage": 0.4775360000000001,
-      "calls": 3.110976,
-      "coverage_sd": 0.08956811432647224
+    "0.3": {
+      "rules": {
+        "vote@2": {
+          "p_violation": 0.0,
+          "risk": 0.12944708115804462,
+          "coverage": 0.4171860000000001,
+          "coverage_boot": [
+            0.38849,
+            0.45841499999999996
+          ],
+          "calls": 2.0,
+          "cost": 2.0
+        },
+        "wvote@2": {
+          "p_violation": 0.02,
+          "risk": 0.23433207376220266,
+          "coverage": 0.5176324999999999,
+          "coverage_boot": [
+            0.4253225,
+            0.6106775000000001
+          ],
+          "calls": 2.0,
+          "cost": 5.8
+        },
+        "check@2": {
+          "p_violation": 0.035,
+          "risk": 0.21770722924836755,
+          "coverage": 0.40715950000000006,
+          "coverage_boot": [
+            0.0,
+            0.57092
+          ],
+          "calls": 2.0,
+          "cost": 5.8
+        },
+        "combo@2": {
+          "p_violation": 0.06,
+          "risk": 0.20868042337310486,
+          "coverage": 0.506445,
+          "coverage_boot": [
+            0.35398250000000003,
+            0.6446475
+          ],
+          "calls": 2.0,
+          "cost": 5.8
+        },
+        "combo2@2": {
+          "p_violation": 0.07,
+          "risk": 0.20857943605542872,
+          "coverage": 0.5063805,
+          "coverage_boot": [
+            0.355055,
+            0.6446125
+          ],
+          "calls": 2.0,
+          "cost": 5.8
+        },
+        "vote@3": {
+          "p_violation": 0.0,
+          "risk": 0.17872429548716873,
+          "coverage": 0.5206894999999999,
+          "coverage_boot": [
+            0.3162725,
+            0.623105
+          ],
+          "calls": 3.0,
+          "cost": 3.0
+        },
+        "wvote@3": {
+          "p_violation": 0.015,
+          "risk": 0.23493003347982147,
+          "coverage": 0.59503,
+          "coverage_boot": [
+            0.4763975,
+            0.7175075000000001
+          ],
+          "calls": 3.0,
+          "cost": 8.7
+        },
+        "check@3": {
+          "p_violation": 0.045,
+          "risk": 0.22870438182443031,
+          "coverage": 0.48397249999999997,
+          "coverage_boot": [
+            0.15567250000000005,
+            0.6363500000000001
+          ],
+          "calls": 3.0,
+          "cost": 8.7
+        },
+        "combo@3": {
+          "p_violation": 0.065,
+          "risk": 0.20926564083342558,
+          "coverage": 0.5663819999999999,
+          "coverage_boot": [
+            0.4281475,
+            0.7269875
+          ],
+          "calls": 3.0,
+          "cost": 8.7
+        },
+        "combo2@3": {
+          "p_violation": 0.05,
+          "risk": 0.2092533002848724,
+          "coverage": 0.566468,
+          "coverage_boot": [
+            0.4281475,
+            0.7312474999999999
+          ],
+          "calls": 3.0,
+          "cost": 8.7
+        },
+        "vote@4": {
+          "p_violation": 0.0,
+          "risk": 0.12600822760376298,
+          "coverage": 0.4897935000000001,
+          "coverage_boot": [
+            0.417895,
+            0.7133075000000001
+          ],
+          "calls": 4.0,
+          "cost": 4.0
+        },
+        "wvote@4": {
+          "p_violation": 0.05,
+          "risk": 0.23835092252366047,
+          "coverage": 0.6320555,
+          "coverage_boot": [
+            0.5154025000000001,
+            0.7432099999999999
+          ],
+          "calls": 4.0,
+          "cost": 11.6
+        },
+        "check@4": {
+          "p_violation": 0.045,
+          "risk": 0.2288159499929866,
+          "coverage": 0.5128175,
+          "coverage_boot": [
+            0.17236000000000004,
+            0.65895
+          ],
+          "calls": 4.0,
+          "cost": 11.6
+        },
+        "combo@4": {
+          "p_violation": 0.06,
+          "risk": 0.21395111110204212,
+          "coverage": 0.6026889999999999,
+          "coverage_boot": [
+            0.4828975,
+            0.74391
+          ],
+          "calls": 4.0,
+          "cost": 11.6
+        },
+        "combo2@4": {
+          "p_violation": 0.05,
+          "risk": 0.21380945156264822,
+          "coverage": 0.6035339999999999,
+          "coverage_boot": [
+            0.4829775,
+            0.741585
+          ],
+          "calls": 4.0,
+          "cost": 11.6
+        },
+        "vote@5": {
+          "p_violation": 0.005,
+          "risk": 0.14287637054600474,
+          "coverage": 0.5329075000000002,
+          "coverage_boot": [
+            0.4920825,
+            0.7531475000000001
+          ],
+          "calls": 5.0,
+          "cost": 5.0
+        },
+        "vote@6": {
+          "p_violation": 0.0,
+          "risk": 0.17354131005000886,
+          "coverage": 0.5828754999999998,
+          "coverage_boot": [
+            0.4695225,
+            0.63346
+          ],
+          "calls": 6.0,
+          "cost": 6.0
+        },
+        "vote@7": {
+          "p_violation": 0.0,
+          "risk": 0.19505159952563134,
+          "coverage": 0.618725,
+          "coverage_boot": [
+            0.492165,
+            0.6767449999999999
+          ],
+          "calls": 7.0,
+          "cost": 7.0
+        },
+        "vote@8": {
+          "p_violation": 0.0,
+          "risk": 0.20513508478931144,
+          "coverage": 0.6360399999999999,
+          "coverage_boot": [
+            0.51795,
+            0.716
+          ],
+          "calls": 8.0,
+          "cost": 8.0
+        },
+        "adaptive": {
+          "p_violation": 0.025,
+          "risk": 0.10068704898740935,
+          "coverage": 0.2823335,
+          "coverage_boot": [
+            0.0,
+            0.6711750000000001
+          ],
+          "calls": 3.739046,
+          "cost": 10.8432334
+        }
+      },
+      "gains": {
+        "combo@2-wvote@2": [
+          -0.013297499999999993,
+          -0.1442799999999999,
+          0.139375
+        ],
+        "wvote@2-vote@2": [
+          0.097637,
+          0.025640000000000003,
+          0.175135
+        ],
+        "combo@2-vote@2": [
+          0.0843395,
+          -0.060189999999999994,
+          0.2204
+        ],
+        "combo@2-combo2@2": [
+          0.000920500000000003,
+          -0.005134999999999993,
+          0.011957500000000034
+        ],
+        "check@2-vote@2": [
+          -0.038414000000000004,
+          -0.4348475,
+          0.14043250000000004
+        ],
+        "combo@2-vote@5(cost)": [
+          -0.03593249999999999,
+          -0.2632424999999999,
+          0.09140750000000004
+        ],
+        "wvote@2-vote@5(cost)": [
+          -0.022635000000000006,
+          -0.17930000000000004,
+          0.07007749999999997
+        ],
+        "combo@3-wvote@3": [
+          -0.023469499999999997,
+          -0.16116749999999994,
+          0.07756500000000002
+        ],
+        "wvote@3-vote@3": [
+          0.07692650000000001,
+          -0.031202500000000005,
+          0.2592
+        ],
+        "combo@3-vote@3": [
+          0.053457000000000005,
+          -0.10381249999999995,
+          0.22494500000000006
+        ],
+        "combo@3-combo2@3": [
+          0.0003545000000000026,
+          -0.01830499999999998,
+          0.01361249999999995
+        ],
+        "check@3-vote@3": [
+          -0.058711,
+          -0.29528499999999996,
+          0.185735
+        ],
+        "combo@3-vote@8(cost)": [
+          -0.066498,
+          -0.20579999999999993,
+          0.05534249999999998
+        ],
+        "wvote@3-vote@8(cost)": [
+          -0.04302850000000001,
+          -0.13458499999999995,
+          0.05763249999999999
+        ],
+        "combo@4-wvote@4": [
+          -0.025302500000000006,
+          -0.13186000000000006,
+          0.06255249999999994
+        ],
+        "wvote@4-vote@4": [
+          0.12455850000000002,
+          -0.01854499999999996,
+          0.22929500000000003
+        ],
+        "combo@4-vote@4": [
+          0.09925600000000001,
+          -0.08379999999999999,
+          0.25129999999999997
+        ],
+        "combo@4-combo2@4": [
+          -0.0006530000000000038,
+          -0.024384999999999987,
+          0.029817500000000052
+        ],
+        "check@4-vote@4": [
+          -0.0028080000000000028,
+          -0.32654249999999996,
+          0.15888249999999998
+        ],
+        "combo@4-vote@8(cost)": [
+          -0.03886000000000001,
+          -0.16687,
+          0.08983750000000007
+        ],
+        "wvote@4-vote@8(cost)": [
+          -0.013557500000000009,
+          -0.11477500000000003,
+          0.08005999999999998
+        ]
+      }
     }
   }
 }

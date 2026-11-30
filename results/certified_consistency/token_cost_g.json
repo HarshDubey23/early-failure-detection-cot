@@ -1,0 +1,7 @@
+{
+  "g4_qwen7b_qprm": {
+    "generator_tokens": 987.5304154302671,
+    "checker_tokens": 980.0669510385757,
+    "flops_ratio": 0.9924422941561353
+  }
+}

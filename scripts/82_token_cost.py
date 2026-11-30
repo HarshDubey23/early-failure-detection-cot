@@ -110,7 +110,7 @@ def g_runs() -> None:
         else:
             gen_tok = float((d.prompt_tokens + d.completion_tokens).mean())
         for c in NG:
-            if f"{c}_tokens" in d and d[f"{c}_tokens"].notna().any():
+            if f"{c}_tokens" in d and d[f"{c}_tokens"].notna().mean() > 0.9:      # a crashed checker pass is missing
                 x = float(d[f"{c}_tokens"].mean())
                 out[f"{run}_{c}"] = {"generator_tokens": gen_tok, "checker_tokens": x,
                                      "flops_ratio": NG[c] * x / (N[g] * gen_tok)}

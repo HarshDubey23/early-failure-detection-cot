@@ -332,3 +332,31 @@ claim are withdrawn (required margin ~0.29 > eps at our sizes; comparing suffici
 G2 v2 QUEUED, G3 1.5B rescore QUEUED, G3 7B generation RUNNING, G4 rescore RUNNING. Next round: download the rescores,
 run stages 81/85 (G3 with --kv 32), then 84 with the G runs as confirmatory; launch cc2-rescore-qwen7b-n32 once G3 7B
 finishes (its checker pass will crash like the others).
+
+## 2026-11-30 (round 5 of review): equal tuning, optimal-stopping theorem, hybrid, choke fixes, G4 confirmatory
+
+### Pre-registration and timing
+Amendment 9 committed 9dc5fb5 at 2026-11-30T19:59:08Z, together with `scripts/87_hybrid.py` (developed and tried
+only on R1, R2 and the main Qwen-1.5B run). At 19:46Z all four kernels were RUNNING and no G2-G4 checker score
+existed locally. First G2-G4 download after the amendment: G4 rescore (`cc2-rescore-olympiad-qwen7b`) at
+20:42:22Z. G3 7B generation reported COMPLETE at 20:42Z; its rescore kernel `harshitsaini1/cc2-rescore-qwen7b-n32`
+pushed at 20:42:35Z. The Kaggle API rate-limited every status call between ~19:50Z and ~20:40Z.
+
+### G4 rescore: Skywork crashed again (CUDA OOM), Qwen PRM complete
+Skywork PRM 1.5B ran out of GPU memory on the long Olympiad solutions (`lm_logits.float()` over the full vocabulary,
+16 of 5,392 rows scored); Qwen2.5-Math-PRM-7B scored all 5,392. Under the registered rule the G4/Skywork pair is
+missing, not replaced. FLOPs ratio G4/qprm 0.992 (stage 82 `g`, kernel token counts).
+
+### Stage 87 (amendment 9; exploratory on the ten old runs)
+See results/hybrid/*/summary.md and paper Table hyb. The runs that predate the inverted-cdf quantile fix (R1/PRM,
+R2/PRM, main) had rho* interval limits inside the censored mass printed as nan; they are set to inf post hoc (noted
+in their summary.json). Hybrid: its design (one bar, free posterior first, check only when agreement is
+inconclusive) was chosen after a quick R1 pass in which the plug-in DP (dp@4) was worse than VC-loop; both are
+reported.
+
+### choke
+Exact CP bound (one random chain per source), certificate states delivered-answer risk, calibrated random order by
+default (caller-chosen first model / decorrelated order flagged as not covered), adapt() sets the single bar. Stage
+74 export rerun (CAR_SKIP_EXACT=1; the exact step still exceeds memory, its round-4 table is kept and labelled):
+bars unchanged at eps 0.15/0.2/0.3, 0.04 -> 0.06 at 0.1; held-out halves at eps 0.2: 16.2% wrong, 93.5% answered,
+7/50 halves over budget on the noisy test-half estimate (was 2/50).

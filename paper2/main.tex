@@ -688,13 +688,22 @@ The rules run in \texttt{choke}, an OpenAI-compatible proxy: an application chan
 carries a certificate (budget, threshold) or a refusal. Since this version the shipped calibration is the loop-level
 bar: one threshold for all attempts, chosen by fixed-sequence Clopper--Pearson testing on the delivered answers of
 RAGTruth retry chains (LettuceDetect, $K=3$); the API is unchanged (the per-attempt list holds the same value $K$
-times). Earlier versions shipped same-data CAR, which no proposition covers. On 50 random halves of the RAGTruth
-sources (calibrate on one half, measure on the other) the shipped bar at $\varepsilon=0.2$ delivers 16.2\% wrong
-answers on average, answers 94.2\% of questions and exceeds the budget on 2 of 50 halves (same-data CAR: 14.6\%,
-89.9\%, 0 of 50). One approximation remains: a source contributes several chains (one per generator order), weighted
-to count once, and the bound uses the number of distinct sources as its sample size, which is not exactly
-Prop.~\ref{prop:fixed}'s one Bernoulli per question; the label-free first-attempt adaptation for a new generator is
-a heuristic on top. Certificates should be read with these caveats.
+times). Earlier versions shipped same-data CAR, which no proposition covers. A review found four defects, now fixed.
+(1) The certificate claimed $P(\text{wrong}\mid\text{certified at attempt }k)\le\varepsilon$; a loop-level bar bounds
+only the delivered-answer rate of the whole loop, and the certificate now says that. (2) Calibration draws the model
+order uniformly at random (every ordered choice of $K$ of the six generators, each source weighted once), while the
+proxy tried a caller-chosen first model and then the least-correlated fallback. The default order is now the
+calibrated one (uniformly random); a caller-chosen first model or the decorrelated order are still available but the
+certificate marks them as not covered. (3) The label-free adaptation for a new generator overwrote only the first
+attempt's bar, breaking the single bar; it now sets one bar for the loop and is flagged as a heuristic outside the
+certificate. (4) The bound used the number of distinct sources as its sample size with weighted, rounded counts, which
+is not exactly Prop.~\ref{prop:fixed}; it now keeps one uniformly random chain per source, so the delivered sources
+are i.i.d.\ and the Clopper--Pearson bound is exact for the calibrated (random-order) policy. With the exact bound the
+shipped bars are unchanged at $\varepsilon=0.15,0.2,0.3$ (0.36, 0.86, 0.98) and move from 0.04 to 0.06 at 0.1. On 50
+random halves of the RAGTruth sources (calibrate on one, measure on the other) the bar at $\varepsilon=0.2$ delivers
+16.2\% wrong answers, answers 93.5\% and the measured rate on the test half exceeds the budget on 7 of 50 halves
+(this test-half rate carries its own sampling noise, so it is not the guarantee's estimand; the exact-population
+check of stage 74 does not fit in our container's memory and was not rerun). Tests cover all four fixes.
 
 \section{Limitations}
 The guarantees hold for traffic exchangeable with the calibration data. Our math generators are 1.5--7B models on

@@ -293,3 +293,15 @@ Fixed in the kernel template (device from parameters; pad_token_id set; transfor
 checker phase), G2 relaunched (version 2) and a `rescore_gen` kernel `harshitsaini1/cc2-rescore-qwen15-n32` launched on
 G3 1.5B's generations (kernel source). G3 7B and G4 were already running with the broken checker code and will need
 the same rescoring. Both relaunched kernels were QUEUED at launch.
+
+### Timing record (amendment 8 vs G2-G4 downloads)
+Amendment 8 commit c707e14 at 2026-11-30T18:56:36Z. Downloads (local file times): G2 output 18:58:55Z, G3 1.5B output
+18:59:02Z, G4 output 19:09:03Z; all after the amendment. G2's old version had found its input (13 MB of
+generations collected; the mount-agnostic, fail-loud glob was in it) and failed only in the checkers. G2 version 2
+(input glob as before plus the checker fixes) was pushed at ~19:00Z and replaces the old version; G4 rescore pushed
+~19:10Z; G3 1.5B rescore pushed ~19:00Z.
+
+### H16-H18 on G2-G4: not testable this round
+No checker score exists for any G2-G4 run (both checker passes crashed), and H16-H18 are defined on the value-
+conditioned checker loop (H18's matched budgets are set by VC-loop's calls), so none of them can be evaluated yet.
+They are recorded as untested, not as pass or fail; the rescoring kernels will provide the scores.

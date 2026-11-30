@@ -1,5 +1,5 @@
 """The runtime layer: wrap any generate/verify retry loop with a loop-level threshold (calibrated on what the loop
-decorrelated fallbacks, abstention and a certificate."""
+delivers), decorrelated fallbacks, abstention and a certificate."""
 from __future__ import annotations
 
 import json

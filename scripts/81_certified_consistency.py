@@ -93,7 +93,11 @@ def measure(acc, wrong, calls, q) -> tuple:
     return ((wt * (acc & (wrong == 1))).sum() / n if n else 0.0), float(n / wt.sum()), float((wt * calls).sum() / wt.sum())
 
 
-def run_split(cal_all, test, eps, rng) -> dict:
+def run_split(cal_all, test, eps, rng, pop=None) -> dict:
+    """Calibrate on cal_all, measure on test; with pop, measure on pop instead (all questions: a less noisy
+    proxy for the population risk at the chosen thresholds, used for the second violation rate)."""
+    if pop is not None:
+        test = pop
     cal = [r for r in cal_all if r["chain"] == 0]
     qs = sorted({r["q"] for r in cal})
     A = set(rng.permutation(qs)[: len(qs) // 2])
@@ -147,20 +151,26 @@ def main() -> None:
         per = {}
         for _ in range(N_SPLIT):
             half = set(rng.permutation(qs)[: len(qs) // 2])
-            r = run_split([x for x in rows if x["base"] in half], [x for x in rows if x["base"] not in half], eps, rng)
+            cal, test = [x for x in rows if x["base"] in half], [x for x in rows if x["base"] not in half]
+            state = rng.bit_generator.state
+            r = run_split(cal, test, eps, rng)
+            rng.bit_generator.state = state  # same fit/bar halves for the population measure
+            r_pop = run_split(cal, test, eps, rng, pop=rows)
             for k, v in r.items():
-                per.setdefault(k, []).append(v)
-        res[str(eps)] = {k: {"violation_rate": float(np.mean([p > eps for p, _, _ in v])),
-                             "wrong_delivered": float(np.mean([p for p, _, _ in v])),
-                             "coverage": float(np.mean([c for _, c, _ in v])), "calls": float(np.mean([c for _, _, c in v])),
-                             "coverage_sd": float(np.std([c for _, c, _ in v]))} for k, v in per.items()}
+                per.setdefault(k, []).append(v + (r_pop[k][0],))
+        res[str(eps)] = {k: {"violation_rate": float(np.mean([p > eps for p, *_ in v])),
+                             "violation_rate_alldata": float(np.mean([v_[3] > eps for v_ in v])),
+                             "wrong_delivered": float(np.mean([p for p, *_ in v])),
+                             "coverage": float(np.mean([c for _, c, *_ in v])), "calls": float(np.mean([c for _, _, c, _ in v])),
+                             "coverage_sd": float(np.std([c for _, c, *_ in v]))} for k, v in per.items()}
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
     (out / "summary.json").write_text(json.dumps(res, indent=2), encoding="utf-8")
-    md = ["| eps | rule | violation rate | wrong delivered | answered | calls |", "|---|---|---|---|---|---|"]
+    md = ["| eps | rule | violation rate (test half) | violation rate (all data) | wrong delivered | answered | calls |",
+          "|---|---|---|---|---|---|---|"]
     for eps, x in res.items():
         for k, v in x.items():
-            md.append(f"| {eps} | {k} | {v['violation_rate']:.2f} | {v['wrong_delivered']:.3f} | {v['coverage']:.3f} | {v['calls']:.2f} |")
+            md.append(f"| {eps} | {k} | {v['violation_rate']:.2f} | {v['violation_rate_alldata']:.2f} | {v['wrong_delivered']:.3f} | {v['coverage']:.3f} | {v['calls']:.2f} |")
     (out / "summary.md").write_text("\n".join(md) + "\n", encoding="utf-8")
     print("\n".join(md))
 

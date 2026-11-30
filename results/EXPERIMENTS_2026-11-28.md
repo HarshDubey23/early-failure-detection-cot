@@ -71,3 +71,28 @@ condition predicts. In math, wrong derivations scatter and agreement separates c
 - Not supported: any gain from agreement on multi-hop RAG; certification of short HotpotQA answers at <= 20% with
   LettuceDetect (its scores separate wrong short answers poorly: AUROC 0.55 for Phi-3.5).
 - Pending: the live Groq runs (3 of 4 models stopped at the free tier's daily limit).
+
+## 2026-11-30: stage 81 pooled over all six runs (certified consistency)
+
+All six stage-81 runs are complete (40 rule x eps rows each); hotpot_phi35 has no stage-81 run.
+Pooled over the 72 (run, eps, k) cells, combo@k vs vote@k at matched calls: combo answers more in 41,
+fewer in 15, tie 16 (both ~0 coverage, mostly SmolLM2 and HotpotQA at eps <= 0.15); mean gain +5.2 points,
+median +4.1. Biggest gains: Qwen-1.5B PRM eps 0.15 k=3 (57.3% vs 39.6%), Qwen-Math-1.5B eps 0.1 k=2 (44.6% vs 15.4%).
+Losses: Phi-3.5 k=3/4 at eps 0.1-0.2, HotpotQA Qwen-7B eps 0.3 (by 1-3 points).
+
+Validity (share of 50 splits where the held-out-half risk exceeds eps, cells with coverage > 1%):
+vote mean 0.018 (2 of 51 cells > 0.1), combo 0.050 (5 of 58, max 0.18), adaptive 0.020 (0 of 18),
+check-alone 0.083 (15 of 48, max 0.34).
+
+Caveat on the metric: the held-out half is finite, so its empirical risk is noisy and the rate overstates
+P(true risk > eps). Stage 81 now also reports the rate with the risk measured on all questions at the chosen
+thresholds (all-data proxy; it includes the calibration half, so it is optimistic in the other direction).
+On the main run (prm_samples.jsonl, the only raw file in the repo) the numbers reproduce exactly and every
+rule is <= 0.10 on the all-data rate (combo max 0.08, check@3 0.10). The other five runs need the Kaggle
+outputs to recompute; until then their check-alone cells above 0.1 (up to 0.34 on Qwen-Math-1.5B) stay
+unexplained and check-alone must not be presented as valid.
+
+Verdict: combo@k (vote share + checker risk + distinct share) is the method to lead with. It beats risk-
+controlled majority voting at matched compute on 4 of 5 math runs with signal; its validity slips (<= 0.18 on the
+noisy metric) are of the size test-half noise produces (P(>= 9 of 50 | p = 0.1) = 0.06 for one cell; 58 cells tested).
+The checker alone is not trustworthy. Adaptive early stopping is valid but does not beat vote@3.

@@ -18,7 +18,7 @@
 \newcommand{\E}{\mathbb{E}}
 \newcommand{\Prob}{\mathbb{P}}
 
-\title{\Large\bfseries Every Retry Makes the Checker's ``Yes'' Less True:\\Attempt-Indexed and Value-Conditioned Risk Control for Generate--Verify--Retry Loops}
+\title{\Large\bfseries Every Retry Makes the Checker's ``Yes'' Less True:\\Attempt-Indexed Risk Control and Certified Consistency for Generate--Verify--Retry Loops}
 \author{Harsh Dubey \quad Harshit Saini \quad Prashant Jain\\ Himanshu Kumar \quad Gaurav Kaushal \quad Rohit Chaudhary\\
 \small Dept.\ of CSE (AI\&ML), KIET Group of Institutions, Ghaziabad, India}
 \date{}
@@ -38,12 +38,15 @@ run), and on 12 of 24 held-out
 generator/budget cells on RAGTruth. (ii)~Attempt-indexed risk control (one Learn-then-Test threshold per attempt) keeps the
 budget, and a label-free shift step keeps it on generators never seen in calibration (0 of 24 cells with
 LettuceDetect, 4 of 24 with MiniCheck). (iii)~Because every retry is a fresh sample from the empty prefix, the
-attempts a loop has already paid for are free evidence about the question's success probability $v_0$. Thresholding
-a cross-fitted posterior that uses this evidence is coverage-optimal among rules on those features and keeps the
-guarantee: at a 20\% budget it answers +14.5 to +44.6 percentage points more math questions than attempt-indexed
-control alone, across four generator/checker runs (three of them pre-registered), with no extra model calls. A collision
-condition from the analysis predicts where the gain disappears: on multi-hop retrieval QA, models repeat the same
-wrong entity (85--96\% of wrong answers recur) and the gain vanishes, as predicted. The replication runs were
+attempts a loop has already paid for are evidence about the question's success probability $v_0$. Much of that
+evidence is plain agreement: risk-controlled majority voting (accept the plurality answer if its vote share clears a
+Learn-then-Test bar) is a strong baseline that beats our own earlier value-conditioned rule at matched compute.
+\emph{Certified consistency}, a cross-fitted posterior over vote share, the plurality answer's checker risk and the
+share of distinct answers, thresholded with the same guarantee, answers more questions than voting at the same
+number of model calls in 41 of 72 run/budget/$k$ cells (15 fewer, 16 ties near zero), by +5.2 points on average and up
+to +17.7 (Qwen2.5-1.5B, 15\% budget, three calls). A collision condition from the analysis predicts where agreement
+stops helping: on multi-hop retrieval QA, models repeat the same wrong entity (85--96\% of wrong answers recur) and
+nothing is certifiable at budgets of 20\% or less. The replication runs were
 pre-registered, and we report their failed hypotheses alongside the others. Code and data: \url{https://github.com/HarshDubey23/early-failure-detection-cot}.
 \end{abstract}
 
@@ -74,9 +77,10 @@ that estimates $v_0$. We make this precise and use it.
 the attempt index (Prop.~\ref{prop:inflation}); measured in seven runs over two domains and three checker types.
 \item \textbf{Attempt-indexed risk control (CAR):} one Learn-then-Test threshold per attempt, with a delivered-error
 guarantee (Prop.~\ref{prop:valid}) and a label-free adaptation of the first threshold to an unseen generator.
-\item \textbf{Value-conditioned acceptance:} a cross-fitted posterior over the loop's own history (agreement with
-earlier attempts, earlier scores), thresholded per attempt; optimal among rules on those features
-(Cor.~\ref{cor:np}) and valid by construction.
+\item \textbf{Certified consistency:} a cross-fitted posterior over the loop's samples (vote share, checker risk of
+the plurality answer, distinct-answer share), thresholded by Learn-then-Test; optimal among rules on those features
+(Cor.~\ref{cor:np}), valid by construction, and compared against risk-controlled majority voting at matched calls,
+the baseline our earlier draft omitted.
 \item A \textbf{collision condition} (Prop.~\ref{prop:collision}) that predicts in which domains agreement carries
 information, checked against measured collision rates.
 \item An open layer (\texttt{choke}) that applies the rule in front of any OpenAI-compatible model.
@@ -85,8 +89,10 @@ information, checked against measured collision rates.
 \paragraph{What is not new.} The phenomenon that passes after rejection are less reliable is published
 \cite{stroebl2026,rao2026}; we confirm it rather than discover it. Self-consistency as a correctness signal
 \cite{wang2023sc} and as a conformal score are established. Errors correlate within model providers and families
-\cite{kim2025}. Removing unsupported claims with a guarantee is established \cite{mohri2024}. Our contribution is the
-acceptance rule for retry loops, its guarantee and its free-evidence variant, and the evidence for where it helps.
+\cite{kim2025}. Removing unsupported claims with a guarantee is established \cite{mohri2024}. Risk-controlled voting
+is the obvious combination of the two and we treat it as the baseline to beat. Our contribution is the acceptance rule
+for retry loops, its guarantee, the measured margin of certified consistency over voting, and the evidence for where
+either helps.
 
 \section{Related work}
 \textbf{Risk control for LLM outputs.} Learn-then-Test \cite{angelopoulos2022ltt} turns any family of thresholds
@@ -184,6 +190,13 @@ estimation \cite{lipton2018}), and Bayes' rule, with a bootstrap upper bound. \t
 fits a logistic model for $\eta_k$ on half of the calibration questions from features available at attempt $k$: the
 checker risk, $k$, the number of earlier attempts with the same normalised answer (capped at 2), the best earlier
 risk, and risk$\times$agreement; the other half sets the per-attempt thresholds on the predicted $\eta_k$.
+\textbf{Certified consistency} (combo@$k$) draws $k$ samples, delivers the plurality answer (ties: lower checker
+risk; refusals are not answers) and accepts it if a cross-fitted logistic $P(\text{wrong}\mid\text{share},
+\text{risk},\text{distinct})$ is below a Learn-then-Test bar; the logistic is fitted on half of the calibration
+questions and the bar is set on one random sample order per question of the other half. \textbf{vote@$k$} is the
+same with $1-{}$vote share as the score and \textbf{check@$k$} with the plurality answer's lowest checker risk.
+\textbf{Adaptive} stops at the first $k\in\{2,3,4\}$ whose combo posterior clears that $k$'s bar (bars calibrated attempt
+by attempt as in CAR). The delivered answer is wrong if no sample with that answer is correct.
 \textbf{Early stop} additionally abstains when the model gives the next attempt less than 5\% chance of being accepted
 and correct; it changes compute, not what is delivered. Baseline: a \textbf{single bar}, one threshold for all
 attempts calibrated on first answers, which is how detector thresholds are calibrated today. Throughout,
@@ -294,6 +307,45 @@ run's wrong-answer collision rate $c$. The gain appears where wrong answers scat
 \label{fig:coverage}
 \end{figure}
 
+\subsection{Against majority voting at matched compute}
+\label{sec:vote}
+The comparison above is against CAR, which looks at one sample at a time. That is the wrong baseline. Risk-controlled
+majority voting with three calls answers 55.4\% of questions at $\varepsilon=0.2$ on the main run, more than the
+value-conditioned rule (49.1\% at 3.09 calls on average); the earlier gain is mostly agreement, which voting captures
+without a checker. Table~\ref{tab:vote} compares certified consistency with voting at the same number of calls
+(five sample orders per question, 50 splits, same protocol). Over all six runs with this analysis, four budgets
+and $k\in\{2,3,4\}$, combo answers more in 41 of 72 cells, fewer in 15 and ties in 16 (both near zero, SmolLM2 and
+HotpotQA); the mean difference is +5.2 points (median +4.1). The gain is largest at tight budgets and few calls and
+small at $\varepsilon=0.2$, $k=3$ (+1.8 to +4.5). It is negative on HotpotQA, where the checker adds noise to an
+agreement signal that is itself weak, and on Phi-3.5 at $k=3,4$ for some budgets. Adaptive early stopping is valid
+(no cell above 8\% of splits) but answers less than vote@3 at similar mean cost, so we do not recommend it.
+
+\begin{table}[t]\centering\small
+\caption{Answered share, vote@$k$ $\to$ combo@$k$, at matched calls (50 splits); in brackets the share of splits
+breaking the budget (vote / combo). --: nothing certifiable.}
+\label{tab:vote}
+\setlength{\tabcolsep}{2.5pt}
+\begin{tabular}{lcc}\toprule
+run & $\varepsilon=0.15$, $k=3$ & $\varepsilon=0.2$, $k=2$\\\midrule
+Qwen2.5-1.5B / PRM & .396 $\to$ .573 [.06/.12] & .436 $\to$ .508 [.00/.02]\\
+Qwen2.5-Math / PRM & .661 $\to$ .771 [.04/.08] & .705 $\to$ .819 [.00/.18]\\
+Phi-3.5 / PRM & .260 $\to$ .227 [.00/.06] & .233 $\to$ .261 [.00/.10]\\
+Qwen2.5-1.5B / judge & .396 $\to$ .541 [.06/.04] & .436 $\to$ .472 [.00/.02]\\
+SmolLM2 / PRM & -- & --\\
+HotpotQA Qwen-7B / LD & -- & .113 $\to$ .022 [.20/.02]\\\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Validity.} Averaged over cells with coverage above 1\%, the share of splits breaking the budget is 1.8\% for
+voting, 5.0\% for combo (5 of 58 cells above 10\%, at most 18\%) and 2.0\% for adaptive. The checker alone (check@$k$)
+is \emph{not} reliable: 8.3\% on average and 15 of 48 cells above 10\%, up to 34\% (Qwen2.5-Math, $\varepsilon=0.2$, $k=2$).
+This metric overstates failures, because the held-out half's empirical risk is noisy: on the main run, measuring the
+risk at the chosen threshold on all questions instead brings every rule to at most 10\% of splits (combo at most 8\%,
+check@3 from 14\% to 10\% at $\varepsilon=0.15$). We could not repeat that check on the other runs (their raw samples
+are not in the repository), so the check-alone cells stay unexplained. With 50 correlated splits per cell and 58 combo
+cells, single cells at 12--18\% are of the size test noise produces ($\Prob(\ge9\text{ of }50\mid p=0.1)=0.06$), but more
+calibration questions are needed before claiming validity cell by cell.
+
 \subsection{Where the gain disappears, and why}
 \label{sec:collision}
 The primary pre-registered hypothesis for HotpotQA (a coverage gain at $\varepsilon=0.2$) failed: no rule certifies
@@ -315,16 +367,19 @@ The guarantee holds for traffic exchangeable with the calibration data; the labe
 checker's error rates transfer across generators, which failed for MiniCheck on Mistral-7B. Our per-question
 weighting of the confidence bound is an approximation (\S\ref{sec:theory}); empirical violation rates stayed within
 $\delta$ except one CAR cell at 12\%. Math gains come from four small generators and one dataset; the RAG evidence
-for value-conditioning is negative; HotpotQA answers were graded automatically against gold, not by people. Retry
+for value-conditioning is negative; HotpotQA answers were graded automatically against gold, not by people. Certified consistency beats voting by a few points at moderate
+budgets and loses on HotpotQA; its validity is supported on average, not in every cell, and the checker alone failed
+validity in some cells for reasons we have not isolated. Retry
 inflation itself is not our discovery. A live run with four API models (200 HotpotQA questions) was cut short by
 rate limits and is not reported.
 
 \section{Conclusion}
 In a generate--verify--retry loop the checker's ``yes'' gets less reliable with every retry, so a threshold
-calibrated on first answers does not keep its promise. Calibrating one threshold per attempt does, and the attempts a
-loop has already made are free evidence about how hard the question is: using them answers substantially more
-questions at the same guarantee wherever wrong answers scatter, and, as the collision condition predicts, nothing
-where they do not.
+calibrated on first answers does not keep its promise. Calibrating one threshold per attempt does. The attempts a
+loop has already made are evidence about how hard the question is, and most of that evidence is agreement:
+risk-controlled majority voting is the baseline to beat, and adding the checker to it (certified consistency) answers a
+few points more at the same guarantee and the same calls wherever wrong answers scatter, and nothing where they do
+not, as the collision condition predicts.
 
 \begin{thebibliography}{99}\small
 \bibitem{stroebl2026} B.~Stroebl, S.~Kapoor, and A.~Narayanan, ``The limits of inference scaling through resampling,'' arXiv:2411.17501, 2026.

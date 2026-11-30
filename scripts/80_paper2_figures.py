@@ -4,7 +4,7 @@ sample files of every pre-registered run and the stage 78 summaries.
   fig1  retry inflation: wrong share among checker passes (risk < 0.5), first attempt vs a retry after a rejection
   fig2  answered share at eps = 0.2: CAR vs value-conditioned posterior, with each run's wrong-answer collision rate
   `python scripts/80_paper2_figures.py cc` (stage 81 summaries only):
-  fig2_attempt  single bar, CAR and value-conditioned acceptance (disjoint folds) against randomised vote, exact
+  fig2_attempt  single bar, loop-level bar, CAR (disjoint folds) and VC-loop against randomised vote, exact
         population, eps = 0.2, with P(risk > eps) above each bar
   fig3  answered share at eps = 0.2 against total cost (FLOPs in generator calls) for randomised vote, k-normalised
         weighted vote and combo, per math run
@@ -155,8 +155,8 @@ def fig3() -> None:
 
 def fig2() -> None:
     """Attempt-indexed rules, exact population, eps = 0.2: answered share (bars) and P(risk > eps) (labels)."""
-    rules = (("single", "single bar", "#b8400f"), ("car", "CAR (folds)", "0.55"), ("vc", "value-cond. (folds)", "#3b7d3b"),
-             ("vote_rt@3", "vote@3 (rand.)", "0.25"), ("vote_rt@4", "vote@4 (rand.)", "0.1"))
+    rules = (("single", "single bar (invalid)", "#b8400f"), ("loop", "loop bar", "#2b4c7e"), ("car", "CAR (folds)", "0.6"),
+             ("vc_loop", "VC-loop", "#3b7d3b"), ("vote_rt@3", "vote@3 (rand.)", "0.25"))
     fig, ax = plt.subplots(figsize=(3.4, 2.2))
     w = 0.16
     for i, (label, d) in enumerate(CC_RUNS):
@@ -166,7 +166,7 @@ def fig2() -> None:
             ax.bar(x, r[rule]["coverage"], w, color=col, label=name if i == 0 else None)
             ax.text(x, r[rule]["coverage"] + 0.01, f"{r[rule]['p_violation']:.2f}", ha="center", fontsize=4.5, rotation=90)
     ax.set_xticks(range(len(CC_RUNS)))
-    ax.set_xticklabels([l for l, _ in CC_RUNS], fontsize=6)
+    ax.set_xticklabels([l.replace(" / ", "\n") for l, _ in CC_RUNS], fontsize=6)
     ax.set_ylabel(r"answered at $\varepsilon=0.2$", fontsize=7)
     ax.tick_params(labelsize=6.5)
     ax.set_ylim(0, 0.9)

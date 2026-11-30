@@ -16,7 +16,8 @@ Baselines, one tau for every attempt:
 Evaluation: leave one generator out (the held-out generator answers first, the other five are fallbacks;
 calibration never sees it), and in distribution (random halves of sources).
 
-Output: results/car/{logo.csv,in_distribution.csv,summary.md}, app/car.json
+Output: results/car/{logo.csv,in_distribution.csv,summary.md}, app/car.json (the shipped calibration: chain-level,
+i.e. the loop-level bar, since round 4; it was same-data CAR before)
 """
 from __future__ import annotations
 
@@ -66,11 +67,7 @@ def calibrate_car(S, H, w, eps, tau0=None) -> list:
 
 
 def calibrate_chain(S, H, w, eps) -> list:
-    b = []
-    for t in rc.TAUS:
-        acc, h, _ = deliver(S, H, [t] * K)
-        b.append(bound(w, h, acc, rc.DELTA))
-    return [rc.fixed_sequence(np.array(b), eps)] * K
+    return risk.loop_threshold(S, H, w, eps, rc.DELTA)
 
 
 def calibrate_car_folds(S, H, w, eps, rng) -> list:
@@ -173,13 +170,6 @@ def main() -> None:
           "", "## In distribution (50 random source halves)", "", b.to_markdown(index=False, floatfmt=".3f")]
     (OUT / "summary.md").write_text("\n".join(md) + "\n", encoding="utf-8")
 
-    ex = exact(df, models)
-    ex.to_csv(OUT / "exact.csv", index=False)
-    e = ex.groupby(["method", "eps"]).agg(p_violation=("violation", "mean"), mean_pi=("pi", "mean"),
-                                          coverage=("coverage", "mean"), calls=("calls", "mean")).reset_index()
-    md += ["", "## Exact population (200 i.i.d. calibration draws of half the sources; exact delivered rate)", "",
-           e.to_markdown(index=False, floatfmt=".3f")]
-    (OUT / "summary.md").write_text("\n".join(md) + "\n", encoding="utf-8")
     S, H, w = build_chains(df, models, models)
     # label-free failure correlation between generators (detector flags on the same question), for fallback order
     flags = df.assign(f=(df.score >= 0.5).astype(int)).pivot_table(index="source_id", columns="model", values="f")
@@ -187,14 +177,22 @@ def main() -> None:
     car = {"K": K, "delta": rc.DELTA, "corr": corr, "budgets": {},
            "calibration_scores": df[["score", "halluc"]].round(4).values.tolist()}
     for eps in rc.EPS:
-        taus = calibrate_car(S, H, w, eps)
+        # shipped: the loop-level bar (paper 2, Prop. 3 applied to the chain), not same-data CAR (round 4)
+        taus = calibrate_chain(S, H, w, eps)
         car["budgets"][str(eps)] = {"taus": taus, **{k: v for k, v in evaluate(S, H, w, taus).items() if k != "taus"}}
         # what the app may quote: held-out numbers (calibrate on one half of the sources, measure on the other)
-        h = ind[(ind.method == "CAR") & (ind.eps == eps)]
+        h = ind[(ind.method == "chain-level") & (ind.eps == eps)]
         car["budgets"][str(eps)].update({"heldout_pi": float(h.pi.mean()), "heldout_coverage": float(h.coverage.mean()),
                                          "heldout_violation_rate": float(h.violation.mean()), "heldout_splits": int(len(h))})
     if scores == "scores.csv":      # the app ships the LettuceDetect calibration
         (ROOT / "app" / "car.json").write_text(json.dumps(car, indent=2), encoding="utf-8")
+    ex = exact(df, models)
+    ex.to_csv(OUT / "exact.csv", index=False)
+    e = ex.groupby(["method", "eps"]).agg(p_violation=("violation", "mean"), mean_pi=("pi", "mean"),
+                                          coverage=("coverage", "mean"), calls=("calls", "mean")).reset_index()
+    md += ["", "## Exact population (200 i.i.d. calibration draws of half the sources; exact delivered rate)", "",
+           e.to_markdown(index=False, floatfmt=".3f")]
+    (OUT / "summary.md").write_text("\n".join(md) + "\n", encoding="utf-8")
     print(a.to_string(), "\n\n", b.to_string(), "\n\n", json.dumps(car, indent=1))
 
 

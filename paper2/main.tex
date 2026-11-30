@@ -404,7 +404,9 @@ normalising by the total weight (a question whose samples the judge all rejects 
 gets a large share): wvote-total answers 0.6\% with the judge, wvote 56.9\%. Randomising the vote threshold inside
 each share level does not help systematically (vote-rand@3 minus vote@3: $+2.7$, $+2.7$, $-2.4$ points, intervals
 spanning about $\pm0.4$); it helps at larger $k$ (vote-rand@8 .694 vs .646 on the main run) and hurts on HotpotQA,
-where share levels are coarse and the randomised score spreads acceptance into low-agreement questions.
+where share levels are coarse and the randomised score spreads acceptance into low-agreement questions. Because its
+effect depends on where the fixed-sequence search starts (\S\ref{sec:ac}), amendment~8 makes the deterministic
+vote the registered checker-free comparator and keeps vote-rand as an ablation.
 
 \textbf{Certified consistency is a negative result.} combo, the learned score we proposed, trails the k-normalised
 weighted vote in 27 of 36 exploratory math cells ($\varepsilon\in\{.1,.15,.2,.3\}$, $k\in\{2,3,4\}$, three runs), by
@@ -414,10 +416,11 @@ seven). The claim of our first version that combo wins with an LLM judge does no
 
 \textbf{At equal compute.} Priced in FLOPs, three checked samples cost 17.9 generator calls for Qwen2.5-1.5B with
 either checker, and 9.0 for Phi-3.5. Voting over all eight samples costs 8 and answers more than every checker rule at
-$k\le3$ on all three exploratory math runs (Fig.~\ref{fig:cost}; main run: vote-rand@8 .694 against wvote@3 .617, combo@3
-.596 and VC-loop .593 at 16.1). The break-even ratio is at most 0.67 generator calls for every checker rule at $k=3$ on
-these runs: a checker would have to cost less than two thirds of a generator call to pay for itself, against 2--5 for
-ours. On the pre-registered runs (Table~\ref{tab:conf}, last column) the checker rules and voting tie at equal FLOPs:
+$k\le3$ on all three exploratory math runs (Fig.~\ref{fig:cost}; main run: vote@8 .646 and vote-rand@8 .694 against
+wvote@3 .617, combo@3 .596 and VC-loop .593 at 16.1). Against the deterministic vote, the break-even ratio of the
+weighted vote and combo at $k=3$ is at most 1.0 generator call on these runs (0.67--1.0; it moves in steps of $1/3$
+because vote uses whole samples): a checker would have to cost less than about one generator call to pay for itself,
+against 2--5 for ours. On the pre-registered runs (Table~\ref{tab:conf}, last column) the checker rules and voting tie at equal FLOPs:
 no difference has an interval excluding 0, including R1 and R4, where the PRM costs about one generator call. Whether a checker much cheaper than the generator reverses this is the question of our
 1.5B-PRM runs (G2--G3), which were launched but had not finished at the time of writing.
 
@@ -562,11 +565,16 @@ answers with LettuceDetect risk below 0.02, 20--26\% are wrong, so the checker i
 
 \section{System}
 The rules run in \texttt{choke}, an OpenAI-compatible proxy: an application changes its base URL, and each response
-carries a certificate (budget, threshold) or a refusal. \emph{The shipped calibration is not the loop-level bar.} It
-is the same-data CAR of our first version (per-attempt thresholds fitted on the same RAGTruth questions), which no
-proposition in this paper covers; on RAGTruth it stayed within budget empirically and answers less than the loop-level
-bar (\S\ref{sec:attempt}). Its certificates should be read as empirical, not as the guarantee of
-Prop.~\ref{prop:fixed}; switching the proxy to the loop-level bar is future work.
+carries a certificate (budget, threshold) or a refusal. Since this version the shipped calibration is the loop-level
+bar: one threshold for all attempts, chosen by fixed-sequence Clopper--Pearson testing on the delivered answers of
+RAGTruth retry chains (LettuceDetect, $K=3$); the API is unchanged (the per-attempt list holds the same value $K$
+times). Earlier versions shipped same-data CAR, which no proposition covers. On 50 random halves of the RAGTruth
+sources (calibrate on one half, measure on the other) the shipped bar at $\varepsilon=0.2$ delivers 16.2\% wrong
+answers on average, answers 94.2\% of questions and exceeds the budget on 2 of 50 halves (same-data CAR: 14.6\%,
+89.9\%, 0 of 50). One approximation remains: a source contributes several chains (one per generator order), weighted
+to count once, and the bound uses the number of distinct sources as its sample size, which is not exactly
+Prop.~\ref{prop:fixed}'s one Bernoulli per question; the label-free first-attempt adaptation for a new generator is
+a heuristic on top. Certificates should be read with these caveats.
 
 \section{Limitations}
 The guarantees hold for traffic exchangeable with the calibration data. Our math generators are 1.5--7B models on

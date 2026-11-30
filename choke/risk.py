@@ -1,5 +1,6 @@
-"""Statistics behind the guarantee: per-attempt thresholds for a retry chain (CAR) and a label-free
-first-attempt threshold for a generator the calibration never saw (law-based shift adaptation)."""
+"""Statistics behind the guarantee: one loop-level threshold for a retry chain (calibrated on what the chain
+delivers; what the proxy ships), per-attempt thresholds (CAR; kept for comparison) and a label-free first-attempt
+threshold for a generator the calibration never saw (law-based shift adaptation)."""
 from __future__ import annotations
 
 import numpy as np
@@ -45,6 +46,17 @@ def bound(w, h, mask, delta) -> float:
         return np.nan
     # shortcut: distinct questions as n ignores within-question weighting; a cluster bootstrap is exact
     return cp_upper(int(np.ceil(n * (wt * h)[mask].sum() / wt[mask].sum())), n, delta)
+
+
+def loop_threshold(S, H, w, eps: float, delta: float = DELTA) -> list:
+    """Loop-level bar: one tau for every attempt, chosen by fixed-sequence testing on the chain's delivered
+    answers (the first attempt with S < tau), so the delivered rate itself is what is bounded. Returned as a
+    per-attempt list (all equal) to keep the Guard API."""
+    b = []
+    for t in TAUS:
+        acc, h, _ = deliver(S, H, [t] * S.shape[1])
+        b.append(bound(w, h, acc, delta))
+    return [fixed_sequence(b, eps)] * S.shape[1]
 
 
 def per_attempt_thresholds(S, H, w, eps: float, delta: float = DELTA, tau0: float | None = None) -> list:

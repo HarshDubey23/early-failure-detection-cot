@@ -71,3 +71,18 @@ def test_car_keeps_each_attempt_within_budget_when_retries_are_riskier():
         reach &= S[:, k] >= t
     assert taus[0] > 0                                          # it still answers
     assert car.evaluate(S, H, w, taus)["pi"] <= eps
+
+
+def test_loop_threshold_is_one_bar_and_holds_the_delivered_rate():
+    # the shipped calibration (round 4): one bar for every attempt, chosen on what the chain delivers
+    from choke import risk
+    rng = np.random.default_rng(2)
+    n = 6000
+    d = rng.random(n)
+    H = (rng.random((n, car.K)) < d[:, None]).astype(int)
+    S = np.clip(rng.normal(0.25 + 0.45 * H, 0.2), 0, 1)
+    w = np.stack([np.ones(n), np.arange(n)])
+    taus = risk.loop_threshold(S, H, w, 0.15)
+    assert len(set(taus)) == 1 and taus[0] > 0
+    assert car.evaluate(S, H, w, taus)["pi"] <= 0.15
+    assert taus == car.calibrate_chain(S, H, w, 0.15)

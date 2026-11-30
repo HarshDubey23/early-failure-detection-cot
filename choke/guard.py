@@ -1,4 +1,4 @@
-"""The runtime layer: wrap any generate/verify retry loop with retry-inflation-aware thresholds,
+"""The runtime layer: wrap any generate/verify retry loop with a loop-level threshold (calibrated on what the loop
 decorrelated fallbacks, abstention and a certificate."""
 from __future__ import annotations
 
@@ -32,7 +32,8 @@ class Result:
 class Guard:
     """models: name -> callable(prompt) -> text, in order of preference.
     verify: callable(prompt, text) -> risk score in [0, 1].
-    calibration: dict or path to the JSON written by scripts/74_car.py."""
+    calibration: dict or path to the JSON written by scripts/74_car.py (one loop-level bar per budget,
+    stored as a per-attempt list; per-attempt bars also work)."""
 
     def __init__(self, models: dict, verify: Callable, calibration, budget: float = 0.15):
         cal = json.loads(Path(calibration).read_text(encoding="utf-8")) if isinstance(calibration, (str, Path)) else calibration

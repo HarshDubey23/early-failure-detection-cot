@@ -241,7 +241,7 @@ def evidence():
         out["outcome"] = [{"policy": p, "halluc": lead(g.loc[p, "delivered_halluc_%"]), "coverage": lead(g.loc[p, "coverage_%"])}
                           for p in ("none", "block") if p in g.index]
         b = CAL["budgets"].get(DEFAULT_BUDGET, {})
-        if "heldout_pi" in b:   # choke as shipped: CAR bars at the default budget, measured on held-out sources
+        if "heldout_pi" in b:   # choke as shipped: the loop-level bar at the default budget, measured on held-out sources
             out["outcome"].append({"policy": "choke", "halluc": 100 * b["heldout_pi"], "coverage": 100 * b["heldout_coverage"]})
     return out
 

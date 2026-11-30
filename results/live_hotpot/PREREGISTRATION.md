@@ -1,0 +1,270 @@
+# Pre-registration: guaranteed retry loops on live HotpotQA answers
+
+Written on 2026-11-27, before any generation for this experiment. Nothing below changes after data collection;
+any deviation is reported as a deviation.
+
+## Question
+Do the strategies of stage 78 (math, PRM checker) carry over to a new domain (multi-hop RAG question answering),
+new generators and a new checker? In particular, does conditioning the acceptance rule on free evidence about the
+question's difficulty (agreement with earlier attempts) answer more questions at the same guarantee?
+
+## Data
+- 200 HotpotQA dev (distractor) questions, drawn with `random.Random(2026)`; file
+  `data/external/hotpotqa/sample200.jsonl`. Per question: the 2 gold supporting paragraphs and the first 2
+  distractor paragraphs, shuffled (same seed).
+- Generators (Groq API, free tier): `allam-2-7b` and `openai/gpt-oss-20b` (`reasoning_effort: low`).
+  Temperature 0.7, top_p 0.95, 4 independent samples per question per generator, max 120 output tokens
+  (gpt-oss: 600, its reasoning counts against it).
+- Prompt (fixed): the passages, the question, and the instruction to answer with only the short answer, or
+  "Unable to answer" if the passages do not contain it.
+
+## Labels and checker
+- Correct: SQuAD-normalised gold answer contained in the normalised answer, or token F1 >= 0.6.
+- Checker risk: LettuceDetect-base (`KRLabsOrg/lettucedect-base-modernbert-en-v1`), maximum sentence score of the
+  answer against the passages and question. A refusal ("Unable to answer") gets risk 1 (all questions are
+  answerable, so a refusal is never delivered as an answer).
+- Agreement (label-free): normalised exact match of the answer with an earlier attempt's answer.
+
+## Analysis (code: `scripts/78_strategy_tournament.py --samples ...`, unchanged otherwise)
+- Chains of K = 4 attempts = a generator's 4 samples in a random order (5 orders per question).
+- Strategies: single bar, CAR, agree (risk x 0.5 when agreeing), posterior (logistic model on risk, attempt,
+  agreement count, best earlier risk, risk x agreement; cross-fitted), stop (posterior + early abstention at
+  p < 0.05).
+- 50 random halves of the questions; delta = 0.1; budgets eps in {0.1, 0.15, 0.2, 0.3}. Each generator is analysed
+  separately and pooled (questions as units; a pooled chain belongs to one generator).
+
+## Hypotheses
+- H1. The single bar breaks its budget in more than 10% of splits for at least one generator at some eps.
+- H2. CAR and posterior break their budget in at most 10% of splits at every eps (validity).
+- H3 (primary). Pooled, at eps = 0.2: posterior answers more questions than CAR, 95% CI of the gain excluding 0.
+- H4. Retry inflation: among checker-passed answers (risk < 0.5), the wrong share is higher on retries after a
+  rejection than on first attempts (point estimate, with bootstrap CI reported).
+
+## Honest limits stated in advance
+200 questions is small; CIs will be wide. One checker family (LettuceDetect) is also the one that defines risk, but
+correctness comes from gold answers, so evaluation is independent of the checker.
+
+## Amendment 1 (2026-11-27, written before any data from the runs it adds)
+- Two more generators on the same 200 questions, same prompt and settings: `qwen/qwen3.8-27b` (thinking removed
+  from the answer) and `openai/gpt-oss-120b` (`reasoning_effort: low`, max 600 tokens).
+- A second math generator, `microsoft/Phi-3.5-mini-instruct`, on MATH-500 with the same Kaggle PRM pipeline
+  (8 samples, Math-Shepherd PRM), analysed with stage 78 unchanged. Hypotheses H2 and H3 apply to it as written.
+- Sensitivity of stage 78 on the existing math data, reported whatever it shows: K in {3, 5}; agreement discount
+  in {0.25, 0.5, 0.75}. These are robustness checks, not new hypotheses.
+- Observed before writing this (from the first answers, not from any analysis): allam-2-7b answers in full
+  sentences despite the instruction, so exact-match agreement will be rarer for it. The analysis is unchanged.
+
+## Amendment 2 (2026-11-27, written before any data from the runs it adds)
+Kaggle runs (2x T4 each), analysed with stage 78 unchanged; H2 and H3 apply to each as written.
+- Math, more generators (8 samples per MATH-500 problem, Math-Shepherd PRM, same pipeline as the first run):
+  `Qwen/Qwen2.5-Math-1.5B-Instruct` and `HuggingFaceTB/SmolLM2-1.7B-Instruct`.
+- Math, a different checker type: `Qwen/Qwen2.5-1.5B-Instruct` samples (8 per problem, new generation) scored by an
+  LLM judge, `Qwen/Qwen2.5-7B-Instruct`, risk = 1 - P("Yes") to "Is the final answer correct?" (Yes/No logprobs).
+- RAG at scale: 1,000 HotpotQA dev (distractor) questions drawn with `random.Random(2027)`, same 4-passage
+  construction and prompt as `scripts/79_live_hotpot.py`, 8 samples each (temperature 0.7, top_p 0.95,
+  max 120 tokens), generators `Qwen/Qwen2.5-7B-Instruct` and `microsoft/Phi-3.5-mini-instruct`. Checker: the
+  `lettucedetect` package with `KRLabsOrg/lettucedect-base-modernbert-en-v1`, risk = highest token hallucination
+  probability in the answer (refusals: risk 1). Correctness and agreement as in the main protocol. K = 4 attempts
+  drawn from the 8 samples, as in stage 78.
+
+## Amendment 3 (2026-11-30, written before any data from the runs it adds)
+Written while `harshitsaini1/cc-gsm8k-qwen15` and `harshitsaini1/cc-gsm8k-qwenmath15` are still running on Kaggle;
+none of their outputs has been downloaded or looked at. The new run below has not been launched yet. It responds to
+a review of the second paper: the certified-consistency rule (combo) was chosen after looking at the six earlier
+runs, so on those runs it is exploratory; these runs test it.
+
+### Runs (Kaggle, 2x T4, same pipeline as the two GSM8K kernels; code in `scripts/kaggle_cc/`)
+- R1 (new): `Qwen/Qwen2.5-7B-Instruct` on MATH-500, 8 samples per problem (vLLM, temperature 0.7, top_p 0.95,
+  max 1,024 new tokens, prompt "Please reason step by step, and put your final answer within \boxed{}"), graded
+  against gold with `math-verify`. Checkers: Math-Shepherd PRM (weakest step, P(correct)) and a
+  `Qwen/Qwen2.5-7B-Instruct` judge (P("Yes") to "Is the final answer correct?"). For R1 the judge is the generator
+  itself (self-verification); this is stated, not hidden. Kernel slug `harshitsaini1/cc-math500-qwen7b`.
+- R2, R3 (running): GSM8K test (1,319 problems), `Qwen/Qwen2.5-1.5B-Instruct` and `Qwen/Qwen2.5-Math-1.5B-Instruct`,
+  same settings and checkers.
+- Each (run, checker) pair is analysed separately: PRM (prm_min = prm) and judge (prm_min = judge).
+
+### Analysis (stage 81 as revised before these outputs are downloaded; any later change is a deviation)
+- Answers grouped by mathematical equivalence (`math-verify`), not raw strings; HotpotQA by SQuAD normalisation.
+- Rules at k samples: `vote@k` (plurality, ties broken at random, no checker), `wvote@k` (checker-weighted vote:
+  each sample weighs 1 - risk, deliver the heaviest answer, score = 1 - its weighted share), `check@k` (plurality
+  with lower-risk tie-break, score = lowest checker risk among its samples), `combo@k` (cross-fitted logistic on
+  vote share, that risk and distinct-answer share), `adaptive` (combo per k, per-k bars on disjoint folds).
+  Learn-then-Test, fixed sequence over 49 thresholds, exact Clopper-Pearson, delta = 0.1, one sample order per
+  calibration question.
+- Validity, exact-population check: the run's questions (x 20 random sample orders each) are the population;
+  200 calibration sets of n = half the questions are drawn i.i.d. with replacement; thresholds are set on each and
+  the exact population risk and coverage at those thresholds are computed. Reported per rule: P(risk > eps).
+- Coverage gains: mean over 200 two-level bootstrap replicates (resample the population of questions, then draw
+  a calibration set from it, measure on that population), with the 2.5-97.5 percentile interval.
+- **Primary cell, fixed now: eps = 0.2, k = 3** (three generator calls). Other cells are secondary.
+- Cost: generator calls plus checker calls, a checker call priced at N_checker / N_generator generator calls
+  (parameter ratio; both read the same solution tokens): 7.2 / 1.5 = 4.7 for the 1.5B generators, 7.2 / 7.6 = 0.95
+  for R1. vote@k is also computed for k up to 8 to compare at equal total cost.
+
+### Hypotheses
+- H5 (primary). At the primary cell, combo@3 answers more questions than wvote@3 (interval excludes 0). We expect,
+  from a reviewer's simulation on the first run, that it may not; either outcome is reported.
+- H6. At the primary cell, wvote@3 answers more questions than vote@3 (interval excludes 0).
+- H7. Under the exact-population check, every rule with mean coverage > 1% has P(risk > eps) <= 0.10 at every
+  eps in {0.1, 0.15, 0.2, 0.3} and k in {2, 3, 4}.
+- H8 (descriptive, no direction). At equal total cost (generator + checker), the coverage of vote@k' against
+  combo@3 and wvote@3, k' = the largest k <= 8 within the same cost.
+- H9. Retry inflation (H4) holds in R1-R3 with both checkers.
+- H10. The per-question wrong-answer collision c(q) (unbiased, from each question's wrong-answer histogram)
+  is lower on these math runs than on the HotpotQA runs (0.85-0.96 on the old metric).
+
+## Amendment 4 (2026-11-30, same day, before any output of the runs it names was seen)
+- Correction to amendment 3: the R1 configuration (`Qwen/Qwen2.5-7B-Instruct`, MATH-500, identical kernel code) was
+  already running as `harshdubey123/cc-math-qwen7b` (launched 04:49 UTC by a co-author, before amendment 3 was
+  written); none of its output has been seen. R1 is that kernel; no duplicate is launched. Everything else in
+  amendment 3 applies to it unchanged.
+- R4 (new, a second model family at 7B): `deepseek-ai/deepseek-math-7b-rl` on MATH-500, same kernel, settings,
+  grading, checkers (PRM and the Qwen2.5-7B-Instruct judge; here the judge is not the generator) and analysis as
+  R1. Checker ratio 7.2 / 6.9 = 1.0. Kernel `harshdubey123/cc-math500-dsmath7b`. H5-H10 apply to it as written.
+
+## Amendment 5 (2026-11-30, before any output of R1-R4 has been downloaded and before G2-G4 are launched)
+Written in response to a second review. At the time of writing R1-R3 are running and R4 is queued on Kaggle;
+none of their outputs has been seen. G2-G4 below have not been launched.
+
+### Analysis additions (stage 81 revision committed with or after this amendment; all secondary)
+H5-H10 are evaluated exactly as written in amendment 3, with the registered rules (in particular `wvote` scored by
+1 - W_top / sum(W)). Added as secondary rules, reported alongside:
+- `wvotek@k`: the same weighted vote scored by 1 - W_top / k (does not collapse when every weight is small).
+- `vote_rt@k`: checker-free vote whose score is 1 - share + U / k with U ~ Uniform(0, 1) independent of everything
+  (a randomised threshold inside each vote-share level; ordering of levels unchanged).
+- Attempt-indexed rules on one sample per attempt (K = 4), all with disjoint calibration folds as in Prop. 4:
+  `single` (one bar on first attempts, used at every attempt), `car` (one LTT threshold per attempt on the raw
+  checker risk, folds D_1..D_K, delta / K each), `vc` (value-conditioned: logistic on [risk, k, earlier agreeing
+  answers capped at 2, best earlier risk, risk x agreement] fitted on half of the calibration questions, per-attempt
+  thresholds on K disjoint folds of the other half). The earlier same-data versions are computed as ablations.
+  All are evaluated with the exact-population check of amendment 3.
+- math-verify comparisons: timeout raised from 5 s to 30 s; timeouts are counted and reported (they count as
+  "not equal").
+- Cost, secondary: FLOPs per call = 2 N (prompt + completion tokens) for the generator and 2 N (checker input
+  tokens) for a checker, with token counts from the samples; plus the break-even checker cost ratio (the cheapest
+  checker cost, in generator calls, at which vote_rt at equal cost matches the checker rule).
+
+### Added hypotheses
+- H11. At the primary cell (eps 0.2, k 3), wvotek@3 answers more than vote_rt@3 (two-level bootstrap interval
+  excludes 0), on R1-R4 and G2-G4 with every checker.
+- H12. Under the exact-population check at eps = 0.2, K = 4, `single` has P(risk > eps) > 0.10 and `car` and `vc`
+  have P(risk > eps) <= 0.10, on every PRM-checked MATH-500 run.
+- H13 (cost, G2/G3). With the 1.5B Skywork PRM as checker, the best checker rule at k <= 4 answers more than
+  vote_rt at equal FLOPs cost (interval excludes 0). We do not predict a direction; either outcome is reported.
+- H14 (G3). With 32 samples, vote_rt@k' at k' = 16 and 32 is compared with the best checker rule at equal FLOPs
+  cost; a checker-free confidence baseline (mean token log-prob of one sample, LTT-thresholded) is compared with
+  check@1. Descriptive.
+
+### New runs (code `scripts/kaggle_cc/cc2-*/`; 2x T4, vLLM, temperature 0.7, top_p 0.95, prompt as amendment 3)
+Checkers in all: `Qwen/Qwen2.5-Math-PRM-7B` (qprm, weakest step, P(correct)) and
+`Skywork/Skywork-o1-Open-PRM-Qwen-2.5-1.5B` (sky, weakest step reward). Each (run, checker) analysed separately.
+- G2 `harshdubey123/cc2-rescore-math500`: re-score the existing MATH-500 samples of Qwen2.5-1.5B and Phi-3.5-mini
+  (8 per problem; uploaded as the private Kaggle dataset `harshdubey123/cc-rescore-samples`) with both checkers.
+- G3 `harshitsaini1/cc2-math500-qwen15-n32`, `harshitsaini1/cc2-math500-qwen7b-n32`: 32 samples per MATH-500
+  problem from Qwen2.5-1.5B-Instruct and Qwen2.5-7B-Instruct (max 1,024 new tokens), with prompt/completion token
+  counts and token log-probs saved. Stage 81 is run with KV = 32 (vote up to 32) and the K = 4 checker rules.
+- G4 `harshdubey123/cc2-olympiad-qwen7b`: OlympiadBench OE_TO_maths_en_COMP (674 text-only English competition
+  problems, gold = the listed final answers), Qwen2.5-7B-Instruct, 8 samples, max 2,048 new tokens.
+H5-H7, H9-H12 apply to G2-G4 as to R1-R4; H13 to G2/G3; H14 to G3.
+Kaggle allows two concurrent GPU sessions per account; runs are launched as slots free up, in the order G2, G3
+(1.5B), G4, G3 (7B), and the lab notebook records which were launched.
+
+## Amendment 6 (2026-11-30, after a 5-replicate exploratory pass of the amendment-5 code on the old runs, before any output of R1-R4 or G2-G4 has been seen)
+The exploratory pass on the main run showed that disjoint folds per attempt leave too few calibration questions per
+fold (CAR answers 0.21 and the value-conditioned rule 0.00 at eps = 0.2, against 0.51 for the invalid single bar).
+Added, before any confirmatory data: **loop-level calibration**. One bar is applied at every attempt, and it is
+chosen by Learn-then-Test on the loop's *delivered* answers (per calibration question: delivered or not, and if
+delivered whether the first accepted answer is wrong; one Bernoulli per question, so Prop. 3 applies exactly):
+`loop` on the raw checker risk, `vc_loop` on the value-conditioned posterior (fitted on the other half).
+- H15. At eps = 0.2, K = 4, `loop` and `vc_loop` have P(risk > eps) <= 0.10 under the exact-population check on every
+  run, and `loop` answers more than `car` (interval excludes 0). Both are compared with vote_rt at matched
+  generator calls and at matched cost (descriptive).
+
+## Amendment 7 (2026-11-30, round 3 of review; G2-G4 are all still queued on Kaggle and no output of them exists)
+Written before any G2-G4 output exists (status checked 2026-11-30: all four kernels `QUEUED`). R1-R4 and the five
+earlier runs have been analysed; for every comparison below they are **exploratory**. G2-G4 are the confirmatory set.
+
+### New baseline: checker-free risk-controlled adaptive consistency (`ac_loop`)
+Sample one solution at a time from the same random order as the checker rules. From k = 2 on, stop when the
+randomised vote score of amendment 5 (1 - plurality share + U / k) is below a bar tau, and deliver the plurality
+answer (random tie-break); after Kmax samples without stopping, abstain. One bar for all k, chosen by Learn-then-Test
+on the loop's delivered answers (one Bernoulli per calibration question, exactly as `loop`, Prop. 3). No checker.
+`ac_loop@Kmax` is computed for every Kmax = 2..KV (KV = 8, or 32 on G3).
+
+### Quach et al. (conformal language modeling) baseline (`clm`), descriptive
+Sample up to K = 4; a sample enters the output set if its checker quality (P(correct)) is >= lambda_q and its answer is
+not equivalent to one already in the set; stop when the set's best quality is >= lambda_s, or at K. Loss = no correct
+answer in the set. lambda_q, lambda_s on a 10 x 10 grid {0, 0.1, ..., 0.9}; every configuration tested with a
+Clopper-Pearson bound on the miss rate (all calibration questions) at delta / 100 (Bonferroni); among valid
+configurations the one with the smallest mean set size on calibration is used. Reported: P(miss > eps), mean set
+size, share of singleton sets, mean calls. Its guarantee (set coverage, no abstention) differs from ours (risk of a
+single delivered answer), so no hypothesis compares coverage.
+
+### Estimands and intervals (stage 85)
+Thresholds on a finer grid: tau in {0.005, 0.010, ..., 0.995} (199 values), MIN_PASS 20, delta 0.1. Calibration on
+half the questions (i.i.d. draw), exact risk on the population of NC = 20 orders per question, as before.
+- Validity: 500 calibration draws; reported P(risk > eps), P(risk > eps + 0.02), mean, 90th percentile and maximum of
+  the delivered risk.
+- Coverage gains: the expected paired gain E[cov_A - cov_B] over calibration draws (both rules calibrated on the same
+  draw). 95% interval: 200 bootstrap resamples of the questions (outer), each averaging the paired difference over 20
+  calibration draws (inner); percentile interval. The spread of single-draw differences is reported separately.
+- Matched generator calls: `ac_loop@Kmax` with the smallest Kmax whose mean generator calls are >= those of
+  `vc_loop` (KV if none). Matched FLOPs: the smallest Kmax whose mean calls are >= the mean FLOPs cost of `vc_loop`
+  in generator-call units, calls x (1 + rho), with rho the stage-82 FLOPs ratio of that (generator, checker) pair
+  (KV if none). Both choices give the checker-free loop at least as much compute as `vc_loop`.
+
+### Hypotheses (confirmatory on every (run, checker) pair of G2-G4; eps = 0.2, K = 4)
+- H16. `vc_loop` answers more than `ac_loop` at matched generator calls (95% interval of the expected gain > 0).
+- H17. `vc_loop` answers more than `ac_loop` at matched FLOPs (95% interval of the expected gain > 0).
+- H18. `ac_loop` at both matched budgets has P(risk > eps) <= 0.10.
+- Decision rule: the paper claims that a checker beats checker-free adaptive consistency only if H17 passes on at
+  least two thirds of the confirmatory pairs; otherwise it states that checker-free adaptive consistency is at least
+  as good at equal FLOPs on these runs. Pairs whose generator accuracy exceeds 0.85 are reported but flagged as
+  saturated. A run whose kernel fails is reported as missing, not replaced.
+
+### Disclosure found while writing this amendment
+R4's stored solution texts are byte-level-encoded (vLLM returned raw byte-level tokens for deepseek-math: spaces as
+`Ġ`, newlines as `Ċ`; 3,990 of 4,000 samples). Its answers were extracted from the encoded text and its PRM scored the
+encoded text (no step breaks). Labels are regraded on CPU after decoding (stage 85 note); the R4 PRM scores cannot be
+repaired without a GPU, so R4 checker results are reported as compromised.
+
+## Amendment 8 (2026-11-30, round 4 of review; written and committed before any G2-G4 output was downloaded or seen)
+Status at the time of writing (checked 2026-11-30 at the start of this round): G2 (`cc2-rescore-math500`) and G3
+1.5B (`cc2-math500-qwen15-n32`) report `COMPLETE` on Kaggle, G3 7B and G4 report `RUNNING`. No output file of any of
+them has been downloaded, listed or opened; they are downloaded only after this amendment is committed.
+
+### Why
+The round-4 review found that the randomised vote score of amendments 5 and 7 (1 - share + U / k) makes the
+fixed-sequence Learn-then-Test search start at about 20 accepted questions that are a random subsample of the
+unanimous ones; one or two wrong answers in that small set push the Clopper-Pearson bound over eps and the search
+stops at a tiny bar (R1, AC@2: median bar 0.05). The randomised checker-free baselines were therefore far weaker than
+the deterministic score allows, and the "checker beats adaptive consistency by 20-55 points" result of round 3 was an
+artefact of that choice. The deterministic score is valid under Prop. 3 (any fixed score; ties only coarsen the
+grid). This amendment replaces it everywhere a checker-free baseline is compared with a checker rule.
+
+### Changes (stage 85, stage 81)
+- `ac_loop` (amendment 7) now uses the deterministic score 1 - share (plurality share among the first k samples,
+  ties for the plurality answer broken by the stored random key, as `vote`). Everything else is unchanged (one bar for
+  all k >= 2, LTT on delivered answers, Kmax = 2..KV). The randomised version is kept as an ablation `ac_rt@Kmax`
+  (Kmax <= 8). H16-H18 are evaluated with the deterministic `ac_loop`; nothing else in them changes.
+- Stage 81: every comparison that used `vote_rt` as the checker-free comparator (H11, H13, H14 and the break-even
+  checker cost) now uses the deterministic `vote` (score 1 - share). `vote_rt` remains in the tables as an ablation.
+- Frontiers (stage 85, descriptive): `loop` and `vc_loop` are also computed with attempt budgets K' in {2, 3, 4, 6, 8}
+  (sequential features computed for KV attempts; the value-conditioned logistic refitted for each K'), next to
+  `ac_loop@Kmax` for every Kmax. Reported: answered share against mean generator calls and against mean FLOPs cost
+  (calls x (1 + rho) for checker rules), at eps = 0.2. H16/H17 keep `vc_loop` at K = 4 as registered.
+- Break-even checker cost (stage 85, descriptive): rho* = c_AC(cov_vc) / calls_vc - 1, where cov_vc and calls_vc are
+  `vc_loop`'s mean coverage and calls and c_AC(c) is the smallest mean call count at which the AC frontier
+  (linear interpolation between adjacent Kmax, achievable by randomising Kmax) reaches coverage c. The checker is
+  worth its cost only if its cost per call, in generator calls, is below rho*. rho* < 0 means adaptive consistency
+  reaches the same coverage with fewer generator calls even if the checker were free. Matched generator calls is the
+  latency-optimistic comparison for the checker (its prefill assumed free); matched FLOPs is the FLOPs comparison.
+- CLM (amendment 7) stays descriptive and is removed from the headline: its registered loss (no correct answer in the
+  set, unconditionally) is not the selective risk the other rules control. Specialised to selective delivery (one
+  delivered answer, risk conditional on delivery, one bar) it is the `loop` rule, which is reported.
+
+### Not changed
+eps, delta, grid, MIN_PASS, NC, N_VAL, bootstrap sizes, the matched-budget rules, the decision rule of amendment 7,
+the saturation flag, and the treatment of failed kernels. R1-R4 and the five earlier runs stay exploratory; their
+numbers in the paper are recomputed with this amendment and the earlier (randomised) numbers are reported as
+superseded.

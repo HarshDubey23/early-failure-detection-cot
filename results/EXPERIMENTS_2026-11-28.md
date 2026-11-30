@@ -1,0 +1,334 @@
+# Pre-registered experiments, results as of 2026-11-28
+
+Protocol: `results/live_hotpot/PREREGISTRATION.md` (main text + amendments 1 and 2, all written before the data
+they cover). Analysis: `scripts/78_strategy_tournament.py` (50 question-halves, delta = 0.1, K = 4); retry inflation
+(H4) at checker risk < 0.5. Raw samples: `data/external/exp_runs/` (gitignored; Kaggle outputs).
+
+## Runs
+
+| run | generator | domain | checker | accuracy | checker AUROC | status |
+|---|---|---|---|---|---|---|
+| math-1 | Qwen2.5-1.5B-Instruct | MATH-500 x 8 | Math-Shepherd PRM | 0.529 | 0.837 | analysed (stage 78 main) |
+| math-2 | Qwen2.5-Math-1.5B-Instruct | MATH-500 x 8 | Math-Shepherd PRM | 0.721 | 0.772 | analysed |
+| math-3 | SmolLM2-1.7B-Instruct | MATH-500 x 8 | Math-Shepherd PRM | 0.193 | 0.870 | analysed; too weak to certify anything at 15-20% |
+| math-4 | Phi-3.5-mini-instruct | MATH-500 x 8 | Math-Shepherd PRM | 0.457 | 0.818 | analysed |
+| judge | Qwen2.5-1.5B-Instruct | MATH-500 x 8 | Qwen2.5-7B judge P(yes) | 0.529 | 0.922 | analysed (fixed rerun; the first run was invalid: surface forms of "Yes"/"No" overwrote each other, AUROC 0.177) |
+| rag-1 | Qwen2.5-7B-Instruct | HotpotQA 1,000 x 8 | LettuceDetect (token max) | 0.511 | 0.861 | analysed |
+| rag-2 | Phi-3.5-mini-instruct | HotpotQA 1,000 x 8 | LettuceDetect (token max) | 0.726 | 0.551 | analysed |
+| live | allam-2-7b, gpt-oss-20b/120b, qwen3.8-27b | HotpotQA 200 x 4 | LettuceDetect | | | Groq collection incomplete (daily limits) |
+
+## Hypotheses
+
+**H4, retry inflation (wrong share among checker passes, first attempt vs retry after a rejection):** holds in every run.
+
+| run | first attempt | retry |
+|---|---|---|
+| math-1 (stage 75) | 0.313 [0.284, 0.340] | 0.594 [0.550, 0.634] |
+| math-2 | 0.203 [0.170, 0.234] | 0.469 [0.399, 0.539] |
+| math-3 | 0.448 [0.389, 0.509] | 0.638 [0.585, 0.694] |
+| math-4 | 0.306 (n = 1,228) | 0.566 (n = 615) |
+| judge | 0.240 (n = 1,629) | 0.618 (n = 511) |
+| rag-1 | 0.202 [0.175, 0.229] | 0.347 [0.267, 0.432] |
+| rag-2 | 0.261 [0.236, 0.287] | 0.394 [0.276, 0.516] |
+
+**H1, a single bar breaks its budget in > 10% of splits:** math yes (math-1: 38-76% across eps; math-2: 36-56%);
+math-4: 12% at eps 0.2, 62% at 0.3. HotpotQA no (the single bar is either infeasible or valid there).
+
+**H2, validity of CAR and posterior (<= 10% of splits):** posterior holds in every run and budget. CAR fails once
+(math-2, eps = 0.2: 12%).
+
+**H3 (primary), posterior answers more than CAR at eps = 0.2:**
+- math-1: +14.5 [+13.0, +16.1]; math-2: +14.7 [+11.5, +17.8] (and +20.6 [+15.5, +25.8] at eps = 0.15). Holds.
+- judge (LLM-judge checker): +44.6 [+40.5, +47.9] (47.8% answered vs CAR's 3.2%); +43.1 at eps 0.15; -3.5 [-4.7, -2.5] at eps 0.3; single bar breaks in 28% (eps 0.2) and 88% (eps 0.3) of splits. Holds at 0.15 and 0.2.
+- math-4: +22.8 [+18.4, +27.1] (29.0% answered vs CAR's 6.2%); +12.6 [+8.9, +16.5] at eps 0.15. Holds.
+- math-3: no coverage for any method at 15-20% (generator too weak). Not informative.
+- HotpotQA (rag-1, rag-2, pooled): nothing is certifiable at eps <= 0.2 by any method (among answers with risk
+  < 0.02 the wrong rate is already 20-26%). At eps = 0.3: rag-1 -5.2 [-10.2, -1.4], rag-2 +3.5 [-11.2, +18.4].
+  **H3 fails for HotpotQA.**
+
+## Why it fails on HotpotQA: a prediction of the theory, checked
+
+Agreement among resamples is evidence of correctness only if wrong answers rarely repeat (collision rate c small)
+while correct ones do. Measured share of answers that repeat another sample's answer for the same question:
+
+| run | wrong answers (c) | correct answers | posterior gain at eps 0.2 |
+|---|---|---|---|
+| math-1 | 0.29 | 0.97 | +14.5 |
+| math-2 | 0.49 | 0.99 | +14.7 |
+| math-3 | 0.23 | 0.80 | (no coverage) |
+| math-4 | 0.33 | 0.96 | +22.8 |
+| rag-1 | 0.96 | 0.98 | not certifiable (eps 0.3: -5.2) |
+| rag-2 | 0.85 | 0.91 | not certifiable (eps 0.3: +3.5, n.s.) |
+
+On multi-hop RAG the model repeats the same wrong entity across samples (a misreading of the passages is a
+property of the question, not of the sample), so agreement carries no information, exactly as the collision
+condition predicts. In math, wrong derivations scatter and agreement separates correct from wrong.
+
+## What this supports and what it does not
+- Supported: retry inflation in 5 runs, 2 domains, 2 checker families; validity of attempt-indexed risk control;
+  value-conditioned acceptance gains of ~15-21 points of coverage on math with 2 generators; a falsifiable
+  condition (low wrong-answer collision) that predicts where the gain appears and where it does not.
+- Not supported: any gain from agreement on multi-hop RAG; certification of short HotpotQA answers at <= 20% with
+  LettuceDetect (its scores separate wrong short answers poorly: AUROC 0.55 for Phi-3.5).
+- Pending: the live Groq runs (3 of 4 models stopped at the free tier's daily limit).
+
+## 2026-11-30: stage 81 pooled over all six runs (certified consistency)
+
+All six stage-81 runs are complete (40 rule x eps rows each); hotpot_phi35 has no stage-81 run.
+Pooled over the 72 (run, eps, k) cells, combo@k vs vote@k at matched calls: combo answers more in 41,
+fewer in 15, tie 16 (both ~0 coverage, mostly SmolLM2 and HotpotQA at eps <= 0.15); mean gain +5.2 points,
+median +4.1. Biggest gains: Qwen-1.5B PRM eps 0.15 k=3 (57.3% vs 39.6%), Qwen-Math-1.5B eps 0.1 k=2 (44.6% vs 15.4%).
+Losses: Phi-3.5 k=3/4 at eps 0.1-0.2, HotpotQA Qwen-7B eps 0.3 (by 1-3 points).
+
+Validity (share of 50 splits where the held-out-half risk exceeds eps, cells with coverage > 1%):
+vote mean 0.018 (2 of 51 cells > 0.1), combo 0.050 (5 of 58, max 0.18), adaptive 0.020 (0 of 18),
+check-alone 0.083 (15 of 48, max 0.34).
+
+Caveat on the metric: the held-out half is finite, so its empirical risk is noisy and the rate overstates
+P(true risk > eps). Stage 81 now also reports the rate with the risk measured on all questions at the chosen
+thresholds (all-data proxy; it includes the calibration half, so it is optimistic in the other direction).
+On the main run (prm_samples.jsonl, the only raw file in the repo) the numbers reproduce exactly and every
+rule is <= 0.10 on the all-data rate (combo max 0.08, check@3 0.10). The other five runs need the Kaggle
+outputs to recompute; until then their check-alone cells above 0.1 (up to 0.34 on Qwen-Math-1.5B) stay
+unexplained and check-alone must not be presented as valid.
+
+Verdict: combo@k (vote share + checker risk + distinct share) is the method to lead with. It beats risk-
+controlled majority voting at matched compute on 4 of 5 math runs with signal; its validity slips (<= 0.18 on the
+noisy metric) are of the size test-half noise produces (P(>= 9 of 50 | p = 0.1) = 0.06 for one cell; 58 cells tested).
+The checker alone is not trustworthy. Adaptive early stopping is valid but does not beat vote@3.
+
+## 2026-11-30 (later): response to review — weighted vote, equivalence grouping, exact-population validity
+
+Pre-registration first: amendments 3 and 4 in `results/live_hotpot/PREREGISTRATION.md` (committed and pushed
+before any new kernel was launched and before the GSM8K outputs were downloaded). Primary cell fixed: eps 0.2, k 3.
+
+### Kaggle runs
+| slug | config | status at writing |
+|---|---|---|
+| harshitsaini1/cc-gsm8k-qwen15 | GSM8K, Qwen2.5-1.5B, PRM + judge (R2) | running (not downloaded) |
+| harshitsaini1/cc-gsm8k-qwenmath15 | GSM8K, Qwen2.5-Math-1.5B, PRM + judge (R3) | running |
+| harshdubey123/cc-math-qwen7b | MATH-500, Qwen2.5-7B, PRM + self-judge (R1) | running (launched 04:49 by a co-author, before amendment 3; identical config, adopted as R1 in amendment 4) |
+| harshdubey123/cc-math500-dsmath7b | MATH-500, deepseek-math-7b-rl, PRM + Qwen-7B judge (R4) | queued (pushed by me; expected 3-5 h) |
+`kernels push` on harshitsaini1 was refused by Kaggle ("Maximum batch GPU session count of 2 reached"), not by the
+proxy. Kernel code: `scripts/kaggle_cc/`.
+
+### Stage 81 rewritten (`scripts/81_certified_consistency.py`)
+- Answers grouped by `math-verify` equivalence (+ light string normalisation); HotpotQA by SQuAD normalisation.
+  Main run: questions whose correct samples were split across string variants 30/388 raw -> 0/388; Phi-3.5 29 -> 1.
+  Groups that mix correct and wrong labels (grader inconsistency): 2 (main), 0 (Phi-3.5).
+- New rules: `vote@k` checker-free with random ties (k up to 8), `wvote@k` (weights 1 - risk, deliver heaviest,
+  score 1 - weighted share), `combo2@k` ablation (no distinct share). Adaptive now uses disjoint folds per k.
+- Validity: exact-population check (200 i.i.d. calibration draws of n = Q/2 from the empirical population of
+  questions x 20 sample orders; exact risk). Gains: 200 two-level bootstrap replicates.
+- Cost: checker call priced at the parameter ratio (4.7 Qwen-1.5B/PRM, 4.9 judge, 1.9 Phi-3.5/PRM, ~0.02-0.04 LD).
+- Rerun on the 5 runs with raw data: math_qwen15_prm, math_judge_qwen15, math_phi35, hotpot_qwen7b, hotpot_phi35.
+  The math_qwenmath15 and math_smollm2 summaries are the old format (raw data not reachable) and are superseded.
+- Note: the judge run's samples are identical to the main run's (same answers and correctness; only the checker differs).
+
+### Results at the primary cell (eps 0.2, k 3; answered share, exact population)
+| run | vote@3 | wvote@3 | combo@3 | vote@8 | combo - wvote | wvote - vote |
+|---|---|---|---|---|---|---|
+| Qwen-1.5B / PRM | .530 | .627 | .594 | .656 | -.035 [-.23, +.08] | +.110 [-.01, +.25] |
+| Qwen-1.5B / judge | .530 | .003 | .593 | .656 | +.593 [+.36, +.78] | -.510 [-.66, -.35] |
+| Phi-3.5 / PRM | .343 | .461 | .421 | .521 | -.029 [-.35, +.10] | +.114 [.00, +.21] |
+| HotpotQA Qwen-7B / LD | .174 | .050 | .104 | .293 | | |
+| HotpotQA Phi-3.5 / LD | .000 | .000 | .010 | .030 | | |
+Averages over 24 PRM cells (4 eps x k 2-4): combo - wvote -1.6 (combo behind in 18, ahead in 6); wvote - vote +7.1
+(ahead 21, behind 0); combo - vote +5.5. combo - combo2 = 0.0 everywhere on math (distinct share adds nothing).
+Judge checker: wvote collapses (judge P(yes) nearly binary; 44% of wrong answers < 0.01, 26% > 0.9); cause not isolated.
+At equal total cost vote@8 (cost 8) beats every checker rule at k <= 3 on all three math runs and ties wvote@4
+(cost 22.8) on the main run.
+Validity (exact): max P(risk > eps) over cells with coverage > 1%: vote 0.095, wvote 0.10, check 0.085, combo 0.075,
+adaptive 0.065; no cell above 0.10. The old check-alone violations (up to 0.34) do not reappear on these runs.
+Collision c(q) (unbiased, wrong-answer histograms): 0.15 / 0.15 / 0.17 math, 0.92 / 0.71 HotpotQA.
+
+Verdict, honestly: with a PRM, the checker-weighted vote is the best checker-using rule and our combo is
+exploratory and not better; with an LLM judge combo is the only checker rule that works. Counting checker compute,
+plain voting with more samples is at least as good. The paper is repositioned accordingly (headline +17.7 withdrawn).
+
+### Citations
+HF papers API: 2411.17501 = Stroebl, Kapoor, Narayanan, "Inference Scaling fLaws" (2024) — bib fixed.
+2602.05370, 2610.23255, 2602.01637, 2509.23007: not found on HF (API or title search); arxiv.org unreachable;
+removed from the paper with the claims that rested only on them. Verified and added: 2405.01563 (conformal
+abstention), 2401.10480 (ESC), 2305.11860 (Adaptive-Consistency), 2208.02814 (CRC), 2407.21787 (Large Language
+Monkeys), 2408.03314 (Snell et al.). Conformal Alignment (Gui, Jin, Ren, NeurIPS 2024) and Jin & Candes (JMLR 2023)
+are not indexed on HF; cited by venue without an arXiv id.
+
+### Theory
+Prop. 2 split into Prop. 3 (fixed-k rules, one order per question, exact) and Prop. 4 (attempt-indexed, disjoint
+folds, delta/(K-1) each); the paper now says the CAR/value-conditioned numbers come from the same-data version that no
+proposition covers. Cor. "optimal acceptance" removed; Prop. 1 described as elementary; collision prop is a bound,
+used descriptively.
+
+### Open
+H5-H10 await R1-R4; retry inflation (H9) for them needs stage 78/80 once downloaded. CAR and RAGTruth results still
+from the same-data implementation (not rerun with folds).
+
+## 2026-11-30 (round 2 of review): exact checks everywhere, loop-level calibration, R1-R4 analysed
+
+### Code
+- Stage 81: `wvotek` (score 1 - W_top / k), `vote_rt` (checker-free, 1 - share + U / k), loop rules on one sample per
+  attempt: `single` (bar on first answers), `loop` (one bar, LTT on the loop's delivered answers; Prop. 3 exact),
+  `car` / `vc` (per-attempt bars on K disjoint folds, Prop. 4), `vc_loop`, same-data ablations. math-verify timeout
+  5 s -> 30 s, timeouts counted (10 / 10,060 on the Qwen-1.5B samples, 0 elsewhere). Break-even checker cost.
+  `--kv` for >8 samples.
+- Stage 82: FLOPs ratio from token counts (Qwen-1.5B/Shepherd 4.95, Qwen-1.5B/judge 5.02, Phi-3.5/Shepherd 2.01).
+- Stage 74: RAGTruth exact-population check (200 i.i.d. draws of half the sources) + fold CAR.
+- Stage 83: retry inflation on R1-R4 (H9). Stage 84: hypothesis table (`results/certified_consistency/hypotheses.md`).
+- Amendments 5 (secondary rules, FLOPs, H11-H14, runs G2-G4) and 6 (loop-level, H15) committed before any R1-R4 output
+  was downloaded. Amendment 6 was written after a 5-replicate exploratory pass on the old runs showed fold rules starve.
+
+### Exploratory runs, exact population, eps 0.2
+- Single bar P(risk > eps): main run .33/.54/.73 at eps .15/.2/.3 (paper v1 said 38/66/76 on the split metric);
+  judge .39, Phi .28. Loop bar max P .09 over all runs and budgets; fold CAR valid but answers .109 (main) vs loop .433;
+  VC-loop .593 (main), .592 (judge, where loop on raw risk certifies nothing), .440 (Phi).
+- RAGTruth: answer-level bar breaks in 12.5-20% (LD) / 19.5-36.5% (MiniCheck) of draws at eps <= 0.2; chain-level
+  (= loop) <= 0.5% and answers more than same-data CAR (LD .939 vs .892, MC .729 vs .628) and fold CAR (.733, .350).
+- Voting, k = 3: wvotek - vote +9.3 / +5.9 / +12.7 points (all intervals include 0). Judge collapse was the
+  total-weight normalisation: wvote-total .006, wvotek .569. vote_rt@3 vs vote@3 +2.7/+2.7/-2.4 (n.s.; reviewer's
+  +5.4 not reproduced with U/k jitter); vote_rt@8 .694 vs vote@8 .646 (main). combo trails wvotek in 27/36 math cells.
+- Cost: vote_rt@8 (cost 8) .694 vs wvotek@3 .617 (cost 17.9); break-even checker cost <= 0.67 generator calls.
+
+### Pre-registered R1-R4 (all four kernels complete; R4's judge pass failed: prompt > 3,072-token context)
+| run | H5 | H6 | H7 | H9 | H10 | H11 | H12 | H15 |
+|---|---|---|---|---|---|---|---|---|
+| R1 Qwen-7B MATH / PRM | fail | pass | pass (.07) | pass | pass | fail | pass | fail |
+| R1 / judge (self) | fail | fail | fail (.11) | pass | pass | fail | pass | fail |
+| R2 Qwen-1.5B GSM8K / PRM | fail | pass | fail (.13) | pass | pass | pass | pass | pass |
+| R2 / judge | fail | pass | fail (.13) | pass | pass | pass | pass | fail |
+| R3 Qwen-Math-1.5B GSM8K / PRM | fail | fail | pass (.10) | pass | pass | pass | fail | fail |
+| R3 / judge | fail | fail | fail (.11) | pass | pass | fail | fail | pass |
+| R4 deepseek-math-7b MATH / PRM | fail | fail | fail (.11) | pass | pass | fail | pass | fail |
+H7 failures are 0.11-0.13 for check@k / wvote at eps <= 0.15 out of ~70 cells (MC s.e. ~0.02): consistent with
+delta = 0.1 but failed as registered. H8: wvote@3 - vote at equal cost from -0.27 to +0.02, no interval excludes 0.
+H15 fails mostly on "loop > CAR" (loop rules themselves valid everywhere, max P .09). R3 is saturated (86% accuracy).
+Inflation (first -> retry): R1 PRM .21 -> .44, judge .13 -> .61; R2 .11 -> .29, .17 -> .41; R3 .07 -> .27, .09 -> .31;
+R4 .39 -> .66.
+
+### Kaggle
+`kaggle datasets create` works through the wrapper: private dataset `harshdubey123/cc-rescore-samples` (the
+Qwen-1.5B and Phi-3.5 MATH-500 samples). Launched 2026-11-30 after R1-R4 finished (all four queued at last check):
+G2 `harshdubey123/cc2-rescore-math500`, G4 `harshdubey123/cc2-olympiad-qwen7b`, G3 `harshitsaini1/cc2-math500-qwen15-n32`,
+`harshitsaini1/cc2-math500-qwen7b-n32`. Kernel code untested on GPU (Skywork PRM via its GitHub inference repo,
+Qwen2.5-Math-PRM-7B via trust_remote_code). github.com and datasets-server.huggingface.co are blocked from this
+container (not needed: the kernels fetch from Kaggle).
+
+### Paper
+Rewritten as a diagnostic paper ("Calibrate the loop, not the answer"): single bar breaks; loop-level calibration fixes
+it; voting is the rule to beat at equal compute; combo is a negative result. Old Tables 1-2 (same-data CAR/VC, split
+metric) and fig2_coverage removed. Open: G2-G4 (cheap-checker cost question, 32 samples, OlympiadBench), the shipped
+app calibration is still same-data CAR.
+
+## 2026-11-30 (round 3 of review): checker-free AC loop, CLM, exceedance, FLOPs for R1-R4, R4 repair
+
+### Pre-registration
+Amendment 7 committed (5bc7271) while all four G2-G4 kernels were `QUEUED` (no output exists): `ac_loop` (checker-free
+adaptive consistency, loop-level LTT), `clm` (Quach et al.), finer grid (199), exceedance statistics, expected-gain
+intervals (200 question resamples x 20 calibration draws), matched calls / matched FLOPs; H16 (VC-loop > AC at matched
+calls), H17 (at matched FLOPs), H18 (AC valid); decision rule: claim a checker win only if H17 passes on >= 2/3 of the
+G2-G4 pairs. R1-R4 and the old runs are exploratory for all of this.
+
+### Found: R4 texts were byte-level encoded
+vLLM returned deepseek-math-7b-rl's outputs as raw byte-level tokens (`Ġ` = space, `Ċ` = newline) in 3,990/4,000
+samples. Stage 86 decodes, re-extracts and regrades: 72 labels change, accuracy 0.445 -> 0.461. The Math-Shepherd PRM
+scored the encoded text (no newlines, so one "step"); cannot be redone on CPU. R4 checker results flagged as
+compromised in the paper. Stages 81/83/85 now use the regraded file. R4 single bar P(viol) 0.20 -> 0.33; inflation
+0.373 -> 0.645 (was 0.390 -> 0.662).
+
+### FLOPs for R1-R4 (stage 82 extended; PRM input capped at the kernels' 2,048 tokens)
+R1 PRM 1.00, R1 judge 1.01, R2 4.95 / 5.06, R3 4.92 / 5.06, R4 1.11 (decoded texts). The previous summaries used the
+parameter ratios (0.95 / 1.0 / 4.7 / 4.95 / 1.04) under the name FLOPs. Stage 81 rerun on all seven R pairs with these:
+R1 equal-cost vote moves from 5 to 6 samples (wvote@3 - vote@6 = -0.001 [-0.08, +0.09]); everything else unchanged
+except R4 (regraded).
+
+### Hypotheses, corrected scope
+H12 was registered for PRM-checked MATH-500 runs only: R1 PRM and R4 PRM, both pass (2/2). Exploratory elsewhere:
+pass R1 judge, R2 PRM, R2 judge; fail R3 x2. H7 now passes on R1 PRM (max 0.070) and R3 PRM; fails on 5/7 (0.11-0.13).
+
+### Stage 85 (exploratory), eps 0.2
+See results/loop_baselines/*/summary.md and paper Table 5. VC-loop minus AC loop at matched generator calls: +0.20 to
++0.55, all intervals > 0 (AC needs >= 2 samples; VC-loop stops at 1.3-3.5). At matched FLOPs: -0.036 (R2 judge, [-0.062, +0.001]) to +0.027, no
+interval excludes 0; the AC loop at Kmax = 8 usually spends less compute than VC-loop (R1: 3.0 vs 3.6; Qwen-1.5B MATH:
+4.7 vs 15.9). Raw-risk loop bar loses to AC at matched FLOPs on the three old MATH runs and R1 PRM. AC valid
+everywhere (max P(viol) 0.10). CLM: at eps 0.2 on MATH-500 almost never certifies (unconditional miss rate, pass@4 0.84
+on R1); on GSM8K sets of ~1 answer. Single-bar exceedance, R1 PRM: P(risk > eps) 0.66, P(risk > eps + .02) 0.34, mean
+0.207, p90 0.240, max 0.267. Paired single-draw differences remain wide; expected-gain intervals are informative
+(e.g. vc_loop - loop on R1 PRM +0.151 [+0.088, +0.215]).
+
+### Theory
+New Prop. (calibration size): (i) per-attempt bars with K folds: attempt k gets any bar with prob <= n r_k / (K m*),
+m* = max(20, ceil(log(delta/K)/log(1-eps))); (ii) sufficient margin for the loop bar c / sqrt(n q); (iii) per attempt
+c_K / sqrt(n q_k / K). Proved with Markov, Chernoff and Hoeffding (CP bound <= Hoeffding bound).
+
+### Kaggle
+All four G2-G4 kernels still `QUEUED` on both accounts (checked twice during the round). G2's input glob was made
+mount-agnostic and fail-fast locally, but could not be pushed: both accounts at 2 sessions. If the queued G2 version
+finds no input under /kaggle/input/cc-rescore-samples/, it will produce empty outputs; relaunch with the committed fix.
+
+### Paper
+Abstract/intro/limitations/conclusion rewritten around: single bar overshoots modestly but systematically; loop bar
+valid; calibration-size proposition; checker wins per generator call, ties per FLOP (exploratory). R1 timing corrected
+(launched before amendment 3; amendment 4 disclosed). §System states that the shipped calibration is same-data CAR.
+Formal comparison with CLM added.
+
+## 2026-11-30 (round 4 of review): deterministic AC score, frontiers, break-even cost, G2/G3 checker failure
+
+### Pre-registration
+Amendment 8 committed (c707e14) before any G2-G4 output was downloaded. At the start of the round G2 and G3 1.5B
+reported COMPLETE, G3 7B and G4 RUNNING. Amendment 8: the checker-free baselines (ac_loop, and vote in place of
+vote_rt in H11/H13/H14 and the stage-81 break-even) use the deterministic score 1 - share; frontiers over attempt
+budgets; break-even checker cost rho*; CLM out of the headline.
+
+### Why the round-3 headline was wrong
+The randomised score 1 - share + U/k puts a random subsample of unanimous questions at the start of the
+fixed-sequence search (~20 accepted); one or two wrong among them push the CP bound over eps and the search stops at
+a tiny bar (R1 AC@2 median bar 0.05). Quick check on R1/PRM (stage 85 --quick): AC@2 .697 deterministic vs .461
+randomised; AC@3 .815 at 2.30 calls. The "+20 to +55 points per generator call" was an artefact.
+
+### G2 / G3 1.5B: both checkers failed on Kaggle
+Downloaded after amendment 8. Generations are fine (G3 1.5B: 32 x 500 samples with token counts and log-probs), but
+sky.jsonl / qprm.jsonl are empty: Skywork PRM_MODEL has no `.device` under the image's transformers, and
+Qwen2.5-Math-PRM-7B's remote code reads `config.pad_token_id`, which the new transformers no longer defaults.
+Fixed in the kernel template (device from parameters; pad_token_id set; transformers pinned to 4.45-4.49 for the
+checker phase), G2 relaunched (version 2) and a `rescore_gen` kernel `harshitsaini1/cc2-rescore-qwen15-n32` launched on
+G3 1.5B's generations (kernel source). G3 7B and G4 were already running with the broken checker code and will need
+the same rescoring. Both relaunched kernels were QUEUED at launch.
+
+### Timing record (amendment 8 vs G2-G4 downloads)
+Amendment 8 commit c707e14 at 2026-11-30T18:56:36Z. Downloads (local file times): G2 output 18:58:55Z, G3 1.5B output
+18:59:02Z, G4 output 19:09:03Z; all after the amendment. G2's old version had found its input (13 MB of
+generations collected; the mount-agnostic, fail-loud glob was in it) and failed only in the checkers. G2 version 2
+(input glob as before plus the checker fixes) was pushed at ~19:00Z and replaces the old version; G4 rescore pushed
+~19:10Z; G3 1.5B rescore pushed ~19:00Z.
+
+### H16-H18 on G2-G4: not testable this round
+No checker score exists for any G2-G4 run (both checker passes crashed), and H16-H18 are defined on the value-
+conditioned checker loop (H18's matched budgets are set by VC-loop's calls), so none of them can be evaluated yet.
+They are recorded as untested, not as pass or fail; the rescoring kernels will provide the scores.
+
+### Stage 85 rerun (amendment 8, eps 0.2 only; 500 validity draws, 200 x 20 bootstrap)
+Only eps 0.2 was rerun (the paper uses only eps 0.2 from stage 85; other eps cells of the round-3 files are gone).
+VC-loop minus AC (deterministic) at matched generator calls: Qwen-1.5B MATH PRM +0.008 [-0.05, +0.06], judge +0.020
+[-0.01, +0.07], Phi +0.090 [-0.02, +0.24]; R1 PRM +0.153 [+0.12, +0.19], judge +0.160; R2 +0.251 / +0.215; R3 0;
+R4 +0.186. At matched FLOPs: -0.02 to +0.08, intervals include 0 on 8/10; exceptions R2 PRM +0.053 [+0.03, +0.07]
+and R4 +0.177 [+0.03, +0.30] (corrupted checker). Break-even rho*: 0.12 / 0.20 on the old Qwen-1.5B runs (FLOPs rho
+~5); infinite on R1/R2/R4 because the deterministic AC loop saturates below VC-loop's coverage within 8 samples.
+Deterministic AC is conservative (mean delivered risk 0.05-0.14 at eps 0.2); the randomised ablation beats it at
+Kmax = 8 on R1 (.878 vs .844), R2 (.942 vs .891), R4 (.27 vs .13), and loses badly at small Kmax (R1 AC@2 .466 vs
+.697). Neither score dominates. Exploratory H16 (stage 84): pass R1 x2, R2 x2, R4; H17: pass R2 PRM, R4; H18 all pass.
+H11 vs deterministic vote: 2/7 (R2 x2).
+
+### choke
+Shipped calibration switched to the loop-level bar (risk.loop_threshold; stage 74 export; app/car.json). Held-out
+RAGTruth halves at eps 0.2: 16.2% delivered wrong, 94.2% answered, 2/50 halves over budget (same-data CAR: 14.6%,
+89.9%, 0/50). Stage 74's exact() step exceeds this container's memory, so the export now runs before it; results/car
+csv/md files are unchanged.
+
+### Theory
+Prop. 5 reduced to its necessary part (i); the Hoeffding sufficient conditions and the "about K times more data"
+claim are withdrawn (required margin ~0.29 > eps at our sizes; comparing sufficient conditions proves nothing).
+
+### Kaggle at end of round
+G2 v2 QUEUED, G3 1.5B rescore QUEUED, G3 7B generation RUNNING, G4 rescore RUNNING. Next round: download the rescores,
+run stages 81/85 (G3 with --kv 32), then 84 with the G runs as confirmatory; launch cc2-rescore-qwen7b-n32 once G3 7B
+finishes (its checker pass will crash like the others).

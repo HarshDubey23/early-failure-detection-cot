@@ -1,0 +1,94 @@
+{
+  "document_qa": {
+    "first": 0.1331,
+    "first_ci": [
+      0.1168,
+      0.1504
+    ],
+    "retry": 0.1592,
+    "retry_ci": [
+      0.1349,
+      0.1829
+    ],
+    "n_questions": 450,
+    "checker": "LettuceDetect-base, tau 0.5",
+    "labels": "human (RAGTruth)"
+  },
+  "reasoning": {
+    "first": 0.1211,
+    "first_ci": [
+      0.102,
+      0.1403
+    ],
+    "retry": 0.3383,
+    "retry_ci": [
+      0.3046,
+      0.3737
+    ],
+    "n_questions": 796,
+    "checker": "plurality agreement (label-free)",
+    "labels": "gold final answer"
+  },
+  "failure_correlation": {
+    "cross_family": {
+      "p_wrong2_given_wrong1": 0.406,
+      "p_wrong_given_retry_pass": 0.1471,
+      "n_pairs": 10566
+    },
+    "same_family": {
+      "p_wrong2_given_wrong1": 0.654,
+      "p_wrong_given_retry_pass": 0.2228,
+      "n_pairs": 2692
+    }
+  },
+  "reasoning_prm": {
+    "0.3": {
+      "first": 0.4269,
+      "first_ci": [
+        0.3988,
+        0.4555
+      ],
+      "retry": 0.7125,
+      "retry_ci": [
+        0.6579,
+        0.7682
+      ],
+      "n_first": 2230,
+      "n_retry": 240,
+      "n_questions": 500,
+      "checker": "Math-Shepherd PRM, weakest step >= 0.3"
+    },
+    "0.5": {
+      "first": 0.313,
+      "first_ci": [
+        0.2839,
+        0.3398
+      ],
+      "retry": 0.5936,
+      "retry_ci": [
+        0.5505,
+        0.6345
+      ],
+      "n_first": 1652,
+      "n_retry": 566,
+      "n_questions": 500,
+      "checker": "Math-Shepherd PRM, weakest step >= 0.5"
+    },
+    "0.7": {
+      "first": 0.1461,
+      "first_ci": [
+        0.122,
+        0.1701
+      ],
+      "retry": 0.3538,
+      "retry_ci": [
+        0.3077,
+        0.3989
+      ],
+      "n_first": 965,
+      "n_retry": 554,
+      "n_questions": 500,
+      "checker": "Math-Shepherd PRM, weakest step >= 0.7"
+    }
+  }
+}

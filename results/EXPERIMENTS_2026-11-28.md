@@ -360,3 +360,12 @@ default (caller-chosen first model / decorrelated order flagged as not covered),
 74 export rerun (CAR_SKIP_EXACT=1; the exact step still exceeds memory, its round-4 table is kept and labelled):
 bars unchanged at eps 0.15/0.2/0.3, 0.04 -> 0.06 at 0.1; held-out halves at eps 0.2: 16.2% wrong, 93.5% answered,
 7/50 halves over budget on the noisy test-half estimate (was 2/50).
+
+### Round 5, continued (2026-12-01): remaining rescores
+At 01:48Z G2 v2, G3 1.5B rescore and G3 7B rescore were COMPLETE; downloaded 01:48:26Z (amendment 9 committed
+2026-11-30T19:59:08Z). In all three the Skywork pass crashed again after ~1.5 min (sky.jsonl 40-56 rows, same CUDA
+OOM path as G4); Qwen2.5-Math-PRM-7B scored every sample. Confirmatory pairs available: G2 Qwen-1.5B, G2 Phi-3.5,
+G3 Qwen-1.5B (n32), G3 Qwen-7B (n32), G4 Qwen-7B, all with the Qwen PRM (5 of the 10 registered pairs); the five
+Skywork pairs are missing. G2's samples file mixes both generators; split by problem-id prefix before stages 85/87.
+FLOPs ratios (stage 82 `g`): G2 Qwen 4.90, G2 Phi 1.94, G3 1.5B 4.90, G3 7B 0.99, G4 0.99. Stage 81 (H5-H12) was
+not run on G2-G4 this round (compute); only H16-H20 are evaluated.

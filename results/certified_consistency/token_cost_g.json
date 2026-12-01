@@ -24,10 +24,20 @@
     "checker_tokens": 662.156375,
     "flops_ratio": 4.89745943806899
   },
+  "g3_qwen15_sky": {
+    "generator_tokens": 668.9966875,
+    "checker_tokens": 654.884625,
+    "flops_ratio": 0.9789056317263155
+  },
   "g3_qwen7b_qprm": {
     "generator_tokens": 699.187875,
     "checker_tokens": 692.8685,
     "flops_ratio": 0.9909618355438443
+  },
+  "g3_qwen7b_sky": {
+    "generator_tokens": 699.187875,
+    "checker_tokens": 688.801875,
+    "flops_ratio": 0.19909767192345304
   },
   "g4_qwen7b_qprm": {
     "generator_tokens": 987.5304154302671,

@@ -341,3 +341,52 @@ wrong: the round-4 paper (commit a17ce67) already reported, without a checker, G
 and G4 accuracy 0.399 (pass@8 0.619), computed from the generation-only outputs. No agreement, log-prob, checker or
 comparison statistic had been computed. The amendment's rules were not changed in the light of these two numbers, but
 the statement was false and is corrected here.
+
+## Amendment 10 (2026-12-01, round 6; scale-up, written and committed before any of its kernels is launched)
+Status at the time of writing (02:30Z): none of the runs below has been launched or has produced any output. The
+Skywork re-scoring of G2-G4 (kernels re-pushed at 02:16Z with the memory fix, see the lab notebook) is running and no
+Skywork score from it has been seen. Amendments 7-9 and the G2-G4 analysis are unchanged by this amendment.
+
+### Why
+G2-G4 test whether a checker pays at matched FLOPs on MATH-500 / OlympiadBench with Qwen and Phi generators and a
+math PRM. The scale-up asks the same question (i) with an exact, nearly free checker (unit tests) in a second domain
+and (ii) with larger or different-family generators on MATH-500, so that the conclusion does not rest on one model
+family and one kind of checker. These runs report in a later version of the paper.
+
+### Runs (code `scripts/kaggle_cc/cc3-*/`, the amendment-5 template; 2x T4, vLLM, temperature 0.7, top_p 0.95, seed 0)
+- S1 `harshitsaini1/cc3-code-qwencoder7b`: `Qwen/Qwen2.5-Coder-7B-Instruct`, 16 programs per task on HumanEval+
+  (163 tasks: the 164 EvalPlus tasks minus HumanEval/32, whose plus test fails the canonical solution outside the
+  EvalPlus harness; found while testing the harness on canonical solutions, before any generation) and MBPP+ (378
+  tasks), max 1,024 new tokens. Prompt: HumanEval prompt in a code block / MBPP text plus its first base test, then
+  "Write the complete function in one ```python code block." The last code block is the program.
+  - Label (`correct`): every EvalPlus plus test passes (run in a subprocess, 120 s limit).
+  - Exact checker `ut`: the original base tests pass (HumanEval `check`, MBPP `test_list`; 20 s limit); P(correct)
+    = 1 or 0. Cost rho = 0 (CPU execution, no accelerator FLOPs); its wall time is reported, not priced.
+  - Answer class (for voting and every checker-free rule): hash of the program's outputs (repr, or exception type) on
+    all plus inputs, without the expected outputs. Equivalent classes therefore share the label.
+  - HumanEval+ and MBPP+ are analysed as one run of 541 tasks (S1) and, descriptively, separately.
+- S2 `harshdubey123/cc3-math500-qwen14b-awq`: `Qwen/Qwen2.5-14B-Instruct-AWQ`, MATH-500, 16 samples, max 1,024 new
+  tokens, token log-probs saved.
+- S3 `harshitsaini1/cc3-math500-llama8b`: Llama-3.1-8B-Instruct, loaded from `unsloth/Llama-3.1-8B-Instruct` (an
+  ungated copy of the same weights; the meta-llama repository is gated and the kernels hold no Hugging Face token).
+  Otherwise as S2.
+- S4 `harshdubey123/cc3-math500-mistral7b`: `mistralai/Mistral-7B-Instruct-v0.3`, otherwise as S2.
+- Checkers on every run: `Qwen/Qwen2.5-Math-PRM-7B` (qprm) and `Skywork/Skywork-o1-Open-PRM-Qwen-2.5-1.5B` (sky,
+  value head only, one sample at a time; same scores as the official forward pass without the full-vocabulary
+  logits), each P(correct) at the weakest step. On S1 both PRMs are out of domain and are reported as such.
+Order of launch (two GPU sessions per account): S1 and S3 on harshitsaini1, S2 and S4 on harshdubey123, each as soon
+as that account's Skywork re-scoring kernels finish. The lab notebook records launch and download times.
+
+### Analysis (stages 81, 85, 87 as committed at this amendment; KV = 16)
+Pairs: (S1, ut), (S1, qprm), (S1, sky), (S2-S4, qprm), (S2-S4, sky): 9 pairs. rho per pair from the kernels' token
+counts as amendment 9 (g) (rho = 0 for ut). Code runs use exact answer-class equality (`--domain qa`; the class is a
+hex hash, unchanged by normalisation). `lac` Kmax in {2..8, 10, 12, 16}; VC-loop K' in {2, 3, 4, 6, 8}; hybrid K in
+{2, 3, 4, 6, 8}; replicates, eps (0.2), delta (0.1), grid, MIN_PASS, matching rule (b), break-even (d) and the
+log-prob baseline (c) exactly as amendment 9. Stage 81 (H5-H7, H11, H12 as amendment 5) with KV = 16.
+
+### Hypotheses (confirmatory on each pair above that has scores; eps 0.2)
+H16', H17', H18', H19, H20 exactly as amendment 9. Decision rules as amendment 9, applied (1) to these 9 pairs and
+(2) to these pairs pooled with G2-G4's. Additionally, H21 (S1): with the exact checker, VC-loop answers more than
+`lac` at matched FLOPs (rho = 0); we expect it to, so that a pass shows the comparison can favour a checker. Pairs
+with accuracy > 0.85 are flagged as saturated. A kernel that fails, or a checker pass that crashes, is reported as
+missing, not replaced; one relaunch after a fix that does not touch the analysis is allowed and recorded.

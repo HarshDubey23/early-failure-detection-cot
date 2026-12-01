@@ -432,3 +432,9 @@ failed before generating with `cannot import name 'LLM' from 'vllm'`. Two fixes 
 as /tmp/code.py, which shadows the stdlib module `code` for every script run from /tmp (gen.py included). Renamed
 to codegen.py (3ebfcf6); S3/S4 relaunched 03:26Z, S1/S2 13:04Z. No generation output of any S-run exists; they are
 reported as pre-registered and pending in the paper.
+
+### G3 with the Skywork PRM (deviation), finished 13:2xZ
+G3 1.5B: H17' +0.071 [+0.02, +0.14] pass (rho 0.98); G3 7B: H17' +0.194 [+0.09, +0.31] pass (rho 0.20; rho* 0.61
+[0.37, 0.97], uncensored: the cheap checker pays where the 7B PRM broke even). Skywork overall: H17' 4/5 (fails G2
+Qwen-1.5B), H16'/H18'/H20 5/5, H19 0/5 (largest P(risk>eps): lac 0.077, hybrid 0.087). Pooled with the registered
+Qwen-PRM pairs H17' would pass 7/10; reported only as a sensitivity analysis because the Skywork pairs are a deviation.

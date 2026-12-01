@@ -50,7 +50,8 @@ checker-free loop is as good or better on most pairs: the checker loop answers l
 exploratory pairs and more on none. On the five registered confirmatory pairs (amendment 9, committed before any of
 their checker scores existed), a 7B PRM wins at matched FLOPs on three, ties on one and loses on one; that is below
 the registered two-thirds criterion, so we do not claim the checker wins. It wins where agreement saturates below
-what the checker loop reaches (hard problems, weak generators), and breaks even where agreement keeps improving.
+what the checker loop reaches (hard problems, weak generators), and breaks even where agreement keeps improving; a
+1.5B PRM, re-scored after its registered run crashed (a deviation), also wins there.
 (d)~We characterise optimal risk-controlled retry policies with a Lagrangian dynamic programme: the optimal rule
 thresholds the posterior error probability at a history-dependent bar, so neither one bar nor per-attempt bars are
 optimal in general, and any fitted posterior family ordered by the multiplier can be certified by fixed-sequence
@@ -720,7 +721,9 @@ G2 Qwen2.5-1.5B MATH / Skywork PRM & 0.53 & 0.670 (4.5) & 0.639 (4.6) & 0.625 (4
 G2 Phi-3.5-mini MATH / Qwen PRM & 0.46 & 0.589 (7.3) & 0.550 (7.5) & 0.444 (5.8) & \textbf{$+0.316$ [$+0.20$, $+0.42$]} & \textbf{$+0.120$ [$+0.04$, $+0.21$]} & $+0.075$ [$-0.01$, $+0.15$] & \textbf{$-0.041$ [$-0.07$, $-0.01$]} & $\infty$ [$\infty$, $\infty$] (1.94)\\
 G2 Phi-3.5-mini MATH / Skywork PRM & 0.46 & 0.542 (3.7) & 0.502 (3.8) & 0.444 (5.8) & \textbf{$+0.234$ [$+0.10$, $+0.32$]} & \textbf{$+0.152$ [$+0.04$, $+0.23$]} & \textbf{$+0.104$ [$+0.02$, $+0.18$]} & \textbf{$-0.042$ [$-0.08$, $-0.01$]} & $\infty$ [+1.00, $\infty$] (0.38)\\
 G3 Qwen2.5-1.5B n32 / Qwen PRM & 0.53 & 0.710 (12.9) & 0.677 (13.0) & 0.621 (11.3) & \textbf{$+0.307$ [$+0.22$, $+0.45$]} & \textbf{$+0.089$ [$+0.02$, $+0.18$]} & $+0.056$ [$-0.01$, $+0.12$] & \textbf{$-0.033$ [$-0.07$, $-0.01$]} & $\infty$ [$\infty$, $\infty$] (4.90)\\
+G3 Qwen2.5-1.5B n32 / Skywork PRM & 0.53 & 0.665 (4.6) & 0.630 (4.7) & 0.621 (11.3) & \textbf{$+0.242$ [$+0.17$, $+0.36$]} & \textbf{$+0.071$ [$+0.02$, $+0.14$]} & $+0.034$ [$-0.01$, $+0.09$] & \textbf{$-0.037$ [$-0.07$, $-0.01$]} & $\infty$ [+1.41, $\infty$] (0.98)\\
 G3 Qwen2.5-7B n32 / Qwen PRM & 0.73 & 0.894 (3.0) & 0.843 (3.3) & 0.912 (5.4) & \textbf{$+0.373$ [$+0.29$, $+0.47$]} & $-0.000$ [$-0.03$, $+0.04$] & \textbf{$-0.060$ [$-0.09$, $-0.02$]} & \textbf{$-0.059$ [$-0.10$, $-0.03$]} & +0.99 [+0.69, $\infty$] (0.99)\\
+G3 Qwen2.5-7B n32 / Skywork PRM & 0.73 & 0.864 (1.9) & 0.804 (2.2) & 0.912 (5.4) & \textbf{$+0.305$ [$+0.20$, $+0.41$]} & \textbf{$+0.194$ [$+0.09$, $+0.31$]} & $+0.021$ [$-0.02$, $+0.06$] & \textbf{$-0.072$ [$-0.11$, $-0.04$]} & +0.61 [+0.37, +0.97] (0.20)\\
 G4 Qwen2.5-7B Olympiad / Qwen PRM & 0.40 & 0.380 (6.3) & 0.356 (6.6) & 0.240 (7.3) & \textbf{$+0.342$ [$+0.22$, $+0.43$]} & \textbf{$+0.168$ [$+0.07$, $+0.27$]} & \textbf{$+0.133$ [$+0.05$, $+0.24$]} & \textbf{$-0.027$ [$-0.06$, $-0.00$]} & $\infty$ [$\infty$, $\infty$] (0.99)\\
 G4 Qwen2.5-7B Olympiad / Skywork PRM & 0.40 & 0.280 (4.0) & 0.255 (4.1) & 0.240 (7.3) & \textbf{$+0.229$ [$+0.12$, $+0.34$]} & \textbf{$+0.183$ [$+0.05$, $+0.32$]} & \textbf{$+0.151$ [$+0.04$, $+0.26$]} & $-0.026$ [$-0.07$, $+0.01$] & $\infty$ [+0.37, $\infty$] (0.20)\\
 %HYBROWS-END
@@ -800,11 +803,15 @@ answers 0.025--0.059 less than VC-loop at matched FLOPs, intervals excluding 0, 
 hypotheses H16--H18 of amendments 7--8 hold on all five; on G3 and G4 the log-prob loop certifies almost nothing at
 $\varepsilon=0.2$.
 
-\textbf{Skywork PRM 1.5B (deviation).} Its FLOPs ratio is 0.20--0.98 generator calls. H17$'$ holds on G2 with Phi-3.5
-($+0.152$) and on G4 ($+0.183$) and not on G2 with Qwen2.5-1.5B ($+0.051$ [$-0.01$, $+0.12$]); H16$'$, H18$'$ and H20
-hold, H19 fails, on all three. %SKYG3
-The cheap checker therefore does not change the picture: where the free loop saturates below the checker loop's
-coverage (hard problems, weak generators) a checker pays at either size; where agreement keeps improving it does not.
+\textbf{Skywork PRM 1.5B (deviation).} Its FLOPs ratio is 0.20--0.98 generator calls. H17$'$ holds on four of five
+pairs: G2 with Phi-3.5 ($+0.152$), G3 with Qwen2.5-1.5B ($+0.071$), G3 with Qwen2.5-7B ($+0.194$) and G4 ($+0.183$), and
+not on G2 with Qwen2.5-1.5B ($+0.051$ [$-0.01$, $+0.12$]). H16$'$, H18$'$ and H20 hold and H19 fails on all five
+(largest $P(\text{risk}>\varepsilon)$ 0.077 and 0.087). The informative pair is G3 with Qwen2.5-7B, where the free
+loop overtakes the checker loop: there the 7B PRM ($\rho=0.99$) is at break-even, while the 1.5B PRM ($\rho=0.20$) is
+below its break-even cost ($\rho^\star=0.61$ [0.37, 0.97]) and wins. A checker that is cheap relative to the generator
+can pay even where agreement keeps improving; one as large as the generator pays only where agreement saturates.
+Counting these deviation pairs, H17$'$ would pass on 7 of 10; we report this as a sensitivity analysis, not as the
+registered result.
 
 \textbf{Stage 81 (H5--H12) on the five Qwen-PRM pairs} (Table~\ref{tab:conf}, lower block). H5 fails on all five
 (combo never beats the weighted vote); H6 holds on four (not G4); H7 holds on three (largest $P(\text{risk}>\varepsilon)$
@@ -833,8 +840,8 @@ G3 Qwen2.5-7B n32 / Qwen PRM & 0.73 & pass / pass / pass & \textbf{$+0.373$ [$+0
 G4 Qwen2.5-7B Olympiad / Qwen PRM & 0.40 & pass / pass / pass & \textbf{$+0.342$ [$+0.22$, $+0.43$]} & \textbf{$+0.168$ [$+0.07$, $+0.27$]} & pass & \textbf{$-0.027$ [$-0.06$, $-0.00$]} & fail / pass\\
 G2 Qwen2.5-1.5B MATH / Skywork PRM$^\ddagger$ & 0.53 & pass / pass / pass & \textbf{$+0.213$ [$+0.15$, $+0.32$]} & $+0.051$ [$-0.01$, $+0.12$] & pass & \textbf{$-0.033$ [$-0.06$, $-0.01$]} & fail / pass\\
 G2 Phi-3.5-mini MATH / Skywork PRM$^\ddagger$ & 0.46 & pass / pass / pass & \textbf{$+0.234$ [$+0.10$, $+0.32$]} & \textbf{$+0.152$ [$+0.04$, $+0.23$]} & pass & \textbf{$-0.042$ [$-0.08$, $-0.01$]} & fail / pass\\
-G3 Qwen2.5-1.5B n32 / Skywork PRM & \multicolumn{7}{l}{pending: Skywork re-scoring (round 6) not finished in this version}\\
-G3 Qwen2.5-7B n32 / Skywork PRM & \multicolumn{7}{l}{pending: Skywork re-scoring (round 6) not finished in this version}\\
+G3 Qwen2.5-1.5B n32 / Skywork PRM$^\ddagger$ & 0.53 & pass / pass / pass & \textbf{$+0.242$ [$+0.17$, $+0.36$]} & \textbf{$+0.071$ [$+0.02$, $+0.14$]} & pass & \textbf{$-0.037$ [$-0.07$, $-0.01$]} & fail / pass\\
+G3 Qwen2.5-7B n32 / Skywork PRM$^\ddagger$ & 0.73 & pass / pass / pass & \textbf{$+0.305$ [$+0.20$, $+0.41$]} & \textbf{$+0.194$ [$+0.09$, $+0.31$]} & pass & \textbf{$-0.072$ [$-0.11$, $-0.04$]} & fail / pass\\
 G4 Qwen2.5-7B Olympiad / Skywork PRM$^\ddagger$ & 0.40 & pass / pass / pass & \textbf{$+0.229$ [$+0.12$, $+0.34$]} & \textbf{$+0.183$ [$+0.05$, $+0.32$]} & pass & $-0.026$ [$-0.07$, $+0.01$] & fail / pass\\
 %GROWS-END
 \bottomrule\end{tabular}}
@@ -948,8 +955,9 @@ saves generator calls but, at matched FLOPs, a well-tuned checker-free loop was 
 pairs. On the five registered confirmatory pairs the checker won on three, tied on one and lost on one, short of the
 pre-registered criterion for claiming that it wins. The theorem says when a checker can pay: when the value of drawing
 another sample under the checker-free posterior is low, i.e.\ agreement has stopped improving below the coverage the
-checker reaches; that is where it won (hard problems, weak generators), and where agreement kept improving it was at or
-below break-even. The checker's worth is a matter of its relative cost and of the comparator, and both must be reported.
+checker reaches; that is where it won (hard problems, weak generators), and where agreement kept improving a checker as
+large as the generator was at break-even, while a five-times cheaper one (re-scored outside the registered protocol)
+still paid. The checker's worth is a matter of its relative cost and of the comparator, and both must be reported.
 Our previous, larger claim for the checker was an artefact of a weak baseline. Agreement helps where wrong answers
 scatter and fails where they repeat.
 

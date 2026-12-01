@@ -287,18 +287,19 @@ if __name__ == "__main__":
     if CFG["mode"] in ("generate", "code"):
         sh("pip install -q 'vllm==0.34.0' 'math-verify[antlr4_13_2]' 2>&1 | tail -n 3")   # round 6: unpinned vllm broke (no LLM export)
         # round 6: with vllm 0.34.0 removing torchaudio breaks `from vllm import LLM`; remove it only if needed
+        # /tmp/code.py (first launches) shadowed the stdlib module `code` for scripts in /tmp: the real import failure
         if sh("python -c 'from vllm import LLM'", must=False):
             sh("pip uninstall -y -q torchaudio || true")
         sh("python -c 'import vllm; from vllm import LLM; print(vllm.__version__)'")
     if "sky" in CFG["checkers"]:
         sh("git clone -q https://github.com/SkyworkAI/skywork-o1-prm-inference.git /tmp/skywork-o1-prm-inference", must=False)
-    for name, code in (("problems", PROBLEMS_PY), ("gen", GEN_PY), ("code", CODE_PY), ("rescore", RESCORE_PY), ("rescore_gen", RESCORE_GEN_PY), ("qprm", QPRM_PY),
+    for name, code in (("problems", PROBLEMS_PY), ("gen", GEN_PY), ("codegen", CODE_PY), ("rescore", RESCORE_PY), ("rescore_gen", RESCORE_GEN_PY), ("qprm", QPRM_PY),
                        ("sky", SKY_PY), ("merge", MERGE_PY)):
         open(f"/tmp/{name}.py", "w").write(code)
     if CFG["mode"] != "code":                       # the code kernel writes its own problems.json
         sh("python /tmp/problems.py")
     log("generating" if CFG["mode"] == "generate" else "collecting samples")
-    sh({"generate": "python /tmp/gen.py", "code": "python /tmp/code.py", "rescore": "python /tmp/rescore.py", "rescore_gen": "python /tmp/rescore_gen.py"}[CFG["mode"]])
+    sh({"generate": "python /tmp/gen.py", "code": "python /tmp/codegen.py", "rescore": "python /tmp/rescore.py", "rescore_gen": "python /tmp/rescore_gen.py"}[CFG["mode"]])
     # round 4: the image's transformers broke both checkers (no pad_token_id default, no PRM_MODEL.device); pin a 4.x
     sh("pip install -q 'transformers>=4.45,<4.50' 2>&1 | tail -n 3", must=False)
     for c in CFG["checkers"]:                       # a checker failing must not lose the rest

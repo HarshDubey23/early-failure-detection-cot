@@ -369,3 +369,21 @@ G3 Qwen-1.5B (n32), G3 Qwen-7B (n32), G4 Qwen-7B, all with the Qwen PRM (5 of th
 Skywork pairs are missing. G2's samples file mixes both generators; split by problem-id prefix before stages 85/87.
 FLOPs ratios (stage 82 `g`): G2 Qwen 4.90, G2 Phi 1.94, G3 1.5B 4.90, G3 7B 0.99, G4 0.99. Stage 81 (H5-H12) was
 not run on G2-G4 this round (compute); only H16-H20 are evaluated.
+
+### Confirmatory results (Qwen PRM; results/certified_consistency/hypotheses_g.md)
+G2 Qwen-1.5B: H16' +0.253 [+0.18, +0.39] pass; H17' -0.274 [-0.37, -0.16] fail (rho 4.90; matched at the free
+loop's largest budget 4.75 calls); H18' pass. G2 Phi-3.5: H16' +0.316 pass; H17' +0.120 [+0.04, +0.21] pass (rho
+1.94). G4: H16' +0.342 pass; H17' +0.168 [+0.07, +0.27] pass (rho 0.99). rho* censored (inf) on all three: the
+learned free loop never reaches VC-loop's coverage within 8 samples. H19 fails on all three (hybrid - VC-loop at
+matched FLOPs -0.025 / -0.041 / -0.027, intervals excluding 0); H20 holds. Original H16-H18 (share loop) hold on all
+three. G4 log-prob loop certifies nothing at eps 0.2. G3 (both generators, KV 32): checker scores complete, stages
+85/87 still running at the end of the round (32-sample class grouping and features are slow); reported as pending in
+the paper, not as results. Decision rule of amendment 7: 2 of 3 analysed pairs pass H17', but 7 of 10 registered
+pairs are missing or pending, so the rule is not applied.
+
+### Exploratory stage 87 (ten runs)
+VC-loop minus learned free loop at matched calls: positive on R1 x2, R2 x2, Qwen-1.5B judge; at matched FLOPs
+negative (interval excluding 0) on six of eight unsaturated pairs, none positive. rho* 0.06-0.98 below rho (1.0-5.1)
+everywhere; intervals exclude rho on R1/PRM and R2/judge only. Hybrid level with VC-loop on 7 of 8 unsaturated pairs,
+behind on R2/PRM; DP worse than VC-loop on R1. Risk-controlled Aggarwal AC ties the learned free loop on 8 pairs and
+beats it on Phi-3.5 and R4. VC-loop's P(risk > eps) reaches 0.110 on R2/judge at 300 draws (MC error ~0.018).

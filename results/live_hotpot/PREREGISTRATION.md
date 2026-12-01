@@ -342,6 +342,13 @@ and G4 accuracy 0.399 (pass@8 0.619), computed from the generation-only outputs.
 comparison statistic had been computed. The amendment's rules were not changed in the light of these two numbers, but
 the statement was false and is corrected here.
 
+### Correction to the erratum (2026-12-01, round 6)
+The erratum's heading says it was written "before any G2-G4 checker score was analysed". That is also wrong: it was
+committed at 2026-12-01T01:50:39Z (625c4b6), after the G4 checker scores had been downloaded (2026-11-30T20:42Z) and
+stages 85 and 87 had been run on G4 (logs of 2026-11-30 20:49Z and 20:54Z). The erratum changes no rule and corrects
+only a statement about what had been computed before amendment 9 (committed 2026-11-30T19:59:08Z, before any G2-G4
+checker score existed locally), so the confirmatory analysis is unaffected; the heading's timing claim is withdrawn.
+
 ## Amendment 10 (2026-12-01, round 6; scale-up, written and committed before any of its kernels is launched)
 Status at the time of writing (02:30Z): none of the runs below has been launched or has produced any output. The
 Skywork re-scoring of G2-G4 (kernels re-pushed at 02:16Z with the memory fix, see the lab notebook) is running and no

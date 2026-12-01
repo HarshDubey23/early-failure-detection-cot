@@ -477,3 +477,24 @@ rho (stage 82 g, Qwen2.5-Coder-7B counted as 7.62e9 parameters): qprm 0.954, sky
 ### Analysis runs (stages 85, 87, 81 as registered, KV 16; scripts unchanged since amendment 10 except stage 82's
 run table and stage 84/80's pair lists)
 S2-S4 started 20:38Z (six pairs in parallel, one thread each); S1 started ~21:50Z with `--domain qa`.
+
+### Confirmatory results, S1-S3 (results/certified_consistency/hypotheses_g.md; eps 0.2, KV 16)
+Accuracies after answer grouping: S1 0.741 (code), S2 0.739/0.74, S3 0.47; none saturated.
+- S2 Qwen2.5-14B-AWQ / qprm (rho 0.51): H16' +0.375 [+0.30, +0.46] pass; H17' +0.095 [+0.04, +0.21] pass; H18' pass
+  (0.000); H19 fail (hyb - VC -0.053 [-0.09, -0.03]); H20 pass. rho* 0.96 [0.65, inf] (21% censored), above rho.
+- S2 / sky (rho 0.10): H16' +0.317 pass; H17' +0.260 [+0.15, +0.36] pass; H18' pass; H19 fail (-0.069); H20 pass;
+  rho* 0.61 [0.42, 1.14].
+- S3 Llama-3.1-8B / qprm (rho 0.97): H16' +0.321 pass; H17' +0.160 [+0.06, +0.27] pass; H18' pass (0.073); H19 fail
+  (-0.049); H20 pass (0.083); rho* inf (98% censored).
+- S3 / sky (rho 0.19): H16' +0.269 pass; H17' +0.209 [+0.12, +0.32] pass; H18' pass; H19 fail (-0.046); H20 pass.
+- S1 code / ut (rho 0): H16' = H17' = H21 +0.403 [+0.18, +0.64] pass; H18' FAILS (largest P(risk > eps) of the
+  learned free loop 0.117 at Kmax 12; 0.110 at 8 and 16; 300 draws, MC s.e. ~0.018); H19 fail (hyb - VC -0.067
+  [-0.15, -0.01]; hyb - free +0.223 passes); H20 pass. The free loop's failure of H18' is shared by the three S1 pairs
+  (same checker-free rule).
+- S1 / qprm (rho 0.95, out of domain): H16' +0.035 [-0.32, +0.35] fail; H17' -0.122 [-0.39, +0.02] fail; H18' fail
+  (0.117); H19 fail; H20 pass.
+- S1 / sky (rho 0.18, out of domain): H16' -0.342 [-0.59, +0.08] fail; H17' -0.354 [-0.61, -0.01] fail (free loop
+  better); H18' fail; H19 fail; H20 pass.
+Share-loop H16-H18 (amendments 7/8): pass on S2, S3 and S1/ut; H16/H17 fail on S1/qprm and S1/sky.
+Descriptive split of S1 (no separate stage 85/87 runs; compute): HumanEval+ 163 tasks, accuracy 0.843, pass@16 0.939,
+unit-test pass precision 0.955, recall 0.995; MBPP+ 378 tasks, 0.704, 0.868, 0.844, 0.987.

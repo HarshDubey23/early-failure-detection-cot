@@ -801,26 +801,29 @@ check of stage 74 does not fit in our container's memory and was not rerun). Tes
 
 \section{Limitations}
 The guarantees hold for traffic exchangeable with the calibration data. Our math generators are 1.5--7B models on
-MATH-500 and GSM8K, and every checker is about as large as the generator or larger. The runs that would test the
-cost conclusion where it could flip (a 1.5B PRM and Qwen2.5-Math-PRM-7B rescoring MATH-500, G2; 32 samples with token
-log-probs, G3; OlympiadBench, G4) are pre-registered (amendments 7 and 8) but their checker passes crashed on Kaggle
-and are being rerun, so H16--H18 are untested in their registered scope and every AC-loop result here is
-exploratory. R4's PRM scores are from corrupted input. RAGTruth
-retries are other generators' answers, not resamples. FLOPs ignore that prefill is faster than decoding; the
-break-even ratio is given so readers can plug in their own cost. Single-draw differences remain wide; we report
-expected gains with question-bootstrap intervals. HotpotQA was graded automatically against gold. The
-value-conditioned features were chosen after looking at the first math run. Retry inflation is not our discovery,
-and loop-level calibration is a special case of CLM.
+MATH-500, GSM8K and OlympiadBench, and every checker is about as large as the generator or larger: the 1.5B Skywork
+PRM, the registered cheap checker, crashed (out of GPU memory) in all five confirmatory rescoring runs, so the
+question whether a much cheaper checker changes the cost picture is unanswered, and five of the ten registered
+confirmatory pairs are missing. Stage 81's hypotheses (H5--H12) were not evaluated on G2--G4. R4's PRM scores are from
+corrupted input. RAGTruth retries are other generators' answers, not resamples. FLOPs ignore that prefill is faster
+than decoding; we did not measure wall-clock latency, and matched generator calls is our latency proxy under the
+stated assumption that checker prefill is cheap relative to sequential decoding. Interpolated frontier points are
+randomised mixtures whose validity holds at $2\delta$. Thm.~\ref{thm:dp} assumes a finite history space and the true
+posterior; our implementations use estimated posteriors, and the plug-in DP and the hybrid built on it did not help.
+The learned free loop, the hybrid and the value-conditioned features were designed after looking at earlier runs
+(the exploratory ones). HotpotQA was graded automatically against gold. Retry inflation is not our discovery, and
+loop-level calibration is a special case of CLM.
 
 \section{Conclusion}
 In a generate--verify--retry loop the checker's ``yes'' gets less reliable with every retry, so a threshold calibrated
 on first answers does not keep its promise; the overshoot is a few points of risk, systematically. Calibrating one
-threshold against what the loop delivers keeps it, with an exact Learn-then-Test guarantee and without attempt
-indexing; this is conformal language modeling specialised to selective delivery. Once compute is counted, a 7B
-checker did not beat a properly calibrated checker-free adaptive-consistency loop on eight of ten pairs; its value is
-early stopping, which matters when latency rather than compute is the cost. Our previous, larger claim for the checker
-was an artefact of a weak baseline. Whether a much cheaper checker changes the picture is the pre-registered
-question our rescoring runs will answer. Agreement helps where wrong answers scatter and fails where they repeat.
+threshold against what the loop delivers keeps it, with an exact Learn-then-Test guarantee. An optimal loop
+thresholds the posterior error probability at a bar that depends on the value of continuing, so neither a single bar
+nor per-attempt bars are optimal in general, and any fitted posterior family can be certified the same way. Whether
+the checker is worth its compute depends on the comparator: against an equally tuned checker-free loop, a 7B checker
+bought early stopping (more answers per generator call) but not FLOPs on our exploratory runs. %CONFCONC
+Our previous, larger claim for the checker was an artefact of a weak baseline. Agreement helps where wrong answers
+scatter and fails where they repeat.
 
 \begin{thebibliography}{99}\small
 \bibitem{stroebl2026} B.~Stroebl, S.~Kapoor, and A.~Narayanan, ``Inference scaling fLaws: The limits of LLM resampling with imperfect verifiers,'' arXiv:2411.17501, 2024.

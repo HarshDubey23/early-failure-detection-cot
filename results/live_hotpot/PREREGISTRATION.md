@@ -334,3 +334,10 @@ where saved, else stage 82's counts for the same generations) with N = 7.62e9 (Q
 - Decision rules: as amendment 7 for H17' (two thirds of pairs, saturated pairs flagged). The hybrid becomes the
   paper's method only if H19 passes on at least two thirds of the confirmatory pairs; otherwise the paper reports it
   as a negative or mixed result. Missing kernels are reported as missing.
+
+### Erratum to amendment 9 (2026-12-01, found while revising the paper, before any G2-G4 checker score was analysed)
+Amendment 9 states that no accuracy or other statistic of any G2-G4 file had been computed or recorded. That is
+wrong: the round-4 paper (commit a17ce67) already reported, without a checker, G3 1.5B accuracy 0.524 (pass@32 0.866)
+and G4 accuracy 0.399 (pass@8 0.619), computed from the generation-only outputs. No agreement, log-prob, checker or
+comparison statistic had been computed. The amendment's rules were not changed in the light of these two numbers, but
+the statement was false and is corrected here.

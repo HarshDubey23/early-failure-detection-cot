@@ -32,36 +32,20 @@
 
 \begin{abstract}
 LLM systems often retry a generation until a checker (a hallucination detector, a process reward model (PRM) or an
-LLM judge) accepts it. In such a loop, a threshold calibrated on first answers, the usual practice, overshoots its
-error budget; one threshold calibrated on the answers the loop actually delivers holds it. At matched compute, a
-well-tuned checker-free loop is as good as or better than the checker loop on most of our pairs, and on five
-pre-registered confirmatory pairs a 7B PRM wins on three, ties on one and loses on one, short of our registered
-criterion for claiming that the checker wins. This is a diagnostic paper with mostly negative findings; all risks are
-measured exactly on a finite population of questions and sample orders.
-(a)~With a PRM on MATH-500 the first-answer threshold's delivered risk exceeds the budget in 33\%, 54\% and 73\% of
-calibration draws at $\varepsilon=0.15,0.2,0.3$, in up to 75\% (R1--R4) and 86.5\% (G2--G4) on pre-registered runs
-at $\varepsilon=0.2$, and in 12.5--36.5\% on RAGTruth. The overshoot is modest (on Qwen2.5-7B, mean delivered risk
-0.206 and 90th percentile 0.239 at $\varepsilon=0.2$) but systematic, and its cause, retry inflation, appears in every
-run. (b)~Calibrating one threshold on the loop's \emph{delivered}
-answers (Learn-then-Test applied to the loop, a single-answer special case of conformal language modeling) holds the
-budget everywhere ($P(\text{risk}>\varepsilon)\le0.10$ up to Monte Carlo error); per-attempt thresholds are valid
-with disjoint folds but starve, and a counting argument shows why. (c)~Is the checker worth it? Against a checker-free loop tuned exactly like the checker loop (a learned
-agreement posterior, the same split calibration), a value-conditioned PRM or judge loop saves generator calls,
-because only a checker lets the loop stop after one sample ($+0.23$ to $+0.48$ answered at matched calls on
-R1--R2, $+0.25$ to $+0.37$ on all five registered confirmatory pairs). At matched FLOPs the tuned
-checker-free loop is as good or better on most pairs: the checker loop answers less on six of eight unsaturated
-exploratory pairs and more on none. On the five registered confirmatory pairs (amendment 9, committed before any of
-their checker scores had been downloaded), a 7B PRM wins at matched FLOPs on three, ties on one and loses on one; that
-is below the registered two-thirds criterion, so we do not claim the checker wins. Post hoc, and from five pairs only,
-it won where agreement saturated below what the checker loop reaches (hard problems, weak generators) and broke even
-where agreement kept improving; a 1.5B PRM, re-scored after its registered run crashed (a deviation), also won there.
-(d)~We characterise optimal risk-controlled retry policies with a Lagrangian dynamic programme: the optimal rule
-thresholds the posterior error probability at a history-dependent bar; a single bar is optimal when the value of
-continuing is flat and otherwise need not be, nor need per-attempt bars, and any fitted posterior family ordered by
-the multiplier can be certified by fixed-sequence Learn-then-Test. A hybrid derived from it (check only when agreement is inconclusive) did not beat the checker loop.
-Our previous version's ``$+20$ to $+55$ points per call'' for the checker came from a weak baseline and is withdrawn.
-Code, pre-registration and every failed
-hypothesis: \url{https://github.com/HarshDubey23/early-failure-detection-cot}.
+LLM judge) accepts it. We show that a checker threshold calibrated on first answers, the usual practice, overshoots
+its error budget inside such a loop: with a PRM on MATH-500 its delivered risk exceeds the budget in 54\% of
+calibration draws at $\varepsilon=0.2$ (up to 86.5\% on pre-registered runs and 12.5--36.5\% on RAGTruth), modestly
+but systematically, because of retry inflation. Calibrating one threshold on the answers the loop actually delivers
+(Learn-then-Test applied to the loop) holds the budget in every run. We then ask whether the checker is worth its
+cost. Against a checker-free self-consistency loop tuned in the same way, a PRM- or judge-gated loop saves generator
+calls ($+0.25$ to $+0.37$ answered at matched calls on all five pre-registered confirmatory pairs), but at matched
+FLOPs the checker loop answers less on six of eight unsaturated exploratory pairs and more on none; on the
+confirmatory pairs a 7B PRM wins on three, ties on one and loses on one, below our registered criterion for claiming a
+win. We also characterise optimal risk-controlled retry policies with a Lagrangian dynamic programme: the optimal rule
+thresholds the posterior error probability at a history-dependent bar, so neither a single bar nor per-attempt bars
+are optimal in general. All risks are measured exactly on a finite population of questions and sample orders; the
+experiments were pre-registered and every failed hypothesis is reported. Code and data:
+\url{https://github.com/HarshDubey23/early-failure-detection-cot}.
 \end{abstract}
 
 \section{Introduction}
@@ -74,10 +58,9 @@ attempt $k$ is one on which $k-1$ attempts were rejected, and a pass that follow
 positive \cite{stroebl2026}.
 
 We set out to build an acceptance rule for such loops with a finite-sample guarantee, and to show that the samples a
-loop draws anyway are useful evidence. A second review of our first version found that its positive results rested on
-an implementation no proposition covered, on a noisy validity metric, and on a voting baseline that was handicapped.
-This version re-implements every rule so that a stated proposition covers it, measures validity exactly, strengthens
-the baselines, counts compute in FLOPs from token counts, and adds four pre-registered runs R1--R4 with seven
+loop draws anyway are useful evidence. Every rule we evaluate is covered by a stated proposition, validity is
+measured exactly on a finite population, the checker-free baselines are calibrated exactly like the checker rules,
+compute is counted in FLOPs from token counts, and the evidence includes four pre-registered runs R1--R4 with seven
 run/checker pairs (Qwen2.5-7B and deepseek-math-7b on MATH-500, Qwen2.5-1.5B and Qwen2.5-Math-1.5B on GSM8K, each with a
 PRM and, where it ran, an LLM judge; R1 was launched before its registration was written, though none of its output
 had been seen, \S\ref{sec:data}) and five confirmatory pairs G2--G4.
@@ -86,7 +69,7 @@ What survives is diagnostic:
 \item \textbf{Single-bar thresholds break in retry loops} (\S\ref{sec:attempt}), under the exact check, on math and on
 RAGTruth; retry inflation appears in every run (Fig.~\ref{fig:inflation}, Table~\ref{tab:infl}).
 \item \textbf{Calibrating the loop fixes it.} One bar chosen by Learn-then-Test on the loop's delivered answers is
-covered by Prop.~\ref{prop:fixed} and held its budget everywhere. Attempt-indexed thresholds (our earlier ``CAR'') are
+covered by Prop.~\ref{prop:fixed} and held its budget everywhere. Attempt-indexed thresholds (CAR) are
 valid with disjoint folds, but each attempt sees only the questions of its fold that reach it, and
 a counting argument (Remark~\ref{prop:size}) shows why late attempts starve at our sizes; they were never better than
 the loop-level bar.
@@ -99,7 +82,8 @@ On the five registered confirmatory pairs (\S\ref{sec:gconf}), Qwen2.5-Math-PRM-
 ties on one and loses on one, below the pre-registered two-thirds criterion. Post hoc, it won where the free loop's
 coverage saturated below the checker loop's; this is consistent with the value-of-continuation view of
 Thm.~\ref{thm:dp}, but it is an exploratory reading of five pairs, not a test or a consequence of the theorem.
-We correct our previous headline, which rested on a weak baseline. Our learned combination of agreement and checker
+Large checker gains at matched generator calls appear only against a weak, randomised vote baseline
+(\S\ref{sec:ac}). Our learned combination of agreement and checker
 (combo) is a negative result; agreement fails where wrong answers repeat (Prop.~\ref{prop:collision},
 \S\ref{sec:collision}).
 \item \textbf{What an optimal loop looks like} (Thm.~\ref{thm:dp}). Maximising the answered share minus a price on
@@ -210,8 +194,8 @@ the delivered risk.
 $\tau_1..\tau_{k-1}$ depend on $D_1..D_{k-1}$ only, so the questions of $D_k$ reaching $k$ are i.i.d.\ from the
 population conditioned on reaching $k$; apply Prop.~\ref{prop:fixed} and a union bound.
 \end{proof}
-Our first version calibrated every $\tau_k$ on the same questions (``same-data CAR''); no proposition covers it and we
-report it only as an ablation.
+Calibrating every $\tau_k$ on the same questions (``same-data CAR'') is not covered by any proposition; we report it
+only as an ablation.
 
 \begin{remark}[Why attempt-indexed bars starve]\label{prop:size}
 Under Prop.~\ref{prop:valid} with $K$ equal folds of $n/K$ calibration questions, a Clopper--Pearson bound from $m$
@@ -220,8 +204,8 @@ $m^\star=\max\{m_{\min},\lceil\log(\delta/K)/\log(1-\varepsilon)\rceil\}$ questi
 is the least number of accepted questions at which we test a threshold). With $r_k$ the probability of reaching
 attempt $k$, the expected number that do is $n r_k/K$. On our MATH-500 runs ($n=250$, $K=4$, $m^\star=20$) attempts
 reached by fewer than a third of the questions are expected to see fewer than 20, which is the starvation we observe
-(\S\ref{sec:attempt}). This is an elementary counting observation, not a result; an earlier version stated it as a
-proposition together with sufficient conditions and a ``$K$ times more data'' claim, which we have withdrawn. The
+(\S\ref{sec:attempt}). This is an elementary counting observation, not a result; we make no claim about how much more
+data per-attempt bars need in general. The
 loop-level bar pools every attempt into one test and does not split $\delta$.
 \end{remark}
 
@@ -309,7 +293,7 @@ on $p$ (randomised at the bar) reaches $0.575$ (coverage $0.600$), the best dete
 per-attempt bars that hold each attempt's risk at $\varepsilon$ reach $0.606$ (they match the optimum's coverage only by
 continuing every history). The optimum is computed by linear programming and confirmed by enumerating every policy
 vertex; the single and per-attempt bars by brute force (\path{scripts/88_example_dp.py},
-\path{results/example_dp/}). Without a sampling price an earlier version of this example did not separate: there a
+\path{results/example_dp/}). The sampling price is needed for the example to separate: without it a
 single bar randomised at $p=0.5$ ties the optimum.
 \end{example}
 \begin{corollary}[Value of the checker]\label{cor:voi}
@@ -364,9 +348,9 @@ re-tokenised with each model's tokenizer. This ignores attention FLOPs and the f
 faster per token than decoding; it is a compute count, not a latency model. The resulting checker cost, in generator
 calls, is 4.95 (Math-Shepherd 7.2B on Qwen2.5-1.5B), 5.02 (Qwen2.5-7B judge on Qwen2.5-1.5B) and 2.01 (Math-Shepherd on
 Phi-3.5-mini); on the pre-registered runs it is 1.00 (R1, PRM), 1.01 (R1, judge), 4.95 and 5.06 (R2), 4.92 and 5.06
-(R3) and 1.11 (R4, on the decoded texts), within 7\% of the parameter ratios. (Our previous version labelled the
-R1--R4 costs as FLOPs although they were parameter ratios; all R1--R4 cost numbers here are recomputed in FLOPs,
-which moves R1's equal-cost vote from 5 to 6 samples.) This FLOPs model is unfavourable to checkers: a PRM only
+(R3) and 1.11 (R4, on the decoded texts), within 7\% of the parameter ratios. (The pre-registration priced R1--R4 by
+parameter ratios; all R1--R4 cost numbers here are computed in FLOPs, which moves R1's equal-cost vote from 5 to 6
+samples.) This FLOPs model is unfavourable to checkers: a PRM only
 prefills, and prefill runs many tokens per forward pass while decoding runs one, so on a GPU a checker call costs far
 less wall-clock time than its FLOPs suggest. We therefore report two bracketing comparisons and the number that
 separates them. \emph{Matched generator calls} prices the checker at zero, which is roughly the latency picture when
@@ -405,14 +389,15 @@ FLOPs cost; H11, H12, H15) were committed before any R1--R4 output was downloade
 adaptive-consistency loop and the CLM baseline, H16--H18; \S\ref{sec:ac}) was committed after R1--R4 had been
 analysed, so on R1--R4 those comparisons are exploratory; its confirmatory runs are G2--G4. Amendment~8 (the
 deterministic score for every checker-free baseline, frontiers and the break-even cost; \S\ref{sec:ac}) was committed
-after a review found the randomised score of amendment~7 to be a weak baseline, and before any G2--G4 output was
+after we found the randomised score of amendment~7 to be a weak baseline (\S\ref{sec:ac}), and before any G2--G4 output was
 downloaded.
 \textbf{G2--G4 status.} G2 (rescoring stored samples), G3 (32 samples from Qwen2.5-1.5B and Qwen2.5-7B, with
 token log-probs) and G4 (OlympiadBench \cite{olympiadbench}) generated successfully. The first checker passes crashed on Kaggle's current
 \texttt{transformers}; after the fix the Skywork PRM \cite{skyworkprm} ran out of GPU memory in every rescoring job, while
 Qwen2.5-Math-PRM-7B \cite{qwenprm} scored every sample. Amendment~9 (\S\ref{sec:hybrid}) was committed before any of these checker
 scores had been downloaded (an erratum corrects its statement that no G2--G4 statistic had been computed: G3 1.5B accuracy 0.524 on raw labels, 0.527 after answer grouping,
-pass@32 0.866, and G4 accuracy 0.399, pass@8 0.619, had been reported without a checker in our previous version).
+pass@32 0.866, and G4 accuracy 0.399, pass@8 0.619, had been computed without a checker and recorded in a draft of
+this paper in the project's public repository, commit a17ce67).
 The Skywork pairs were re-scored in this round after a memory fix, a deviation from the registered treatment of
 failed runs (\S\ref{sec:gconf}).
 \textbf{Scale-up (amendment 10, pre-registered, running).} Committed before any of its runs was launched: Qwen2.5-Coder-7B
@@ -481,7 +466,7 @@ on every run at every budget (at most 0.09 in the 200-draw check of Table~\ref{t
 too, but each fold holds a quarter of the calibration questions and they answer far less (main run: 11\% against 43\%
 for the loop bar). The value-conditioned posterior helps when it is calibrated at loop level (VC-loop: 59\% on the main
 run, 59\% with the judge, where the raw-risk loop bar certifies nothing) but not when it is calibrated per attempt on
-folds (5\%). The same-data CAR of our first version stays within budget empirically but is not covered by a proposition
+folds (5\%). Same-data CAR (ablation) stays within budget empirically but is not covered by a proposition
 and is dominated by the loop bar.
 
 On RAGTruth (exact check, 200 draws of half the sources), the answer-level bar breaks the budget in 12.5--20\% of draws
@@ -559,7 +544,7 @@ vote the registered checker-free comparator and keeps vote-rand as an ablation.
 \textbf{Certified consistency is a negative result.} combo, the learned score we proposed, trails the k-normalised
 weighted vote in 27 of 36 exploratory math cells ($\varepsilon\in\{.1,.15,.2,.3\}$, $k\in\{2,3,4\}$, three runs), by
 2.0 points on average, and in the pre-registered runs it is never ahead with an interval excluding 0 (H5 fails in all
-seven). The claim of our first version that combo wins with an LLM judge does not survive the fixed weighted vote
+seven). combo does not win with an LLM judge either, once the vote is k-normalised and weighted
 (combo$-$wvote with the judge: $+1.7$ [$-18.1$, $+17.2$]).
 
 \textbf{At equal compute.} Priced in FLOPs, three checked samples cost 17.9 generator calls for Qwen2.5-1.5B with
@@ -599,7 +584,7 @@ Randomised vote: $k=2..8$ samples, no checker; weighted vote and combo: $k=2,3,4
 \subsection{Against a checker-free share loop (amendments 7--8)}
 \label{sec:ac}
 The fairest checker-free competitor to a calibrated loop is a calibrated loop without a checker. \textbf{Share loop}
-(called ``AC loop'' in earlier versions; it is \emph{not} Aggarwal et al.'s adaptive consistency \cite{aggarwal2023},
+(files: \texttt{ac\_*}; it is \emph{not} Aggarwal et al.'s adaptive consistency \cite{aggarwal2023},
 whose Beta stopping statistic we add in \S\ref{sec:hybrid}): draw samples one at a time from the same
 orders as the checker rules; from $k=2$ on, stop when the vote score $1-\text{share}$ is below one bar $\tau$ and
 deliver the plurality answer; abstain after $K_{\max}$ samples. $\tau$ is chosen by Learn-then-Test on the loop's
@@ -611,9 +596,8 @@ or its mean FLOPs (matched FLOPs), using the smallest such $K_{\max}\le8$, or 8 
 the \emph{expected} paired gain over calibration draws: 200 bootstrap resamples of the questions, each averaging the
 paired difference over 20 calibration draws, on a 199-point grid.
 
-\textbf{Correction.} The previous version of this paper scored the share loop with the randomised vote score
-$1-\text{share}+U/k$ and reported that VC-loop answers 20--55 points more at matched generator calls. That was an
-artefact of the baseline. With a randomised score the fixed-sequence search starts at the first grid point with 20
+\textbf{Deterministic score.} With the randomised vote score $1-\text{share}+U/k$ the share loop stops early, and
+VC-loop then answers 20--55 points more at matched generator calls; that gap is an artefact of the baseline. With a randomised score the fixed-sequence search starts at the first grid point with 20
 accepted questions, which are a random subsample of the unanimous ones; one or two wrong answers among them push the
 Clopper--Pearson bound over $\varepsilon$ and the search stops at a tiny bar (on R1 the median bar of share@2 was 0.05).
 The deterministic score $1-\text{share}$ is equally covered by Prop.~\ref{prop:fixed} and admits all unanimous
@@ -622,7 +606,7 @@ randomised version is kept as an ablation. With it, share@2 on R1 answers 0.697 
 Table~\ref{tab:ac} changes.
 
 \begin{table*}[t]\centering\small
-\caption{Loop rules against the checker-free share loop (formerly ``AC loop'') at $\varepsilon=0.2$ (exploratory, see
+\caption{Loop rules against the checker-free share loop at $\varepsilon=0.2$ (exploratory, see
 text). VC-loop: answered share (mean generator calls; mean FLOPs in generator calls). share@4: same maximum of four
 generator calls. Matched calls / FLOPs: $K_{\max}$ and answered share of the share loop given at least VC-loop's calls /
 FLOPs (8 if the share loop never uses that much; it then uses less compute than VC-loop). Gains: expected
@@ -709,7 +693,7 @@ only where agreement is inconclusive, and its cost counts only the checks it mak
 solution of Thm.~\ref{thm:dp}'s programme on a discretised state (20$\times$10 posterior bins; ``DP''). \textbf{Matching}:
 a comparison is made at the \emph{lower} of the two rules' budgets, reading each rule's coverage off its own frontier
 (linear interpolation through $(0,0)$, i.e.\ randomising between adjacent budgets or abstaining; such mixtures are valid
-at $2\delta$), so neither side is credited with compute it cannot spend. $\rho^\star$ is now computed against the
+at $2\delta$), so neither side is credited with compute it cannot spend. $\rho^\star$ is computed against the
 learned free loop, with question-bootstrap intervals; a frontier that never reaches the checker rule's coverage within
 the sample cap is censored ($\infty$). Intervals: 150 question resamples $\times$ 8 calibration draws; validity: 300
 draws. The runs in the upper block of Table~\ref{tab:hyb} had been analysed before, so they are exploratory; the
@@ -804,7 +788,8 @@ runs had scored, the new scores agree with the official ones to within 0.0014. T
 kernel is reported as missing, not replaced, so the Skywork pairs are a \emph{deviation}: we report them separately
 ($^\ddagger$) and do not count them in the registered decision rule. Amendment~9 (committed before any G2--G4 checker
 score had been downloaded) wrongly stated that no statistic of any G2--G4 file had been computed; the generator-only
-accuracies of G3 and G4 had been reported in our previous version. An erratum records this; its heading also claimed
+accuracies of G3 and G4 had been computed and recorded in a draft of this paper in the project's public repository
+(commit a17ce67). An erratum records this; its heading also claimed
 to precede any analysis of G2--G4 checker scores, which was wrong too (G4 had been analysed), and a later note
 corrects it. No rule was changed by either. Every number below is in \path{results/certified_consistency/hypotheses_g.md}.
 
@@ -935,27 +920,27 @@ answers with LettuceDetect risk below 0.02, 20--26\% are wrong, so the checker i
 
 \section{System}
 The rules run in \texttt{choke}, an OpenAI-compatible proxy: an application changes its base URL, and each response
-carries a certificate (budget, threshold) or a refusal. Since this version the shipped calibration is the loop-level
+carries a certificate (budget, threshold) or a refusal. The shipped calibration is the loop-level
 bar: one threshold for all attempts, chosen by fixed-sequence Clopper--Pearson testing on the delivered answers of
 RAGTruth retry chains (LettuceDetect, $K=3$); the API is unchanged (the per-attempt list holds the same value $K$
-times). Earlier versions shipped same-data CAR, which no proposition covers. A review found four defects, now fixed.
-(1) The certificate claimed $P(\text{wrong}\mid\text{certified at attempt }k)\le\varepsilon$; a loop-level bar bounds
-only the delivered-answer rate of the whole loop, and the certificate now says that. (2) Calibration draws the model
-order uniformly at random (every ordered choice of $K$ of the six generators, each source weighted once), while the
-proxy tried a caller-chosen first model and then the least-correlated fallback. The library's default order is
-now the calibrated one (uniformly random); a caller-chosen first model or the decorrelated order are still available
-but the certificate marks them as not covered. The proxy keeps honouring the caller's model and the decorrelated
+times); same-data CAR, which no proposition covers, is not shipped. Four implementation details matter for the
+guarantee. (1) A loop-level bar bounds only the delivered-answer error rate of the whole loop, not
+$P(\text{wrong}\mid\text{certified at attempt }k)$, and the certificate states the former. (2) Calibration draws the
+model order uniformly at random (every ordered choice of $K$ of the six generators, each source weighted once). The
+library's default order is this calibrated one; a caller-chosen first model or the least-correlated fallback order are
+available, but the certificate marks them as not covered. The proxy honours the caller's model and the decorrelated
 fallback, so its certificates are marked not covered; a deployment that wants the guarantee must use the random
-order (or recalibrate on its own order policy). (3) The label-free adaptation for a new generator overwrote only the first
-attempt's bar, breaking the single bar; it now sets one bar for the loop and is flagged as a heuristic outside the
-certificate. (4) The bound used the number of distinct sources as its sample size with weighted, rounded counts, which
-is not exactly Prop.~\ref{prop:fixed}; it now keeps one uniformly random chain per source, so the delivered sources
+order (or recalibrate on its own order policy). (3) The label-free adaptation for a new generator sets one bar for the
+whole loop (adapting only the first attempt's bar would break the single bar) and is flagged as a heuristic outside
+the certificate. (4) Using the number of distinct sources as the sample size with weighted, rounded counts would not be
+exactly Prop.~\ref{prop:fixed}; the calibration keeps one uniformly random chain per source, so the delivered sources
 are i.i.d.\ and the Clopper--Pearson bound is exact for the calibrated (random-order) policy. With the exact bound the
-shipped bars are unchanged at $\varepsilon=0.15,0.2,0.3$ (0.36, 0.86, 0.98) and move from 0.04 to 0.06 at 0.1. On 50
+shipped bars are 0.36, 0.86 and 0.98 at $\varepsilon=0.15,0.2,0.3$, as with the weighted count, and 0.06 at 0.1
+(0.04 with the weighted count). On 50
 random halves of the RAGTruth sources (calibrate on one, measure on the other) the bar at $\varepsilon=0.2$ delivers
 16.2\% wrong answers, answers 93.5\% and the measured rate on the test half exceeds the budget on 7 of 50 halves
 (this test-half rate carries its own sampling noise, so it is not the guarantee's estimand; the exact-population
-check of stage 74 does not fit in our container's memory and was not rerun). Tests cover all four fixes.
+check of stage 74 does not fit in our container's memory and was not rerun). Tests cover all four points.
 
 \section{Limitations}
 The guarantees hold for traffic exchangeable with the calibration data. Our math generators are 1.5--7B models on
@@ -963,7 +948,7 @@ MATH-500, GSM8K and OlympiadBench, and every checker is about as large as the ge
 PRM, the registered cheap checker, crashed in the registered confirmatory runs and was re-scored afterwards, so its
 pairs are a deviation and outside the decision rule. The confirmatory set is five pairs, all MATH-style problems with
 one checker. The pre-registered scale-up to code with an exact checker and to other model families (amendment 10)
-had not produced output when this version was written. R4's PRM scores are from
+had not produced output when this paper was written. R4's PRM scores are from
 corrupted input. RAGTruth retries are other generators' answers, not resamples. FLOPs ignore that prefill is faster
 than decoding; we did not measure wall-clock latency, and matched generator calls is our latency proxy under the
 stated assumption that checker prefill is cheap relative to sequential decoding. Interpolated frontier points are

@@ -474,7 +474,7 @@ R4 deepseek-math-7b MATH / PRM$^\dagger$ & 0.329/\textbf{.33} & 0.291/.04 & 0.02
 \begin{table*}[t]\centering\small
 \caption{How far the delivered risk goes over budget, $\varepsilon=0.2$, 500 calibration draws, exact population,
 199-point grid (stage 85). Each cell: $P(\text{risk}>\varepsilon)$ / $P(\text{risk}>\varepsilon+0.02)$ / mean /
-90th percentile / maximum of the delivered risk. AC (deterministic score): the largest $P$ values over
+90th percentile / maximum of the delivered risk. Share loop (deterministic score): the largest $P$ values over
 $K_{\max}=2..8$ and the range of the mean delivered risk.}
 \label{tab:exceed}
 \setlength{\tabcolsep}{3pt}
@@ -574,7 +574,7 @@ artefact of the baseline. With a randomised score the fixed-sequence search star
 accepted questions, which are a random subsample of the unanimous ones; one or two wrong answers among them push the
 Clopper--Pearson bound over $\varepsilon$ and the search stops at a tiny bar (on R1 the median bar of share@2 was 0.05).
 The deterministic score $1-\text{share}$ is equally covered by Prop.~\ref{prop:fixed} and admits all unanimous
-questions at once. Amendment~8 (committed before any G2--G4 output was seen) makes it the registered AC score; the
+questions at once. Amendment~8 (committed before any G2--G4 output was seen) makes it the registered share-loop score; the
 randomised version is kept as an ablation. With it, share@2 on R1 answers 0.697 instead of 0.466, and every number in
 Table~\ref{tab:ac} changes.
 

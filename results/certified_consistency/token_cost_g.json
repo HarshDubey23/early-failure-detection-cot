@@ -48,5 +48,35 @@
     "generator_tokens": 987.5304154302671,
     "checker_tokens": 986.4862759643917,
     "flops_ratio": 0.20188605265920462
+  },
+  "s2_qwen14b_qprm": {
+    "generator_tokens": 656.854875,
+    "checker_tokens": 651.527125,
+    "flops_ratio": 0.511726078452063
+  },
+  "s2_qwen14b_sky": {
+    "generator_tokens": 656.854875,
+    "checker_tokens": 645.4985,
+    "flops_ratio": 0.10246275653726519
+  },
+  "s3_llama8b_qprm": {
+    "generator_tokens": 645.46475,
+    "checker_tokens": 657.092,
+    "flops_ratio": 0.9660354776457405
+  },
+  "s3_llama8b_sky": {
+    "generator_tokens": 645.46475,
+    "checker_tokens": 646.761375,
+    "flops_ratio": 0.19216607581156336
+  },
+  "s4_mistral7b_qprm": {
+    "generator_tokens": 588.09725,
+    "checker_tokens": 545.9325,
+    "flops_ratio": 0.9756785680576141
+  },
+  "s4_mistral7b_sky": {
+    "generator_tokens": 588.09725,
+    "checker_tokens": 531.86675,
+    "flops_ratio": 0.1921039994543478
   }
 }

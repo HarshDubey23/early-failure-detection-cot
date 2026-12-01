@@ -27,7 +27,8 @@ PHI = "<|user|>\n{u}<|end|>\n<|assistant|>\n"
 DSM = "<｜begin▁of▁sentence｜>User: {u}\n\nAssistant:"
 JUDGE = ("Problem:\n{p}\n\nProposed solution:\n{s}\n\nIs the final answer of the proposed solution correct? "
          "Answer with only Yes or No.")
-N = {"qwen1.5": 1.54e9, "qwen7": 7.62e9, "phi3.5": 3.82e9, "shepherd": 7.24e9, "dsmath7": 6.91e9}
+N = {"qwen1.5": 1.54e9, "qwen7": 7.62e9, "phi3.5": 3.82e9, "shepherd": 7.24e9, "dsmath7": 6.91e9,
+     "qwen14": 14.77e9, "llama8": 8.03e9, "mistral7": 7.25e9}   # scale-up (amendment 10): total parameters
 K = "data/external/kaggle/"
 RUNS = {  # run: samples, generator (params, tokenizer, template), checker (params, tokenizer, kind)
     "math_qwen15_prm": ("results/inflation/prm_samples.jsonl", "qwen1.5", "qwen", QWEN, "shepherd", "mistral", "prm"),
@@ -92,7 +93,10 @@ NG = {"qprm": 7.62e9, "sky": 1.54e9}
 G_RUNS = {"g2_qwen15": ("cc2-rescore-math500", "qwen1.5", "qwen15_math500|math_qwen15_prm"),
           "g2_phi35": ("cc2-rescore-math500", "phi3.5", "phi35_math500|math_phi35"),
           "g3_qwen15": ("cc2-rescore-qwen15-n32", "qwen1.5", None), "g3_qwen7b": ("cc2-rescore-qwen7b-n32", "qwen7", None),
-          "g4_qwen7b": ("cc2-rescore-olympiad-qwen7b", "qwen7", None)}
+          "g4_qwen7b": ("cc2-rescore-olympiad-qwen7b", "qwen7", None),
+          # amendment 10 scale-up (AWQ weights are int4 but the matmuls count the same parameters)
+          "s2_qwen14b": ("cc3-math500-qwen14b-awq", "qwen14", None), "s3_llama8b": ("cc3-math500-llama8b", "llama8", None),
+          "s4_mistral7b": ("cc3-math500-mistral7b", "mistral7", None)}
 
 
 def g_runs() -> None:

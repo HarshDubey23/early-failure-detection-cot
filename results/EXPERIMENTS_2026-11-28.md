@@ -438,3 +438,25 @@ G3 1.5B: H17' +0.071 [+0.02, +0.14] pass (rho 0.98); G3 7B: H17' +0.194 [+0.09, 
 [0.37, 0.97], uncensored: the cheap checker pays where the 7B PRM broke even). Skywork overall: H17' 4/5 (fails G2
 Qwen-1.5B), H16'/H18'/H20 5/5, H19 0/5 (largest P(risk>eps): lac 0.077, hybrid 0.087). Pooled with the registered
 Qwen-PRM pairs H17' would pass 7/10; reported only as a sensitivity analysis because the Skywork pairs are a deviation.
+
+## 2026-12-01 (round 7): scale-up S2-S4 downloaded and analysed under amendment 10
+
+### Download (status checked 20:36Z: S2, S3, S4 COMPLETE; S1 `cc3-code-qwencoder7b` RUNNING)
+- S3 `harshitsaini1/cc3-math500-llama8b`: downloaded 2026-12-01T20:36:47Z-20:36:53Z (kernel run 239.6 min).
+- S4 `harshdubey123/cc3-math500-mistral7b`: downloaded 20:36:53Z-20:37:02Z (187.4 min).
+- S2 `harshdubey123/cc3-math500-qwen14b-awq`: downloaded 20:37:02Z-20:37:08Z (296.8 min).
+Into data/external/kaggle/<slug>/ (gitignored). Each run.log ends "done"; both checker passes rc=0; the only ERROR
+lines in the kernel logs are vLLM's "Cannot use FA version 2" notice on T4 (falls back to another attention backend).
+
+### Sanity checks (before any analysis)
+| run | rows | problems x samples | acc | pass@16 | length-capped | qprm mean (sd) | sky mean (sd) | AUROC qprm / sky |
+|---|---|---|---|---|---|---|---|---|
+| S2 Qwen2.5-14B-AWQ | 8000 | 500 x 16 (k 0..15 all) | 0.744 | 0.908 | 543 | 0.727 (0.371) | 0.515 (0.349) | 0.94 / 0.91 |
+| S3 Llama-3.1-8B | 8000 | 500 x 16 | 0.463 | 0.804 | 1434 | 0.420 (0.417) | 0.355 (0.346) | 0.92 / 0.93 |
+| S4 Mistral-7B-v0.3 | 8000 | 500 x 16 | 0.133 | 0.522 | 817 | 0.118 (0.242) | 0.135 (0.202) | 0.86 / 0.91 |
+No missing or NaN checker score, checker token counts present on every row, 4.4k-8.0k distinct values per score
+column (non-degenerate). Encoding: files decode as UTF-8, no U+FFFD, no NUL, no byte-level markers (Ġ, Ċ, Ã, â€),
+unlike R4. Grading: 10 random rows per run compared by hand with the MATH-500 gold (30 rows): every label agrees
+(e.g. "1/8." and "\frac{3}{24}" vs gold \frac{1}{8} graded correct; "No solution" vs 46 wrong). 1/0/2 rows with no
+parsed answer (graded wrong). AUROCs are Monte Carlo estimates (200k pairs), descriptive only. None of the three is
+saturated (acc <= 0.85); S4 is a low-accuracy generator (MATH-500 accuracy of Mistral-7B is in this range).

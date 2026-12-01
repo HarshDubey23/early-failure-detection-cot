@@ -232,11 +232,11 @@ price $\mu\ge0$ per generator call consider
 \max_\pi\ \mathrm{Cov}(\pi)-\mu\,\mathrm{Cost}(\pi)\quad\text{s.t.}\quad \mathrm{Err}(\pi)\le\varepsilon\,\mathrm{Cov}(\pi),
 \end{equation}
 i.e.\ delivered risk at most $\varepsilon$. For $\lambda\ge0$ let $V_\lambda=0$ beyond terminal histories and
-\begin{equation}\label{eq:V}
-V_\lambda(h)=\max\Bigl\{0,\ \max_{d\in D(h)}\bigl[1-\lambda\bigl(p(h,d)-\varepsilon\bigr)\bigr],\
-\max_{a\in\mathcal A(h)}\bigl[-\mu c(a)+\textstyle\sum_{h'}P(h'\mid h,a)V_\lambda(h')\bigr]\Bigr\},
-\end{equation}
-the last term absent at terminal $h$. Call a policy \emph{$\lambda$-greedy} if at every history it reaches with
+\begin{align}
+V_\lambda(h)=\max\Bigl\{&0,\ \max_{d}\bigl[1-\lambda\bigl(p(h,d)-\varepsilon\bigr)\bigr],\nonumber\\
+&\max_{a}\bigl[-\mu c(a)+\textstyle\sum_{h'}P(h'\mid h,a)V_\lambda(h')\bigr]\Bigr\},\label{eq:V}
+\end{align}
+with $d\in D(h)$ and $a\in\mathcal A(h)$, the last term absent at terminal $h$. Call a policy \emph{$\lambda$-greedy} if at every history it reaches with
 positive probability it takes only actions attaining the maximum in \eqref{eq:V}, and let
 $C_\lambda(h)=\max\{0,\max_a[\,\cdots]\}$ be the value of not delivering at $h$.
 \begin{theorem}[Lagrangian optimal stopping]\label{thm:dp}

@@ -42,15 +42,17 @@ modest (on Qwen2.5-7B, mean delivered risk 0.207 and 90th percentile 0.240 at $\
 its cause, retry inflation, appears in every run. (b)~Calibrating one threshold on the loop's \emph{delivered}
 answers (Learn-then-Test applied to the loop, a single-answer special case of conformal language modeling) holds the
 budget everywhere ($P(\text{risk}>\varepsilon)\le0.10$); per-attempt thresholds are valid with disjoint folds but
-starve, and we give a necessary condition showing why. (c)~Is the checker worth it? Against a checker-free
-adaptive-consistency loop calibrated the same way, a value-conditioned checker loop answers more at matched generator
-calls only where it can stop after one sample (Qwen2.5-7B on MATH-500 and Qwen2.5-1.5B on GSM8K: $+15$ to $+25$
-points; the older MATH-500 runs: $+1$ to $+9$, not distinguishable from 0), and at matched FLOPs it ties on eight of
-ten run/checker pairs (the exceptions: $+5$ points with one GSM8K PRM, and a run whose PRM saw corrupted text). Our previous
-version reported $+20$ to $+55$ points per call; that came from a randomised baseline score that made the
-checker-free loop stop calibrating too early, and is withdrawn. All of (c) is exploratory: the confirmatory runs
-(a 1.5B PRM, 32 samples, OlympiadBench) finished generating, but their checker passes crashed and are being rerun.
-Our own learned agreement-plus-checker score is a negative result. Code, pre-registration and every failed
+starve, and we give a necessary condition showing why. (c)~Is the checker worth it? Against a checker-free loop tuned exactly like the checker loop (a learned
+agreement posterior, the same split calibration), a value-conditioned PRM or judge loop answers more at matched
+generator calls, because only a checker lets the loop stop after one sample ($+0.23$ to $+0.48$ on Qwen2.5-7B MATH-500
+and Qwen2.5-1.5B GSM8K), but at matched FLOPs it answers less on six of eight unsaturated exploratory pairs and more on
+none; its break-even cost is below its actual FLOPs cost in every pair. %CONFABS
+(d)~We characterise optimal risk-controlled retry policies with a Lagrangian dynamic programme: the optimal rule
+thresholds the posterior error probability at a history-dependent bar, so neither one bar nor per-attempt bars are
+optimal in general, and any fitted posterior family ordered by the multiplier can be certified by fixed-sequence
+Learn-then-Test. A hybrid derived from it (check only when agreement is inconclusive) did not beat the checker loop.
+Our previous version's ``$+20$ to $+55$ points per call'' for the checker came from a weak baseline and is withdrawn.
+Code, pre-registration and every failed
 hypothesis: \url{https://github.com/HarshDubey23/early-failure-detection-cot}.
 \end{abstract}
 
@@ -78,12 +80,21 @@ covered by Prop.~\ref{prop:fixed} and held its budget everywhere. Attempt-indexe
 valid with disjoint folds, but each attempt sees only the questions of its fold that reach it, and
 a counting argument (Remark~\ref{prop:size}) shows why late attempts starve at our sizes; they were never better than
 the loop-level bar.
-\item \textbf{A checker buys early stopping, not FLOPs} (\S\ref{sec:vote}, \S\ref{sec:ac}). Against risk-controlled
-self-consistency and against a checker-free adaptive-consistency loop with the same loop-level calibration, checker
-rules win at matched generator calls only where they let the loop stop after one sample, and tie at matched FLOPs on
-eight of ten pairs (exploratory). We correct our previous headline, which rested on a weak randomised baseline, and
-report the break-even checker cost and full Pareto frontiers. Our learned combination of agreement and checker is a
-negative result; agreement fails where wrong answers repeat (Prop.~\ref{prop:collision}, \S\ref{sec:collision}).
+\item \textbf{A checker buys early stopping, not FLOPs} (\S\ref{sec:vote}, \S\ref{sec:ac}, \S\ref{sec:hybrid}).
+Against risk-controlled self-consistency and against checker-free loops with the same loop-level calibration (a
+fixed share score, adaptive consistency \cite{aggarwal2023}, and a learned agreement posterior tuned exactly like the
+checker's), checker rules win at matched generator calls only where they let the loop stop after one sample, and on
+the exploratory runs lose or tie at matched FLOPs; the break-even checker cost is below the actual one everywhere.
+%CONFINTRO
+We correct our previous headline, which rested on a weak baseline. Our learned combination of agreement and checker
+(combo) is a negative result; agreement fails where wrong answers repeat (Prop.~\ref{prop:collision},
+\S\ref{sec:collision}).
+\item \textbf{What an optimal loop looks like} (Thm.~\ref{thm:dp}). Maximising the answered share minus a price on
+compute, subject to the delivered risk, is a linear programme over the loop's histories; its Lagrangian is an
+optimal-stopping problem whose solution thresholds the posterior error probability at a bar that depends on the value
+of continuing. One bar is optimal only when that value is flat, per-attempt risk-equalising bars are not optimal in
+general (Example~\ref{ex:dp}), and a fitted posterior family ordered by the multiplier is certified by fixed-sequence
+Learn-then-Test. The hybrid policy we derived from it is a negative result.
 \end{itemize}
 
 \paragraph{What is not new.} Retry inflation is published \cite{stroebl2026}; we confirm it. Self-consistency as a
@@ -91,8 +102,9 @@ correctness signal \cite{wang2023sc}, abstention on low agreement with a conform
 removing unsupported claims with a guarantee \cite{mohri2024} are established; risk-controlled voting is their obvious
 combination and we treat it as the baseline. Loop-level calibration is a direct application of Learn-then-Test
 \cite{angelopoulos2022ltt} to the loop's output and a special case of conformal language modeling \cite{quach2024}.
-Our contribution is the measurement (which rules hold their budget in a retry loop, which to use at equal compute)
-and a necessary-condition result explaining why attempt-indexed thresholds starve at realistic calibration sizes.
+Our contribution is the measurement (which rules hold their budget in a retry loop, which to use at equal compute,
+against equally tuned checker-free baselines) and the optimal-stopping characterisation of Thm.~\ref{thm:dp}, whose
+proof uses only finite linear programming and standard dynamic programming.
 
 \section{Related work}
 \textbf{Risk control for LLM outputs.} Learn-then-Test \cite{angelopoulos2022ltt} turns a family of thresholds into
@@ -629,10 +641,10 @@ stage-85 outputs: its registered loss is the unconditional miss rate of a set, n
 rules control, and with Bonferroni over 100 configurations it certifies nothing at $\varepsilon=0.2$ on most
 MATH-500 runs; specialised to one delivered answer with abstention it becomes the loop bar, which is reported.
 
-\textbf{Reading.} Inside a properly calibrated loop, a 7B checker buys early stopping: it is worth up to about 15--25
-points of answered share per generator call when the checker's cost is ignored (a latency view with cheap prefill),
-nothing on the weaker MATH-500 generators, and, once its FLOPs are counted, it ties a checker-free
-share loop on eight of ten pairs. Whether a cheap 1.5B checker changes this is what G2--G3 test.
+\textbf{Reading.} Against the share loop, a 7B checker buys early stopping: up to about 15--25 points of answered
+share per generator call when its cost is ignored, nothing on the weaker MATH-500 generators, and a tie at matched
+FLOPs on eight of ten pairs. The share score is not tuned, however; \S\ref{sec:hybrid} replaces it with an equally
+tuned learned comparator and repairs the budget matching, which moves the FLOPs comparison against the checker.
 
 \subsection{Equal tuning: a learned checker-free loop, adaptive consistency, and the hybrid}
 \label{sec:hybrid}

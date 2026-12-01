@@ -1,5 +1,5 @@
 """Stage 84 (CPU, seconds): evaluate H5-H8, H10-H12 and H15 (amendments 3, 5, 6) on the stage 81 summaries of the
-confirmatory runs R1-R4, and the same quantities on the earlier (exploratory) runs for reference. H9 is stage 83.
+confirmatory runs R1-R4 and G2-G4 (Qwen PRM; round 6), and the same quantities on the earlier (exploratory) runs for reference. H9 is stage 83.
 H12 was registered for PRM-checked MATH-500 runs only (R1 and R4 here); on the other runs it is exploratory.
 H16-H18 (amendment 7) are read from the stage 85 summaries; on every run analysed here they are exploratory
 (confirmatory only on G2-G4).
@@ -13,7 +13,8 @@ CONF = ["r1_math_qwen7b_prm", "r1_math_qwen7b_judge", "r2_gsm8k_qwen15_prm", "r2
         "r3_gsm8k_qwenmath15_prm", "r3_gsm8k_qwenmath15_judge", "r4_math_dsmath7b_prm"]
 EXPL = ["math_qwen15_prm", "math_judge_qwen15", "math_phi35", "hotpot_qwen7b", "hotpot_phi35"]
 H7_RULES = ("vote", "wvote", "check", "combo")
-H12_SCOPE = {"r1_math_qwen7b_prm", "r4_math_dsmath7b_prm"}
+CONF_G = ["g2_qwen15_qprm", "g2_phi35_qprm", "g3_qwen15_qprm", "g3_qwen7b_qprm", "g4_qwen7b_qprm"]   # amendment 5
+H12_SCOPE = {"r1_math_qwen7b_prm", "r4_math_dsmath7b_prm", *CONF_G[:4]}   # G4 is OlympiadBench, not MATH-500
 L = ROOT / "results/loop_baselines"
 QA_CQ = min(json.loads((C / r / "summary.json").read_text())["c_q"] for r in ("hotpot_qwen7b", "hotpot_phi35"))
 
@@ -97,6 +98,7 @@ def confirmatory_g() -> None:
 
 def main() -> None:
     out = {"confirmatory": {r: evaluate(r) for r in CONF if (C / r).exists()},
+           "confirmatory G2-G4": {r: evaluate(r) for r in CONF_G if (C / r / "summary.json").exists()},
            "exploratory": {r: evaluate(r) for r in EXPL}}
     (C / "hypotheses.json").write_text(json.dumps(out, indent=1))
     md = ["| set | run | H5 | H6 | H7 | H10 | H11 | H12 | H15 | H16* | H17* | H18* | combo-wvote | wvote-vote | wvotek-vote | max P(viol) |",
@@ -111,7 +113,8 @@ def main() -> None:
                       + f" | {f(v['H5 combo@3-wvote@3'])} | {f(v['H6 wvote@3-vote@3'])} | {f(v['H11 wvotek@3-vote@3'])} | "
                       f"{v['H7 max P(risk>eps)'][0]:.3f} ({v['H7 max P(risk>eps)'][1]}) |")
     md += ["", "H12 registered only for PRM-checked MATH-500 runs; (expl.) = outside that scope. *H16-H18 (amendment 7) are",
-           "confirmatory only on G2-G4; on these runs they are exploratory."]
+           "confirmatory only on G2-G4 (stage 85, amendment 7/8 form; also in hypotheses_g.md); on R1-R4 and the",
+           "earlier runs they are exploratory."]
     (C / "hypotheses.md").write_text("\n".join(md) + "\n")
     print("\n".join(md))
 

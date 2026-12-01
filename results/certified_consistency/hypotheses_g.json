@@ -361,6 +361,28 @@
  "g4_qwen7b_sky": {
   "accuracy": 0.397700296735905,
   "saturated": false,
+  "H16 vc_loop-ac(calls)": [
+   0.28957103115727,
+   0.1761080304154303,
+   0.3863953078635015
+  ],
+  "H16": true,
+  "H17 vc_loop-ac(flops)": [
+   0.28957103115727,
+   0.1761080304154303,
+   0.3863953078635015
+  ],
+  "H17": true,
+  "matched": {
+   "calls": "ac@4",
+   "flops": "ac@4",
+   "loop_flops": "ac@4"
+  },
+  "H18 P(viol)": [
+   0.0,
+   0.0
+  ],
+  "H18": true,
   "rho": 0.202,
   "relaunched": true,
   "H16'": [

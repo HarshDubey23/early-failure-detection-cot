@@ -684,6 +684,34 @@ VC-loop and the hybrid ($K=2,3,4,6,8$); top against generator calls, bottom agai
 \end{figure*}
 
 %HYBTEXT-BEGIN
+\textbf{Result (exploratory runs).} The learned free loop is the stronger checker-free baseline: it answers more than
+the share loop at matched calls on R1 and R2 ($+0.05$ to $+0.07$, intervals excluding 0) and R4 ($+0.24$), and ties
+elsewhere. Against it, VC-loop still answers more at matched generator calls where it can stop after one sample (R1
+$+0.23$ and $+0.29$, R2 $+0.48$ and $+0.41$, the older Qwen2.5-1.5B judge run $+0.08$; intervals excluding 0), but at
+matched FLOPs it answers \emph{less} on six of the eight unsaturated pairs with intervals excluding 0 (from $-0.07$ on
+R1 with the PRM to $-0.61$ on R2 with the judge) and is level on the other two (R1 judge, R4). No unsaturated pair
+favours the checker at matched FLOPs. Large negative gains at small FLOPs budgets (e.g.\ R2) mean that the learned free
+loop reaches VC-loop's coverage with fewer FLOPs than VC-loop's cheapest variant, so the matched checker rule must
+abstain on part of the traffic; the plain statement is that the free loop dominates there (R2 PRM: 0.951 at 2.75
+calls against VC-loop's 0.944 at 7.98 FLOPs-calls). The break-even cost $\rho^\star$ is 0.06--0.98 generator calls
+per check, below the FLOPs ratio $\rho$ (1.0--5.1) in every pair; its interval excludes $\rho$ on R1/PRM (0.41
+[0.22, 0.80], $\rho=1.00$) and R2/judge (0.72 [0.41, 0.96], $\rho=5.06$), and is censored above (the free frontier
+does not reach VC-loop's coverage within 8 samples in more than 2.5\% of resamples) on the others. R3 is saturated
+(accuracy 0.86, so delivering everything is within budget) and flagged.
+
+Adaptive consistency proper (risk-controlled Beta statistic) is level with the learned free loop on eight pairs and
+ahead on Phi-3.5 ($+0.08$) and R4 ($+0.12$); with their fixed bar and no risk control it is much more conservative
+(e.g.\ R1, $K_{\max}=8$: 0.69 answered at 5.5 calls, delivered risk 0.03).
+
+\textbf{The hybrid is a negative result.} Calling the checker only when agreement is inconclusive saves few checks
+in practice, because at $k=1$ agreement is always inconclusive, and the shared bar is set more conservatively by
+Learn-then-Test (mean delivered risk 0.12--0.13 against VC-loop's 0.15 on R1). The hybrid is level with VC-loop at
+matched FLOPs on seven of the eight unsaturated pairs and behind on R2/PRM ($-0.085$ [$-0.11$, $-0.06$]); it beats it only on the
+saturated R3, where its free posterior at $k=1$ lets it deliver without any check. The plug-in solution of
+Thm.~\ref{thm:dp} (``DP'') is worse than VC-loop on R1 (0.83 answered at 4.0 FLOPs-calls against 0.85 at 3.6);
+estimation error in the discretised posteriors and transitions outweighs what the optimal structure could gain at
+our calibration sizes. All three remain valid (largest $P(\text{risk}>\varepsilon)$: learned free loop 0.057, hybrid
+0.080, VC-loop 0.110 on R2/judge, which at 300 draws is within Monte Carlo error of 0.10, DP 0.057).
 %HYBTEXT-END
 
 \subsection{Pre-registered runs}

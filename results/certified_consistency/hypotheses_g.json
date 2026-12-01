@@ -97,8 +97,8 @@
   "H20 max P(viol) hyb": 0.07333333333333333,
   "H19": false
  },
- "g3_qwen15_qprm": "missing",
- "g3_qwen7b_qprm": "missing",
+ "g3_qwen15_qprm": "pending",
+ "g3_qwen7b_qprm": "pending",
  "g4_qwen7b_qprm": {
   "accuracy": 0.397700296735905,
   "saturated": false,

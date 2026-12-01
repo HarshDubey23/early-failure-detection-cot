@@ -260,7 +260,7 @@ HY_RUNS = [("Qwen2.5-1.5B MATH / PRM", "math_qwen15_prm"), ("Qwen2.5-1.5B MATH /
            ("R3 Qwen2.5-Math-1.5B GSM8K / PRM", "r3_gsm8k_qwenmath15_prm"),
            ("R3 Qwen2.5-Math-1.5B GSM8K / judge", "r3_gsm8k_qwenmath15_judge"),
            ("R4 deepseek-math-7b MATH / PRM$^\\dagger$", "r4_math_dsmath7b_prm")]
-G_RUNS = [(f"G{g} {lab} / {c}", f"{d}_{c.lower().replace(' ', '')}") for g, lab, d in (
+G_RUNS = [(f"G{g} {lab} / {dict(QPRM='Qwen PRM', Sky='Skywork PRM')[c]}", f"{d}_{c.lower()}") for g, lab, d in (
     ("2", "Qwen2.5-1.5B MATH", "g2_qwen15"), ("2", "Phi-3.5-mini MATH", "g2_phi35"), ("3", "Qwen2.5-1.5B n32", "g3_qwen15"),
     ("3", "Qwen2.5-7B n32", "g3_qwen7b"), ("4", "Qwen2.5-7B Olympiad", "g4_qwen7b")) for c in ("QPRM", "Sky")]
 
@@ -316,8 +316,24 @@ def hyb_tables() -> None:
                     f"{h['coverage']:.3f} ({h['calls'] + rho * h['checks']:.1f}) & {R[best]['coverage']:.3f} ({R[best]['calls']:.1f}) & "
                     f"{b(G['vc-lac(calls)'])} & {b(G['vc-lac(flops)'])} & {b(G['hyb-lac(flops)'])} & {b(G['hyb-vc(flops)'])} & "
                     f"{rs(s['break_even']['vc'])} ({rho:.2f})\\\\")
+    grows = []
+    hg = json.loads((ROOT / "results/certified_consistency/hypotheses_g.json").read_text())
+    names = {d: lab for lab, d in G_RUNS}
+    pf = lambda x: "pass" if x else "fail"  # noqa: E731
+    gb = lambda x: b({"gain": x[0], "ci95": x[1:]})  # noqa: E731
+    for d, v in hg.items():
+        if v in ("missing", "pending"):
+            why = ("missing: checker pass crashed (out of GPU memory)" if v == "missing" else
+                   "checker scores complete; analysis not finished in this version")
+            grows.append(names[d] + " & \\multicolumn{7}{l}{" + why + "}\\\\")
+            continue
+        h16, h17, h18 = v["H16'"], v["H17'"], v["H18' max P(viol) lac"]
+        grows.append(f"{names[d]} & {v['accuracy']:.2f} & {pf(v['H16'])} / {pf(v['H17'])} / {pf(v['H18'])} & {gb(h16)} & "
+                     f"{gb(h17)} & {pf(h18 <= .1)} & {gb(v['H19 hyb-vc(flops)'])} & "
+                     f"{pf(v['H19'])} / {pf(v['H20 max P(viol) hyb'] <= .1)}\\\\")
     tex = ROOT / "paper2/main.tex"
     t = tex.read_text(encoding="utf-8")
+    t = re.sub(r"%GROWS-BEGIN\n.*?%GROWS-END", lambda m: "%GROWS-BEGIN\n" + "\n".join(grows) + "\n%GROWS-END", t, flags=re.S)
     t = re.sub(r"%HYBROWS-BEGIN\n.*?%HYBROWS-END", lambda m: "%HYBROWS-BEGIN\n" + "\n".join(rows) + "\n%HYBROWS-END", t,
                flags=re.S)
     tex.write_text(t, encoding="utf-8")

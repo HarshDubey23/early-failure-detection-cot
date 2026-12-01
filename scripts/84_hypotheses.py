@@ -70,8 +70,8 @@ def confirmatory_g() -> None:
     f = lambda g: f"{g[0]:+.3f} [{g[1]:+.3f}, {g[2]:+.3f}]"  # noqa: E731
     for r in G_PAIRS:
         if not (H / r / "summary.json").exists():
-            out[r] = "missing"
-            rows.append(f"| {r} | missing (checker pass crashed) |" + " |" * 9)
+            out[r] = "missing" if r.endswith("_sky") else "pending"   # Skywork crashed; Qwen PRM scored everything
+            rows.append(f"| {r} | {out[r]} |" + " |" * 9)
             continue
         s = json.loads((H / r / "summary.json").read_text())
         R, G = s["rules"], s["gains"]

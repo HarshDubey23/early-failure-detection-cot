@@ -404,7 +404,8 @@ available to recheck.
 \subsection{Retry inflation is present in every run}
 Fig.~\ref{fig:inflation} and Table~\ref{tab:infl} show the wrong share among checker passes ($P(\text{correct})>0.5$)
 on a first attempt and on a retry after a rejection. It rises in all fourteen math and HotpotQA run/checker pairs, and the 95\%
-intervals are disjoint in every pre-registered run (H9 holds). On RAGTruth the rise is smaller (13.3\% to 15.9\%).
+intervals are disjoint in every pre-registered run (H9 holds), including the five confirmatory G2--G4 pairs with the
+Qwen PRM (first-attempt 0.06--0.25, retry 0.17--0.59). On RAGTruth the rise is smaller (13.3\% to 15.9\%).
 
 \begin{figure}[t]\centering
 \includegraphics[width=\columnwidth]{fig1_inflation.pdf}
@@ -414,7 +415,7 @@ intervals are disjoint in every pre-registered run (H9 holds). On RAGTruth the r
 \end{figure}
 
 \begin{table}[t]\centering\small
-\caption{Retry inflation in the pre-registered runs (H9): wrong share among passes on the first attempt and on a
+\caption{Retry inflation in the pre-registered runs R1--R4 and G2--G4 (H9): wrong share among passes on the first attempt and on a
 retry after a rejection, 95\% bootstrap intervals over questions.}
 \label{tab:infl}
 \setlength{\tabcolsep}{3pt}
@@ -427,6 +428,12 @@ R2 Qwen2.5-1.5B GSM8K & judge & 0.171 [0.153, 0.187] & 0.411 [0.368, 0.462]\\
 R3 Qwen2.5-Math-1.5B GSM8K & prm & 0.068 [0.057, 0.080] & 0.274 [0.223, 0.324]\\
 R3 Qwen2.5-Math-1.5B GSM8K & judge & 0.094 [0.082, 0.107] & 0.310 [0.246, 0.384]\\
 R4 deepseek-math-7b MATH$^\dagger$ & prm & 0.373 [0.333, 0.416] & 0.645 [0.599, 0.692]\\
+\midrule
+G2 Qwen2.5-1.5B MATH & Qwen PRM & 0.064 [0.048, 0.083] & 0.225 [0.180, 0.281]\\
+G2 Phi-3.5-mini MATH & Qwen PRM & 0.082 [0.057, 0.109] & 0.243 [0.192, 0.303]\\
+G3 Qwen2.5-1.5B MATH n32 & Qwen PRM & 0.058 [0.044, 0.073] & 0.170 [0.129, 0.212]\\
+G3 Qwen2.5-7B MATH n32 & Qwen PRM & 0.067 [0.052, 0.084] & 0.363 [0.296, 0.426]\\
+G4 Qwen2.5-7B Olympiad & Qwen PRM & 0.253 [0.221, 0.289] & 0.585 [0.534, 0.641]\\
 \bottomrule\end{tabular}}
 \end{table}
 

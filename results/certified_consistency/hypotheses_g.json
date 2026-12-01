@@ -509,9 +509,160 @@
   "H20 max P(viol) hyb": 0.05333333333333334,
   "H19": false
  },
- "s1_code_ut": "pending",
- "s1_code_qprm": "pending",
- "s1_code_sky": "pending",
+ "s1_code_ut": {
+  "accuracy": 0.7408502772643253,
+  "saturated": false,
+  "H16 vc_loop-ac(calls)": [
+   0.17681924676524954,
+   0.10859403881700558,
+   0.31375727818853993
+  ],
+  "H16": true,
+  "H17 vc_loop-ac(flops)": [
+   0.17681924676524954,
+   0.10859403881700558,
+   0.31375727818853993
+  ],
+  "H17": true,
+  "matched": {
+   "calls": "ac@2",
+   "flops": "ac@2",
+   "loop_flops": "ac@2"
+  },
+  "H18 P(viol)": [
+   0.0,
+   0.0
+  ],
+  "H18": true,
+  "rho": 0.0,
+  "relaunched": false,
+  "H16'": [
+   0.40272494536258463,
+   0.1817574625770849,
+   0.6442209754791695
+  ],
+  "H17'": [
+   0.40272494536258463,
+   0.1817574625770849,
+   0.6442209754791695
+  ],
+  "H18' max P(viol) lac": 0.11666666666666667,
+  "H19 hyb-lac(flops)": [
+   0.2234318556158208,
+   0.04620063857666028,
+   0.4799130268660782
+  ],
+  "H19 hyb-vc(flops)": [
+   -0.06691576407555022,
+   -0.14866017791127537,
+   -0.008957558605609492
+  ],
+  "H20 max P(viol) hyb": 0.0,
+  "H19": false,
+  "H21": true
+ },
+ "s1_code_qprm": {
+  "accuracy": 0.7408502772643253,
+  "saturated": false,
+  "H16 vc_loop-ac(calls)": [
+   -0.060190780961182994,
+   -0.2342935536044362,
+   0.07146534195933461
+  ],
+  "H16": false,
+  "H17 vc_loop-ac(flops)": [
+   -0.11736446395563771,
+   -0.29680036968576706,
+   0.009585374306839242
+  ],
+  "H17": false,
+  "matched": {
+   "calls": "ac@3",
+   "flops": "ac@16",
+   "loop_flops": "ac@16"
+  },
+  "H18 P(viol)": [
+   0.0,
+   0.0
+  ],
+  "H18": true,
+  "rho": 0.9541837391054185,
+  "relaunched": false,
+  "H16'": [
+   0.03514810515833622,
+   -0.3158143233414851,
+   0.34718348979456315
+  ],
+  "H17'": [
+   -0.12238324091189157,
+   -0.38547806723115213,
+   0.015418207024029634
+  ],
+  "H18' max P(viol) lac": 0.11666666666666667,
+  "H19 hyb-lac(flops)": [
+   -0.12753912507701792,
+   -0.36115581670925506,
+   0.005699875001448753
+  ],
+  "H19 hyb-vc(flops)": [
+   -0.005010344122719168,
+   -0.052167676963518525,
+   0.08096354966661892
+  ],
+  "H20 max P(viol) hyb": 0.0,
+  "H19": false
+ },
+ "s1_code_sky": {
+  "accuracy": 0.7408502772643253,
+  "saturated": false,
+  "H16 vc_loop-ac(calls)": [
+   -0.3387942236598891,
+   -0.5580170979667285,
+   -0.11632081792975964
+  ],
+  "H16": false,
+  "H17 vc_loop-ac(flops)": [
+   -0.3456552449168207,
+   -0.5638567467652497,
+   -0.11940838724584096
+  ],
+  "H17": false,
+  "matched": {
+   "calls": "ac@7",
+   "flops": "ac@11",
+   "loop_flops": "ac@16"
+  },
+  "H18 P(viol)": [
+   0.0,
+   0.0
+  ],
+  "H18": true,
+  "rho": 0.17576737662880898,
+  "relaunched": false,
+  "H16'": [
+   -0.34229801429777773,
+   -0.5939578612886041,
+   0.07559554879893661
+  ],
+  "H17'": [
+   -0.35352665370397374,
+   -0.6048170116410467,
+   -0.005385251625506572
+  ],
+  "H18' max P(viol) lac": 0.11666666666666667,
+  "H19 hyb-lac(flops)": [
+   -0.3623209247482022,
+   -0.6050851893586504,
+   -0.027476830181398373
+  ],
+  "H19 hyb-vc(flops)": [
+   -0.005544807704307153,
+   -0.03746360905730131,
+   0.09939173450121049
+  ],
+  "H20 max P(viol) hyb": 0.006666666666666667,
+  "H19": false
+ },
  "s2_qwen14b_qprm": {
   "accuracy": 0.739,
   "saturated": false,
@@ -721,27 +872,27 @@
  "decision": {
   "scale-up (amendment 10)": {
    "registered": 9,
-   "analysed": 4,
-   "pending": 5,
-   "pass": 4,
+   "analysed": 7,
+   "pending": 2,
+   "pass": 5,
    "met": true,
    "met_even_if_pending_fail": false,
    "met_even_if_pending_pass": true
   },
   "pooled: scale-up + G2-G4 registered": {
    "registered": 14,
-   "analysed": 9,
-   "pending": 5,
-   "pass": 7,
+   "analysed": 12,
+   "pending": 2,
+   "pass": 8,
    "met": true,
    "met_even_if_pending_fail": false,
    "met_even_if_pending_pass": true
   },
   "sensitivity: pooled + G2-G4 Skywork (deviation)": {
    "registered": 19,
-   "analysed": 14,
-   "pending": 5,
-   "pass": 11,
+   "analysed": 17,
+   "pending": 2,
+   "pass": 12,
    "met": true,
    "met_even_if_pending_fail": false,
    "met_even_if_pending_pass": true

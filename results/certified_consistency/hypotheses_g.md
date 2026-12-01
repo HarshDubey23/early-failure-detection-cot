@@ -10,9 +10,9 @@
 | g3_qwen15_sky | 0.53 | pass / pass / pass | +0.242 [+0.167, +0.365] | +0.071 [+0.016, +0.141] | pass (0.077) | +0.034 [-0.015, +0.094] | -0.037 [-0.066, -0.006] | fail | pass (0.087) |
 | g3_qwen7b_sky | 0.73 | pass / pass / pass | +0.305 [+0.201, +0.413] | +0.194 [+0.089, +0.311] | pass (0.033) | +0.021 [-0.015, +0.065] | -0.072 [-0.109, -0.037] | fail | pass (0.000) |
 | g4_qwen7b_sky | 0.40 | pass / pass / pass | +0.229 [+0.115, +0.342] | +0.183 [+0.046, +0.316] | pass (0.017) | +0.151 [+0.043, +0.260] | -0.026 [-0.070, +0.006] | fail | pass (0.053) |
-| s1_code_ut | pending | | | | | | | | | |
-| s1_code_qprm | pending | | | | | | | | | |
-| s1_code_sky | pending | | | | | | | | | |
+| s1_code_ut | 0.74 | pass / pass / pass | +0.403 [+0.182, +0.644] | +0.403 [+0.182, +0.644] | fail (0.117) | +0.223 [+0.046, +0.480] | -0.067 [-0.149, -0.009] | fail | pass (0.000) |
+| s1_code_qprm | 0.74 | fail / fail / pass | +0.035 [-0.316, +0.347] | -0.122 [-0.385, +0.015] | fail (0.117) | -0.128 [-0.361, +0.006] | -0.005 [-0.052, +0.081] | fail | pass (0.000) |
+| s1_code_sky | 0.74 | fail / fail / pass | -0.342 [-0.594, +0.076] | -0.354 [-0.605, -0.005] | fail (0.117) | -0.362 [-0.605, -0.027] | -0.006 [-0.037, +0.099] | fail | pass (0.007) |
 | s2_qwen14b_qprm | 0.74 | pass / pass / pass | +0.375 [+0.299, +0.457] | +0.095 [+0.041, +0.208] | pass (0.000) | -0.007 [-0.040, +0.042] | -0.053 [-0.092, -0.026] | fail | pass (0.000) |
 | s2_qwen14b_sky | 0.74 | pass / pass / pass | +0.317 [+0.215, +0.414] | +0.260 [+0.152, +0.362] | pass (0.000) | +0.094 [+0.059, +0.129] | -0.069 [-0.110, -0.036] | fail | pass (0.000) |
 | s3_llama8b_qprm | 0.47 | pass / pass / pass | +0.321 [+0.205, +0.442] | +0.160 [+0.057, +0.271] | pass (0.073) | +0.112 [+0.024, +0.212] | -0.049 [-0.079, -0.011] | fail | pass (0.083) |
@@ -21,6 +21,6 @@
 | s4_mistral7b_sky | pending | | | | | | | | | |
 
 Decision rule (amendments 7/9/10: H17' on at least two thirds of the registered pairs; missing pairs are reported, not counted as passes):
-- scale-up (amendment 10): 4/4 analysed pass (9 registered, 5 pending); rule met among analysed pairs
-- pooled: scale-up + G2-G4 registered: 7/9 analysed pass (14 registered, 5 pending); rule met among analysed pairs
-- sensitivity: pooled + G2-G4 Skywork (deviation): 11/14 analysed pass (19 registered, 5 pending); rule met among analysed pairs
+- scale-up (amendment 10): 5/7 analysed pass (9 registered, 2 pending); rule met among analysed pairs
+- pooled: scale-up + G2-G4 registered: 8/12 analysed pass (14 registered, 2 pending); rule met among analysed pairs
+- sensitivity: pooled + G2-G4 Skywork (deviation): 12/17 analysed pass (19 registered, 2 pending); rule met among analysed pairs

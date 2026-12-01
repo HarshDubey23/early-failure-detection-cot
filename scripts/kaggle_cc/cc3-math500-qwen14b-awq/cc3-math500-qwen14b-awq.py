@@ -286,8 +286,10 @@ if __name__ == "__main__":
     log(f"config {CFG}")
     if CFG["mode"] in ("generate", "code"):
         sh("pip install -q 'vllm==0.34.0' 'math-verify[antlr4_13_2]' 2>&1 | tail -n 3")   # round 6: unpinned vllm broke (no LLM export)
-        sh("python -c 'import vllm, vllm.entrypoints.llm; print(vllm.__version__)'")
-        sh("pip uninstall -y -q torchaudio || true")
+        # round 6: with vllm 0.34.0 removing torchaudio breaks `from vllm import LLM`; remove it only if needed
+        if sh("python -c 'from vllm import LLM'", must=False):
+            sh("pip uninstall -y -q torchaudio || true")
+        sh("python -c 'import vllm; from vllm import LLM; print(vllm.__version__)'")
     if "sky" in CFG["checkers"]:
         sh("git clone -q https://github.com/SkyworkAI/skywork-o1-prm-inference.git /tmp/skywork-o1-prm-inference", must=False)
     for name, code in (("problems", PROBLEMS_PY), ("gen", GEN_PY), ("code", CODE_PY), ("rescore", RESCORE_PY), ("rescore_gen", RESCORE_GEN_PY), ("qprm", QPRM_PY),

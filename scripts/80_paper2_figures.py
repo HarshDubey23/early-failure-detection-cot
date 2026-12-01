@@ -263,6 +263,10 @@ HY_RUNS = [("Qwen2.5-1.5B MATH / PRM", "math_qwen15_prm"), ("Qwen2.5-1.5B MATH /
 G_RUNS = [(f"G{g} {lab} / {dict(QPRM='Qwen PRM', Sky='Skywork PRM')[c]}", f"{d}_{c.lower()}") for g, lab, d in (
     ("2", "Qwen2.5-1.5B MATH", "g2_qwen15"), ("2", "Phi-3.5-mini MATH", "g2_phi35"), ("3", "Qwen2.5-1.5B n32", "g3_qwen15"),
     ("3", "Qwen2.5-7B n32", "g3_qwen7b"), ("4", "Qwen2.5-7B Olympiad", "g4_qwen7b")) for c in ("QPRM", "Sky")]
+S_RUNS = [("S1 Qwen2.5-Coder-7B code / unit tests", "s1_code_ut")] + [
+    (f"S{g} {lab} / {dict(QPRM='Qwen PRM', Sky='Skywork PRM')[c]}", f"{d}_{c.lower()}") for g, lab, d in (
+        ("1", "Qwen2.5-Coder-7B code", "s1_code"), ("2", "Qwen2.5-14B-AWQ MATH", "s2_qwen14b"),
+        ("3", "Llama-3.1-8B MATH", "s3_llama8b"), ("4", "Mistral-7B MATH", "s4_mistral7b")) for c in ("QPRM", "Sky")]
 
 
 def fig5() -> None:
@@ -303,7 +307,7 @@ def hyb_tables() -> None:
     rs = lambda v: ("$\\infty$" if v["rho_star"] == float("inf") else f"{v['rho_star']:+.2f}") + (  # noqa: E731
         " [" + ", ".join("$\\infty$" if x == float("inf") else f"{x:+.2f}" for x in v["ci95"]) + "]")
     rows = []
-    for lab, d in HY_RUNS + G_RUNS:
+    for lab, d in HY_RUNS + G_RUNS + S_RUNS:
         p = ROOT / "results/hybrid" / d / "summary.json"
         if not p.exists():
             continue
@@ -312,7 +316,7 @@ def hyb_tables() -> None:
         lk = [k for k in R if k.startswith("lac@")]
         best = max(lk, key=lambda k: R[k]["coverage"])
         v, h = R["vc_loop@4"], R["hyb@4"]
-        if d.startswith("g2") and not rows[-1].startswith("\\midrule") and not any(r.startswith("G") for r in rows):
+        if d.startswith(("g2", "s")) and not rows[-1].startswith("\\midrule") and not any(r.startswith(d[0].upper()) for r in rows):
             rows.append("\\midrule")
         rows.append(f"{lab} & {s['accuracy']:.2f} & {v['coverage']:.3f} ({v['calls'] * (1 + rho):.1f}) & "
                     f"{h['coverage']:.3f} ({h['calls'] + rho * h['checks']:.1f}) & {R[best]['coverage']:.3f} ({R[best]['calls']:.1f}) & "
@@ -320,12 +324,17 @@ def hyb_tables() -> None:
                     f"{rs(s['break_even']['vc'])} ({rho:.2f})\\\\")
     grows = []
     hg = json.loads((ROOT / "results/certified_consistency/hypotheses_g.json").read_text())
-    names = {d: lab for lab, d in G_RUNS}
+    names = {d: lab for lab, d in G_RUNS + S_RUNS}
     pf = lambda x: "pass" if x else "fail"  # noqa: E731
     gb = lambda x: b({"gain": x[0], "ci95": x[1:]})  # noqa: E731
     for d, v in hg.items():
+        if d == "decision":
+            continue
+        if d.startswith("s") and not any(r.startswith("S") for r in grows):
+            grows.append("\\midrule")
         if v in ("missing", "pending"):
-            why = ("pending: Skywork re-scoring (round 6) not finished in this version" if d.endswith("_sky") else
+            why = ("pending: kernel still running in this version" if d.startswith("s1") else
+                   "pending: Skywork re-scoring (round 6) not finished in this version" if d.endswith("_sky") else
                    "checker scores complete; analysis not finished in this version")
             grows.append(names[d] + " & \\multicolumn{7}{l}{" + why + "}\\\\")
             continue

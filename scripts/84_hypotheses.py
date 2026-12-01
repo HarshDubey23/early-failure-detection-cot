@@ -14,7 +14,8 @@ CONF = ["r1_math_qwen7b_prm", "r1_math_qwen7b_judge", "r2_gsm8k_qwen15_prm", "r2
 EXPL = ["math_qwen15_prm", "math_judge_qwen15", "math_phi35", "hotpot_qwen7b", "hotpot_phi35"]
 H7_RULES = ("vote", "wvote", "check", "combo")
 CONF_G = ["g2_qwen15_qprm", "g2_phi35_qprm", "g3_qwen15_qprm", "g3_qwen7b_qprm", "g4_qwen7b_qprm"]   # amendment 5
-H12_SCOPE = {"r1_math_qwen7b_prm", "r4_math_dsmath7b_prm", *CONF_G[:4]}   # G4 is OlympiadBench, not MATH-500
+H12_SCOPE = {"r1_math_qwen7b_prm", "r4_math_dsmath7b_prm", *CONF_G[:4],   # G4 is OlympiadBench, not MATH-500
+             *(f"{r}_{c}" for r in ("s2_qwen14b", "s3_llama8b", "s4_mistral7b") for c in ("qprm", "sky"))}
 L = ROOT / "results/loop_baselines"
 QA_CQ = min(json.loads((C / r / "summary.json").read_text())["c_q"] for r in ("hotpot_qwen7b", "hotpot_phi35"))
 
@@ -61,6 +62,8 @@ def loop85(run: str) -> dict:
 
 G_PAIRS = ["g2_qwen15_qprm", "g2_phi35_qprm", "g3_qwen15_qprm", "g3_qwen7b_qprm", "g4_qwen7b_qprm",
            "g2_qwen15_sky", "g2_phi35_sky", "g3_qwen15_sky", "g3_qwen7b_sky", "g4_qwen7b_sky"]
+S_PAIRS = ["s1_code_ut", "s1_code_qprm", "s1_code_sky", *(f"{r}_{c}" for r in ("s2_qwen14b", "s3_llama8b", "s4_mistral7b")
+                                                         for c in ("qprm", "sky"))]   # amendment 10 (scale-up)
 
 
 def confirmatory_g() -> None:
@@ -69,7 +72,7 @@ def confirmatory_g() -> None:
     H = ROOT / "results/hybrid"
     rows, out = [], {}
     f = lambda g: f"{g[0]:+.3f} [{g[1]:+.3f}, {g[2]:+.3f}]"  # noqa: E731
-    for r in G_PAIRS:
+    for r in G_PAIRS + S_PAIRS:
         if not (H / r / "summary.json").exists():
             out[r] = "pending"     # round 6: Skywork re-scored after its memory fix; a pair without an analysis is pending
             rows.append(f"| {r} | {out[r]} |" + " |" * 9)
@@ -80,7 +83,7 @@ def confirmatory_g() -> None:
         lac = max(R[k]["p_violation"] for k in R if k.startswith("lac@"))
         hyb = max(R[k]["p_violation"] for k in R if k.startswith("hyb@"))
         v = {"accuracy": s["accuracy"], "saturated": s["accuracy"] > 0.85, **loop85(r), "rho": s["rho"],
-             "relaunched": r.endswith("_sky"),   # Skywork crashed in round 5; scores from the round-6 relaunch (deviation)
+             "relaunched": r.startswith("g") and r.endswith("_sky"),   # Skywork crashed in round 5; scores from the round-6 relaunch (deviation)
              "H16'": g("vc-lac(calls)"), "H17'": g("vc-lac(flops)"), "H18' max P(viol) lac": lac,
              "H19 hyb-lac(flops)": g("hyb-lac(flops)"), "H19 hyb-vc(flops)": g("hyb-vc(flops)"), "H20 max P(viol) hyb": hyb}
         v["H19"] = v["H19 hyb-lac(flops)"][1] > 0 and v["H19 hyb-vc(flops)"][1] > 0
@@ -90,16 +93,39 @@ def confirmatory_g() -> None:
                     f"{' / '.join(pf(v[h]) if h in v else '-' for h in ('H16', 'H17', 'H18'))} | {f(v[chr(72) + '16' + chr(39)])} | "
                     f"{f(v[chr(72) + '17' + chr(39)])} | {pf(lac <= 0.10)} ({lac:.3f}) | {f(v['H19 hyb-lac(flops)'])} | "
                     f"{f(v['H19 hyb-vc(flops)'])} | {pf(v['H19'])} | {pf(hyb <= 0.10)} ({hyb:.3f}) |")
+    if "s1_code_ut" in out and out["s1_code_ut"] != "pending":     # H21: exact checker (rho = 0), H17' on S1/ut
+        out["s1_code_ut"]["H21"] = out["s1_code_ut"]["H17'"][1] > 0
+    out["decision"] = decision(out)
     (C / "hypotheses_g.json").write_text(json.dumps(out, indent=1))
     md = ["| pair | acc. | H16/H17/H18 (am. 7-8) | H16' VC-free (calls) | H17' VC-free (FLOPs) | H18' | H19 hyb-free (FLOPs) | "
           "H19 hyb-VC (FLOPs) | H19 | H20 |", "|---|---|---|---|---|---|---|---|---|---|", *rows]
+    md += ["", "Decision rule (amendments 7/9/10: H17' on at least two thirds of the registered pairs; missing pairs are "
+           "reported, not counted as passes):"]
+    md += [f"- {k}: {v['pass']}/{v['analysed']} analysed pass ({v['registered']} registered, {v['pending']} pending); "
+           f"rule {'met' if v['met'] else 'not met'}{' among analysed pairs' if v['pending'] else ''}" for k, v in out["decision"].items()]
     (C / "hypotheses_g.md").write_text("\n".join(md) + "\n")
     print("\n".join(md))
+
+
+def decision(out: dict) -> dict:
+    """H17' counts for amendment 10's decision rule: (1) the nine scale-up pairs, (2) pooled with G2-G4's registered
+    (Qwen PRM) pairs, and a sensitivity set adding G2-G4's Skywork pairs (deviation)."""
+    sets = {"scale-up (amendment 10)": S_PAIRS, "pooled: scale-up + G2-G4 registered": S_PAIRS + G_PAIRS[:5],
+            "sensitivity: pooled + G2-G4 Skywork (deviation)": S_PAIRS + G_PAIRS}
+    res = {}
+    for k, ps in sets.items():
+        done = [p for p in ps if isinstance(out.get(p), dict)]
+        n = sum(out[p]["H17'"][1] > 0 for p in done)
+        res[k] = {"registered": len(ps), "analysed": len(done), "pending": len(ps) - len(done), "pass": int(n),
+                  "met": 3 * n >= 2 * len(done) if len(done) else False, "met_even_if_pending_fail": 3 * n >= 2 * len(ps),
+                  "met_even_if_pending_pass": 3 * (n + len(ps) - len(done)) >= 2 * len(ps)}
+    return res
 
 
 def main() -> None:
     out = {"confirmatory": {r: evaluate(r) for r in CONF if (C / r).exists()},
            "confirmatory G2-G4": {r: evaluate(r) for r in CONF_G if (C / r / "summary.json").exists()},
+           "confirmatory scale-up": {r: evaluate(r) for r in S_PAIRS if (C / r / "summary.json").exists()},
            "exploratory": {r: evaluate(r) for r in EXPL}}
     (C / "hypotheses.json").write_text(json.dumps(out, indent=1))
     md = ["| set | run | H5 | H6 | H7 | H10 | H11 | H12 | H15 | H16* | H17* | H18* | combo-wvote | wvote-vote | wvotek-vote | max P(viol) |",

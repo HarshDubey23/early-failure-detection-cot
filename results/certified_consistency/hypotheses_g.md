@@ -10,3 +10,17 @@
 | g3_qwen15_sky | 0.53 | pass / pass / pass | +0.242 [+0.167, +0.365] | +0.071 [+0.016, +0.141] | pass (0.077) | +0.034 [-0.015, +0.094] | -0.037 [-0.066, -0.006] | fail | pass (0.087) |
 | g3_qwen7b_sky | 0.73 | pass / pass / pass | +0.305 [+0.201, +0.413] | +0.194 [+0.089, +0.311] | pass (0.033) | +0.021 [-0.015, +0.065] | -0.072 [-0.109, -0.037] | fail | pass (0.000) |
 | g4_qwen7b_sky | 0.40 | pass / pass / pass | +0.229 [+0.115, +0.342] | +0.183 [+0.046, +0.316] | pass (0.017) | +0.151 [+0.043, +0.260] | -0.026 [-0.070, +0.006] | fail | pass (0.053) |
+| s1_code_ut | pending | | | | | | | | | |
+| s1_code_qprm | pending | | | | | | | | | |
+| s1_code_sky | pending | | | | | | | | | |
+| s2_qwen14b_qprm | 0.74 | pass / pass / pass | +0.375 [+0.299, +0.457] | +0.095 [+0.041, +0.208] | pass (0.000) | -0.007 [-0.040, +0.042] | -0.053 [-0.092, -0.026] | fail | pass (0.000) |
+| s2_qwen14b_sky | 0.74 | pass / pass / pass | +0.317 [+0.215, +0.414] | +0.260 [+0.152, +0.362] | pass (0.000) | +0.094 [+0.059, +0.129] | -0.069 [-0.110, -0.036] | fail | pass (0.000) |
+| s3_llama8b_qprm | pending | | | | | | | | | |
+| s3_llama8b_sky | pending | | | | | | | | | |
+| s4_mistral7b_qprm | pending | | | | | | | | | |
+| s4_mistral7b_sky | pending | | | | | | | | | |
+
+Decision rule (amendments 7/9/10: H17' on at least two thirds of the registered pairs; missing pairs are reported, not counted as passes):
+- scale-up (amendment 10): 2/2 analysed pass (9 registered, 7 pending); rule met among analysed pairs
+- pooled: scale-up + G2-G4 registered: 5/7 analysed pass (14 registered, 7 pending); rule met among analysed pairs
+- sensitivity: pooled + G2-G4 Skywork (deviation): 9/12 analysed pass (19 registered, 7 pending); rule met among analysed pairs

@@ -43,12 +43,14 @@ its cause, retry inflation, appears in every run. (b)~Calibrating one threshold 
 answers (Learn-then-Test applied to the loop, a single-answer special case of conformal language modeling) holds the
 budget everywhere ($P(\text{risk}>\varepsilon)\le0.10$ up to Monte Carlo error); per-attempt thresholds are valid
 with disjoint folds but starve, and a counting argument shows why. (c)~Is the checker worth it? Against a checker-free loop tuned exactly like the checker loop (a learned
-agreement posterior, the same split calibration), a value-conditioned PRM or judge loop answers more at matched
-generator calls, because only a checker lets the loop stop after one sample ($+0.23$ to $+0.48$ on Qwen2.5-7B MATH-500
-and Qwen2.5-1.5B GSM8K), but at matched FLOPs it answers less on six of eight unsaturated exploratory pairs and more on
-none; its break-even cost is below its actual FLOPs cost in every pair. On the five confirmatory pairs that ran (amendment 9 registered before any checker score existed; the registered
-1.5B checker crashed), a stronger 7B PRM beats the tuned checker-free loop at matched FLOPs on two of the three pairs
-analysed so far and reaches coverage the checker-free loop never reaches within 8 samples.
+agreement posterior, the same split calibration), a value-conditioned PRM or judge loop saves generator calls,
+because only a checker lets the loop stop after one sample ($+0.23$ to $+0.48$ answered at matched calls on the
+exploratory runs, $+0.25$ to $+0.37$ on all five registered confirmatory pairs). At matched FLOPs the tuned
+checker-free loop is as good or better on most pairs: the checker loop answers less on six of eight unsaturated
+exploratory pairs and more on none. On the five registered confirmatory pairs (amendment 9, committed before any of
+their checker scores existed), a 7B PRM wins at matched FLOPs on three, ties on one and loses on one; that is below
+the registered two-thirds criterion, so we do not claim the checker wins. It wins where agreement saturates below
+what the checker loop reaches (hard problems, weak generators), and breaks even where agreement keeps improving.
 (d)~We characterise optimal risk-controlled retry policies with a Lagrangian dynamic programme: the optimal rule
 thresholds the posterior error probability at a history-dependent bar, so neither one bar nor per-attempt bars are
 optimal in general, and any fitted posterior family ordered by the multiplier can be certified by fixed-sequence
@@ -87,8 +89,9 @@ Against risk-controlled self-consistency and against checker-free loops with the
 fixed share score, adaptive consistency \cite{aggarwal2023}, and a learned agreement posterior tuned exactly like the
 checker's), checker rules win at matched generator calls only where they let the loop stop after one sample, and on
 the exploratory runs lose or tie at matched FLOPs; the break-even checker cost is below the actual one everywhere.
-On the confirmatory runs analysed so far (\S\ref{sec:gconf}), Qwen2.5-Math-PRM-7B wins at matched FLOPs on two of
-three pairs (where it costs one to two generator calls) and loses on the third (where it costs five).
+On the five registered confirmatory pairs (\S\ref{sec:gconf}), Qwen2.5-Math-PRM-7B wins at matched FLOPs on three,
+ties on one and loses on one, below the pre-registered two-thirds criterion; it wins where the free loop's coverage
+saturates below the checker loop's, as Thm.~\ref{thm:dp} suggests.
 We correct our previous headline, which rested on a weak baseline. Our learned combination of agreement and checker
 (combo) is a negative result; agreement fails where wrong answers repeat (Prop.~\ref{prop:collision},
 \S\ref{sec:collision}).
@@ -391,8 +394,17 @@ downloaded.
 token log-probs) and G4 (OlympiadBench) generated successfully. The first checker passes crashed on Kaggle's current
 \texttt{transformers}; after the fix the Skywork PRM ran out of GPU memory in every rescoring job, while
 Qwen2.5-Math-PRM-7B scored every sample. Amendment~9 (\S\ref{sec:hybrid}) was committed before any of these checker
-scores existed. Results and missing pairs are in \S\ref{sec:gconf}. Without a checker (reported in our previous
-version): G3 1.5B accuracy 0.524 (pass@32 0.866), G4 accuracy 0.399 (pass@8 0.619).
+scores existed (an erratum corrects its statement that no G2--G4 statistic had been computed: G3 1.5B accuracy 0.524,
+pass@32 0.866, and G4 accuracy 0.399, pass@8 0.619, had been reported without a checker in our previous version).
+The Skywork pairs were re-scored in this round after a memory fix, a deviation from the registered treatment of
+failed runs (\S\ref{sec:gconf}).
+\textbf{Scale-up (amendment 10, pre-registered, running).} Committed before any of its runs was launched: Qwen2.5-Coder-7B
+on HumanEval+ and MBPP+ (16 programs per task; label = all EvalPlus tests pass; an exact, nearly free checker = the
+original base tests; answer classes from outputs on the test inputs), and Qwen2.5-14B-Instruct-AWQ, Llama-3.1-8B-Instruct
+and Mistral-7B-Instruct-v0.3 on MATH-500 (16 samples), each with both PRMs; H16$'$--H20 and the same decision rules,
+plus H21 (with the exact checker, VC-loop beats the free loop at matched FLOPs). The first launches failed before
+generating (an environment error, fixed and relaunched); no output of these runs exists at the time of writing, and
+they will be reported in a revision whatever their outcome.
 \textbf{R4 repair.} R4's stored solutions turned out to be byte-level encoded (vLLM returned deepseek-math's raw
 byte-level tokens: spaces as the character U+0120, newlines as U+010A; 3{,}990 of 4{,}000 samples). We decode them, re-extract
 and regrade the answers (72 labels change; accuracy 0.445 $\to$ 0.461) and report R4 with the regraded labels. Its
@@ -682,10 +694,11 @@ hybrid's design was tried on R1, R2 and the Qwen2.5-1.5B run before the amendmen
 \begin{table*}[t]\centering\small
 \caption{Equal tuning at $\varepsilon=0.2$ (stage 87). Upper block: exploratory runs; lower block: confirmatory pairs
 (\S\ref{sec:gconf}). Coverage (FLOPs in generator calls) of VC-loop
-($K=4$) and the hybrid ($K=4$); best learned free loop over $K_{\max}\le8$ (mean generator calls). Gains: coverage
+($K=4$) and the hybrid ($K=4$); best learned free loop over $K_{\max}\le8$, or $\le32$ on G3 (mean generator calls). Gains: coverage
 difference at the lower of the two budgets on interpolated frontiers, 95\% interval over question resamples; bold
 excludes 0. $\rho^\star$: break-even checker cost of VC-loop against the learned free loop, bootstrap 95\% interval
-($\infty$: censored at 8 samples), with the FLOPs ratio $\rho$. $^\dagger$R4's checker scored corrupted text.}
+($\infty$: censored at the sample cap), with the FLOPs ratio $\rho$. $^\dagger$R4's checker scored corrupted text.
+Skywork rows: re-scored after the registered run crashed (deviation).}
 \label{tab:hyb}
 \setlength{\tabcolsep}{2.5pt}
 \resizebox{\textwidth}{!}{\begin{tabular}{lccccccccc}\toprule
@@ -703,8 +716,13 @@ R3 Qwen2.5-Math-1.5B GSM8K / judge & 0.86 & 1.000 (6.1) & 0.998 (1.3) & 1.000 (2
 R4 deepseek-math-7b MATH / PRM$^\dagger$ & 0.46 & 0.294 (7.4) & 0.299 (7.4) & 0.350 (6.5) & $+0.014$ [$-0.14$, $+0.21$] & $-0.062$ [$-0.19$, $+0.09$] & $-0.065$ [$-0.17$, $+0.08$] & $+0.005$ [$-0.06$, $+0.08$] & +0.06 [-0.34, $\infty$] (1.11)\\
 \midrule
 G2 Qwen2.5-1.5B MATH / Qwen PRM & 0.53 & 0.700 (13.1) & 0.675 (13.1) & 0.625 (4.8) & \textbf{$+0.253$ [$+0.18$, $+0.39$]} & \textbf{$-0.274$ [$-0.37$, $-0.16$]} & \textbf{$-0.295$ [$-0.39$, $-0.20$]} & \textbf{$-0.025$ [$-0.06$, $-0.00$]} & $\infty$ [$\infty$, $\infty$] (4.90)\\
+G2 Qwen2.5-1.5B MATH / Skywork PRM & 0.53 & 0.670 (4.5) & 0.639 (4.6) & 0.625 (4.8) & \textbf{$+0.213$ [$+0.15$, $+0.32$]} & $+0.051$ [$-0.01$, $+0.12$] & $+0.017$ [$-0.04$, $+0.07$] & \textbf{$-0.033$ [$-0.06$, $-0.01$]} & $\infty$ [+0.78, $\infty$] (0.98)\\
 G2 Phi-3.5-mini MATH / Qwen PRM & 0.46 & 0.589 (7.3) & 0.550 (7.5) & 0.444 (5.8) & \textbf{$+0.316$ [$+0.20$, $+0.42$]} & \textbf{$+0.120$ [$+0.04$, $+0.21$]} & $+0.075$ [$-0.01$, $+0.15$] & \textbf{$-0.041$ [$-0.07$, $-0.01$]} & $\infty$ [$\infty$, $\infty$] (1.94)\\
+G2 Phi-3.5-mini MATH / Skywork PRM & 0.46 & 0.542 (3.7) & 0.502 (3.8) & 0.444 (5.8) & \textbf{$+0.234$ [$+0.10$, $+0.32$]} & \textbf{$+0.152$ [$+0.04$, $+0.23$]} & \textbf{$+0.104$ [$+0.02$, $+0.18$]} & \textbf{$-0.042$ [$-0.08$, $-0.01$]} & $\infty$ [+1.00, $\infty$] (0.38)\\
+G3 Qwen2.5-1.5B n32 / Qwen PRM & 0.53 & 0.710 (12.9) & 0.677 (13.0) & 0.621 (11.3) & \textbf{$+0.307$ [$+0.22$, $+0.45$]} & \textbf{$+0.089$ [$+0.02$, $+0.18$]} & $+0.056$ [$-0.01$, $+0.12$] & \textbf{$-0.033$ [$-0.07$, $-0.01$]} & $\infty$ [$\infty$, $\infty$] (4.90)\\
+G3 Qwen2.5-7B n32 / Qwen PRM & 0.73 & 0.894 (3.0) & 0.843 (3.3) & 0.912 (5.4) & \textbf{$+0.373$ [$+0.29$, $+0.47$]} & $-0.000$ [$-0.03$, $+0.04$] & \textbf{$-0.060$ [$-0.09$, $-0.02$]} & \textbf{$-0.059$ [$-0.10$, $-0.03$]} & +0.99 [+0.69, $\infty$] (0.99)\\
 G4 Qwen2.5-7B Olympiad / Qwen PRM & 0.40 & 0.380 (6.3) & 0.356 (6.6) & 0.240 (7.3) & \textbf{$+0.342$ [$+0.22$, $+0.43$]} & \textbf{$+0.168$ [$+0.07$, $+0.27$]} & \textbf{$+0.133$ [$+0.05$, $+0.24$]} & \textbf{$-0.027$ [$-0.06$, $-0.00$]} & $\infty$ [$\infty$, $\infty$] (0.99)\\
+G4 Qwen2.5-7B Olympiad / Skywork PRM & 0.40 & 0.280 (4.0) & 0.255 (4.1) & 0.240 (7.3) & \textbf{$+0.229$ [$+0.12$, $+0.34$]} & \textbf{$+0.183$ [$+0.05$, $+0.32$]} & \textbf{$+0.151$ [$+0.04$, $+0.26$]} & $-0.026$ [$-0.07$, $+0.01$] & $\infty$ [+0.37, $\infty$] (0.20)\\
 %HYBROWS-END
 \bottomrule\end{tabular}}
 \end{table*}
@@ -748,30 +766,52 @@ our calibration sizes. All three remain valid (largest $P(\text{risk}>\varepsilo
 0.080, VC-loop 0.110 on R2/judge, which at 300 draws is within Monte Carlo error of 0.10, DP 0.057).
 %HYBTEXT-END
 
-\subsection{Confirmatory runs G2--G4 (amendments 7--9)}
+\subsection{Confirmatory runs G2--G4 (amendments 5--9)}
 \label{sec:gconf}
 %GCONF-BEGIN
-The registered cheap checker (Skywork PRM 1.5B) ran out of GPU memory in all five rescoring jobs, so its five pairs
-are missing; Qwen2.5-Math-PRM-7B scored every sample of G2 (both generators), G3 (both) and G4. All amendments,
-including amendment~9 with the learned comparator and the hybrid, were committed before any of these checker scores
-existed (the generator-only accuracies of G3 and G4 had been reported in our previous version; amendment~9's erratum
-records this). Table~\ref{tab:gconf} reports the pairs analysed in this version: G2 with both generators and G4. The
-two G3 pairs have complete checker scores but their 32-sample analysis did not finish in time and will be added in a
-revision; we report them as pending, not as results.
+\textbf{Status.} Qwen2.5-Math-PRM-7B scored every sample of G2 (both generators), G3 (both) and G4, so its five
+pairs are the registered confirmatory set. The registered cheap checker (Skywork PRM 1.5B) ran out of GPU memory in
+all five rescoring jobs of our previous round: the official forward pass also builds the 151k-word language-model
+logits in fp32. In this round we scored it with the value head only, one sample at a time; on the rows the crashed
+runs had scored, the new scores agree with the official ones to within 0.0014. The registered rule is that a failed
+kernel is reported as missing, not replaced, so the Skywork pairs are a \emph{deviation}: we report them separately
+($^\ddagger$) and do not count them in the registered decision rule. Amendment~9 (committed before any G2--G4 checker
+score existed locally) wrongly stated that no statistic of any G2--G4 file had been computed; the generator-only
+accuracies of G3 and G4 had been reported in our previous version. An erratum records this; its heading also claimed
+to precede any analysis of G2--G4 checker scores, which was wrong too (G4 had been analysed), and a later note
+corrects it. No rule was changed by either. Every number below is in \texttt{results/certified\_consistency/hypotheses\_g.md}.
 
-With this stronger checker the picture differs from the exploratory runs. H16$'$ holds on all three pairs: at matched
-generator calls VC-loop answers 0.25--0.34 more than the learned free loop. H17$'$ (matched FLOPs) holds on G2 with
-Phi-3.5 ($+0.12$; checker cost $\rho=1.94$ generator calls) and on G4 ($+0.17$; $\rho=0.99$, OlympiadBench, accuracy
-0.40) and fails on G2 with Qwen2.5-1.5B ($-0.27$; $\rho=4.90$), where the comparison is made at the free loop's largest
-budget (4.75 calls) and VC-loop, which needs 13.1 FLOPs-calls, is mixed with abstention. On all three pairs the free
-loop never reaches VC-loop's coverage within 8 samples (0.62 against 0.70, 0.44 against 0.59, 0.24 against 0.38), so
-$\rho^\star=\infty$ (censored in more than 98\% of resamples): this checker raises the attainable coverage, not only
-the speed. Two of three analysed pairs meet the two-thirds criterion of amendment~7, but with seven of ten registered
-pairs missing or pending the decision rule cannot be applied as registered, and we do not claim it. H18$'$ and H20
-(validity) hold on all three pairs (largest $P(\text{risk}>\varepsilon)$ 0.057 and 0.073). H19 fails on all three: the
-hybrid is valid but answers 0.025--0.041 less than VC-loop at matched FLOPs, with intervals excluding 0. The original
-share-loop hypotheses H16--H18 of amendments 7--8 hold on all three. On G4 the log-prob loop (amendment~9 (c))
-certifies nothing at $\varepsilon=0.2$.
+\textbf{Qwen PRM, five registered pairs.} H16$'$ holds on all five: at matched generator calls VC-loop answers 0.25--0.37
+more than the learned free loop. H17$'$ (matched FLOPs) holds on three: G2 with Phi-3.5 ($+0.120$; checker cost
+$\rho=1.94$ generator calls), G3 with Qwen2.5-1.5B and 32 samples ($+0.089$; $\rho=4.90$) and G4 ($+0.168$; $\rho=0.99$,
+OlympiadBench, accuracy 0.40). It fails on G2 with Qwen2.5-1.5B ($-0.274$; $\rho=4.90$) and on G3 with Qwen2.5-7B
+($-0.000$ [$-0.03$, $+0.04$]; accuracy 0.73). The two Qwen2.5-1.5B pairs are the same generator with 8 and 32 samples:
+with 8, the free loop's frontier ends at 4.75 calls, the comparison is made there, and VC-loop (13.1 FLOPs-calls) is
+mixed with abstention; with 32, the free loop can spend the budget but plateaus at 0.62 (24 samples) against VC-loop's
+0.71. On four pairs the free loop never reaches VC-loop's coverage within the sample cap, so $\rho^\star=\infty$
+(censored in at least 99\% of resamples): this checker raises the attainable coverage, not only the speed. On G3 with
+Qwen2.5-7B the free loop does reach it (0.912 at 5.4 calls against 0.894), and $\rho^\star=0.99$ [0.69, $\infty$] equals
+the actual $\rho=0.99$: the checker is exactly at break-even. \emph{Decision rule}: H17$'$ passes on 3 of 5 registered
+pairs, below the two-thirds criterion of amendments 7 and 9, so we do not claim that the checker beats checker-free
+adaptive consistency at matched FLOPs. The registered fallback sentence (``checker-free adaptive consistency is at least as
+good'') would overstate it: per pair, the checker wins on three, ties on one and loses on one. H18$'$ and H20 (validity)
+hold on all five (largest $P(\text{risk}>\varepsilon)$ 0.077 and 0.073). H19 fails on all five: the hybrid is valid but
+answers 0.025--0.059 less than VC-loop at matched FLOPs, intervals excluding 0, so it is a negative result. The share-loop
+hypotheses H16--H18 of amendments 7--8 hold on all five; on G3 and G4 the log-prob loop certifies almost nothing at
+$\varepsilon=0.2$.
+
+\textbf{Skywork PRM 1.5B (deviation).} Its FLOPs ratio is 0.20--0.98 generator calls. H17$'$ holds on G2 with Phi-3.5
+($+0.152$) and on G4 ($+0.183$) and not on G2 with Qwen2.5-1.5B ($+0.051$ [$-0.01$, $+0.12$]); H16$'$, H18$'$ and H20
+hold, H19 fails, on all three. %SKYG3
+The cheap checker therefore does not change the picture: where the free loop saturates below the checker loop's
+coverage (hard problems, weak generators) a checker pays at either size; where agreement keeps improving it does not.
+
+\textbf{Stage 81 (H5--H12) on the five Qwen-PRM pairs} (Table~\ref{tab:conf}, lower block). H5 fails on all five
+(combo never beats the weighted vote); H6 holds on four (not G4); H7 holds on three (largest $P(\text{risk}>\varepsilon)$
+0.125 on G2 Qwen2.5-1.5B and 0.105 on G4, as on R1--R4 within Monte Carlo error of $\delta$, but failures of the stated
+criterion); H9 holds on all five (Table~\ref{tab:infl}); H10 holds on all five; H11 holds on all five; H12 holds on
+the four MATH-500 pairs (single bar $P=0.69$--$0.87$, CAR and VC $\le0.03$) and, outside its registered scope, on G4;
+H15 holds on four (not G4).
 %GCONF-END
 
 \begin{table*}[t]\centering\small
@@ -779,7 +819,8 @@ certifies nothing at $\varepsilon=0.2$.
 VC-loop ($K=4$) minus the learned free loop at matched generator calls / FLOPs (frontier interpolation at the lower
 budget, 95\% interval; bold excludes 0); H18$'$: every learned free loop has $P(\text{risk}>\varepsilon)\le0.10$; hybrid
 minus VC-loop at matched FLOPs; H19: hybrid beats both the free loop and VC-loop at matched FLOPs; H20: every hybrid
-has $P(\text{risk}>\varepsilon)\le0.10$. Generator accuracy above 0.85 would flag saturation (none is).}
+has $P(\text{risk}>\varepsilon)\le0.10$. Generator accuracy above 0.85 would flag saturation (none is).
+$^\ddagger$Skywork PRM, re-scored after its registered run crashed: a deviation, outside the decision rule.}
 \label{tab:gconf}
 \setlength{\tabcolsep}{3pt}
 \resizebox{\textwidth}{!}{\begin{tabular}{lcccccccc}\toprule
@@ -787,14 +828,14 @@ pair & acc. & H16/H17/H18 & H16$'$ VC$-$free (calls) & H17$'$ VC$-$free (FLOPs) 
 %GROWS-BEGIN
 G2 Qwen2.5-1.5B MATH / Qwen PRM & 0.53 & pass / pass / pass & \textbf{$+0.253$ [$+0.18$, $+0.39$]} & \textbf{$-0.274$ [$-0.37$, $-0.16$]} & pass & \textbf{$-0.025$ [$-0.06$, $-0.00$]} & fail / pass\\
 G2 Phi-3.5-mini MATH / Qwen PRM & 0.46 & pass / pass / pass & \textbf{$+0.316$ [$+0.20$, $+0.42$]} & \textbf{$+0.120$ [$+0.04$, $+0.21$]} & pass & \textbf{$-0.041$ [$-0.07$, $-0.01$]} & fail / pass\\
-G3 Qwen2.5-1.5B n32 / Qwen PRM & \multicolumn{7}{l}{checker scores complete; analysis not finished in this version}\\
-G3 Qwen2.5-7B n32 / Qwen PRM & \multicolumn{7}{l}{checker scores complete; analysis not finished in this version}\\
+G3 Qwen2.5-1.5B n32 / Qwen PRM & 0.53 & pass / pass / pass & \textbf{$+0.307$ [$+0.22$, $+0.45$]} & \textbf{$+0.089$ [$+0.02$, $+0.18$]} & pass & \textbf{$-0.033$ [$-0.07$, $-0.01$]} & fail / pass\\
+G3 Qwen2.5-7B n32 / Qwen PRM & 0.73 & pass / pass / pass & \textbf{$+0.373$ [$+0.29$, $+0.47$]} & $-0.000$ [$-0.03$, $+0.04$] & pass & \textbf{$-0.059$ [$-0.10$, $-0.03$]} & fail / pass\\
 G4 Qwen2.5-7B Olympiad / Qwen PRM & 0.40 & pass / pass / pass & \textbf{$+0.342$ [$+0.22$, $+0.43$]} & \textbf{$+0.168$ [$+0.07$, $+0.27$]} & pass & \textbf{$-0.027$ [$-0.06$, $-0.00$]} & fail / pass\\
-G2 Qwen2.5-1.5B MATH / Skywork PRM & \multicolumn{7}{l}{missing: checker pass crashed (out of GPU memory)}\\
-G2 Phi-3.5-mini MATH / Skywork PRM & \multicolumn{7}{l}{missing: checker pass crashed (out of GPU memory)}\\
-G3 Qwen2.5-1.5B n32 / Skywork PRM & \multicolumn{7}{l}{missing: checker pass crashed (out of GPU memory)}\\
-G3 Qwen2.5-7B n32 / Skywork PRM & \multicolumn{7}{l}{missing: checker pass crashed (out of GPU memory)}\\
-G4 Qwen2.5-7B Olympiad / Skywork PRM & \multicolumn{7}{l}{missing: checker pass crashed (out of GPU memory)}\\
+G2 Qwen2.5-1.5B MATH / Skywork PRM$^\ddagger$ & 0.53 & pass / pass / pass & \textbf{$+0.213$ [$+0.15$, $+0.32$]} & $+0.051$ [$-0.01$, $+0.12$] & pass & \textbf{$-0.033$ [$-0.06$, $-0.01$]} & fail / pass\\
+G2 Phi-3.5-mini MATH / Skywork PRM$^\ddagger$ & 0.46 & pass / pass / pass & \textbf{$+0.234$ [$+0.10$, $+0.32$]} & \textbf{$+0.152$ [$+0.04$, $+0.23$]} & pass & \textbf{$-0.042$ [$-0.08$, $-0.01$]} & fail / pass\\
+G3 Qwen2.5-1.5B n32 / Skywork PRM & \multicolumn{7}{l}{pending: Skywork re-scoring (round 6) not finished in this version}\\
+G3 Qwen2.5-7B n32 / Skywork PRM & \multicolumn{7}{l}{pending: Skywork re-scoring (round 6) not finished in this version}\\
+G4 Qwen2.5-7B Olympiad / Skywork PRM$^\ddagger$ & 0.40 & - / - / - & \textbf{$+0.229$ [$+0.12$, $+0.34$]} & \textbf{$+0.183$ [$+0.05$, $+0.32$]} & pass & $-0.026$ [$-0.07$, $+0.01$] & fail / pass\\
 %GROWS-END
 \bottomrule\end{tabular}}
 \end{table*}
@@ -883,9 +924,10 @@ check of stage 74 does not fit in our container's memory and was not rerun). Tes
 \section{Limitations}
 The guarantees hold for traffic exchangeable with the calibration data. Our math generators are 1.5--7B models on
 MATH-500, GSM8K and OlympiadBench, and every checker is about as large as the generator or larger: the 1.5B Skywork
-PRM, the registered cheap checker, crashed (out of GPU memory) in all five confirmatory rescoring runs, so the
-question whether a much cheaper checker changes the cost picture is unanswered, and five of the ten registered
-confirmatory pairs are missing. Stage 81's hypotheses (H5--H12) were not evaluated on G2--G4. R4's PRM scores are from
+PRM, the registered cheap checker, crashed in the registered confirmatory runs and was re-scored afterwards, so its
+pairs are a deviation and outside the decision rule. The confirmatory set is five pairs, all MATH-style problems with
+one checker. The pre-registered scale-up to code with an exact checker and to other model families (amendment 10)
+had not produced output when this version was written. R4's PRM scores are from
 corrupted input. RAGTruth retries are other generators' answers, not resamples. FLOPs ignore that prefill is faster
 than decoding; we did not measure wall-clock latency, and matched generator calls is our latency proxy under the
 stated assumption that checker prefill is cheap relative to sequential decoding. Interpolated frontier points are
@@ -902,9 +944,12 @@ threshold against what the loop delivers keeps it, with an exact Learn-then-Test
 thresholds the posterior error probability at a bar that depends on the value of continuing, so neither a single bar
 nor per-attempt bars are optimal in general, and any fitted posterior family can be certified the same way. Whether
 the checker is worth its compute depends on the comparator: against an equally tuned checker-free loop, a 7B checker
-bought early stopping (more answers per generator call) but not FLOPs on our exploratory runs. On the confirmatory runs a stronger PRM did win at matched FLOPs where it cost one to two generator calls, and
-reached coverage the checker-free loop never reached; where it cost five generator calls it lost. The checker's
-worth is a matter of its relative cost and of the comparator, and both must be reported.
+saves generator calls but, at matched FLOPs, a well-tuned checker-free loop was as good or better on most of our
+pairs. On the five registered confirmatory pairs the checker won on three, tied on one and lost on one, short of the
+pre-registered criterion for claiming that it wins. The theorem says when a checker can pay: when the value of drawing
+another sample under the checker-free posterior is low, i.e.\ agreement has stopped improving below the coverage the
+checker reaches; that is where it won (hard problems, weak generators), and where agreement kept improving it was at or
+below break-even. The checker's worth is a matter of its relative cost and of the comparator, and both must be reported.
 Our previous, larger claim for the checker was an artefact of a weak baseline. Agreement helps where wrong answers
 scatter and fails where they repeat.
 

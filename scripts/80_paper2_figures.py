@@ -269,7 +269,7 @@ def fig5() -> None:
     """Stage 87 (amendment 9), eps = 0.2: learned checker-free loop, share loop, VC-loop and the hybrid, against
     generator calls (top) and FLOPs (bottom)."""
     runs = [(lab, d) for lab, d in HY_RUNS if d in ("math_qwen15_prm", "r1_math_qwen7b_prm", "r2_gsm8k_qwen15_prm")]
-    runs += [(lab, d) for lab, d in G_RUNS if (ROOT / "results/hybrid" / d / "summary.json").exists()][:3]
+    runs += [(lab, d) for lab, d in G_RUNS if d.endswith("_qprm") and (ROOT / "results/hybrid" / d / "summary.json").exists()][:3]
     fig, axs = plt.subplots(2, len(runs), figsize=(7.0, 3.4), sharey=True, squeeze=False)
     for j, (label, d) in enumerate(runs):
         s = json.loads((ROOT / "results/hybrid" / d / "summary.json").read_text())

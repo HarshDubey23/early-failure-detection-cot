@@ -1,0 +1,358 @@
+{
+  "n_questions": 674,
+  "kv": 8,
+  "rho": 0.992,
+  "accuracy": 0.397700296735905,
+  "pass@K": 0.5472551928783382,
+  "eps": {
+    "0.2": {
+      "rules": {
+        "single": {
+          "p_violation": 0.68,
+          "p_violation_02": 0.55,
+          "risk_mean": 0.21205959562474383,
+          "risk_p90": 0.29535549744739137,
+          "risk_max": 0.41515734088839423,
+          "coverage": 0.47677091988130565,
+          "calls": 2.8218685459940653
+        },
+        "loop": {
+          "p_violation": 0.078,
+          "p_violation_02": 0.016,
+          "risk_mean": 0.15175530025412093,
+          "risk_p90": 0.1979071883530482,
+          "risk_max": 0.2510911074740862,
+          "coverage": 0.4374083086053413,
+          "calls": 2.9097139465875372
+        },
+        "vc_loop": {
+          "p_violation": 0.036,
+          "p_violation_02": 0.006,
+          "risk_mean": 0.1201861615677592,
+          "risk_p90": 0.17865588294011123,
+          "risk_max": 0.23624964377315474,
+          "coverage": 0.3758235905044511,
+          "calls": 3.1615777448071216
+        },
+        "loop@2": {
+          "p_violation": 0.076,
+          "p_violation_02": 0.02,
+          "risk_mean": 0.14668007612220924,
+          "risk_p90": 0.19235815021318464,
+          "risk_max": 0.25440481306403095,
+          "coverage": 0.3952872403560831,
+          "calls": 1.679199109792285
+        },
+        "vc_loop@2": {
+          "p_violation": 0.056,
+          "p_violation_02": 0.026,
+          "risk_mean": 0.1161299139289437,
+          "risk_p90": 0.1800825611992106,
+          "risk_max": 0.2578258394991463,
+          "coverage": 0.3356194362017804,
+          "calls": 1.7341181008902076
+        },
+        "loop@3": {
+          "p_violation": 0.072,
+          "p_violation_02": 0.014,
+          "risk_mean": 0.15088925730673758,
+          "risk_p90": 0.19441376045447373,
+          "risk_max": 0.24366057515228787,
+          "coverage": 0.4240043026706231,
+          "calls": 2.300850890207715
+        },
+        "vc_loop@3": {
+          "p_violation": 0.048,
+          "p_violation_02": 0.01,
+          "risk_mean": 0.11875076842451684,
+          "risk_p90": 0.18264439900839716,
+          "risk_max": 0.2783628849486735,
+          "coverage": 0.35844955489614244,
+          "calls": 2.4453860534124625
+        },
+        "loop@6": {
+          "p_violation": 0.074,
+          "p_violation_02": 0.008,
+          "risk_mean": 0.15247214960469951,
+          "risk_p90": 0.19489901223647355,
+          "risk_max": 0.22670549084858568,
+          "coverage": 0.4536117210682493,
+          "calls": 4.0903005934718095
+        },
+        "vc_loop@6": {
+          "p_violation": 0.042,
+          "p_violation_02": 0.01,
+          "risk_mean": 0.12125914516227267,
+          "risk_p90": 0.1782911580554909,
+          "risk_max": 0.2399728076138681,
+          "coverage": 0.3887725519287834,
+          "calls": 4.578522255192878
+        },
+        "loop@8": {
+          "p_violation": 0.058,
+          "p_violation_02": 0.008,
+          "risk_mean": 0.15043514049569148,
+          "risk_p90": 0.1949421965317919,
+          "risk_max": 0.2232336956521739,
+          "coverage": 0.4597626112759644,
+          "calls": 5.264059940652819
+        },
+        "vc_loop@8": {
+          "p_violation": 0.042,
+          "p_violation_02": 0.022,
+          "risk_mean": 0.12251244721243836,
+          "risk_p90": 0.1838979365699161,
+          "risk_max": 0.23919423692636071,
+          "coverage": 0.3972272997032641,
+          "calls": 5.900834272997034
+        },
+        "ac@2": {
+          "p_violation": 0.0,
+          "p_violation_02": 0.0,
+          "risk_mean": 0.0,
+          "risk_p90": 0.0,
+          "risk_max": 0.0,
+          "coverage": 0.0,
+          "calls": 2.0
+        },
+        "ac@3": {
+          "p_violation": 0.0,
+          "p_violation_02": 0.0,
+          "risk_mean": 0.0,
+          "risk_p90": 0.0,
+          "risk_max": 0.0,
+          "coverage": 0.0,
+          "calls": 3.0
+        },
+        "ac@4": {
+          "p_violation": 0.0,
+          "p_violation_02": 0.0,
+          "risk_mean": 0.0,
+          "risk_p90": 0.0,
+          "risk_max": 0.0,
+          "coverage": 0.0,
+          "calls": 4.0
+        },
+        "ac@5": {
+          "p_violation": 0.0,
+          "p_violation_02": 0.0,
+          "risk_mean": 0.0,
+          "risk_p90": 0.0,
+          "risk_max": 0.0,
+          "coverage": 0.0,
+          "calls": 5.0
+        },
+        "ac@6": {
+          "p_violation": 0.0,
+          "p_violation_02": 0.0,
+          "risk_mean": 0.0,
+          "risk_p90": 0.0,
+          "risk_max": 0.0,
+          "coverage": 0.0,
+          "calls": 6.0
+        },
+        "ac@7": {
+          "p_violation": 0.0,
+          "p_violation_02": 0.0,
+          "risk_mean": 0.0,
+          "risk_p90": 0.0,
+          "risk_max": 0.0,
+          "coverage": 0.0,
+          "calls": 7.0
+        },
+        "ac@8": {
+          "p_violation": 0.0,
+          "p_violation_02": 0.0,
+          "risk_mean": 0.0,
+          "risk_p90": 0.0,
+          "risk_max": 0.0,
+          "coverage": 0.0,
+          "calls": 8.0
+        },
+        "ac_rt@2": {
+          "p_violation": 0.006,
+          "p_violation_02": 0.006,
+          "risk_mean": 0.0016663573963837356,
+          "risk_p90": 0.0,
+          "risk_max": 0.27825159914712155,
+          "coverage": 0.00035578635014836795,
+          "calls": 2.0
+        },
+        "ac_rt@3": {
+          "p_violation": 0.04,
+          "p_violation_02": 0.036,
+          "risk_mean": 0.009153334220767438,
+          "risk_p90": 0.0,
+          "risk_max": 0.2408834103749358,
+          "coverage": 0.0038744807121661724,
+          "calls": 2.9979971810089023
+        },
+        "ac_rt@4": {
+          "p_violation": 0.036,
+          "p_violation_02": 0.012,
+          "risk_mean": 0.01339617245584962,
+          "risk_p90": 0.0,
+          "risk_max": 0.2443109411978882,
+          "coverage": 0.0092,
+          "calls": 3.9895212166172103
+        },
+        "ac_rt@5": {
+          "p_violation": 0.022,
+          "p_violation_02": 0.01,
+          "risk_mean": 0.020246203052452207,
+          "risk_p90": 0.1693121693121693,
+          "risk_max": 0.24783759929390997,
+          "coverage": 0.018882640949554896,
+          "calls": 4.966430712166172
+        },
+        "ac_rt@6": {
+          "p_violation": 0.026,
+          "p_violation_02": 0.014,
+          "risk_mean": 0.03152208978776102,
+          "risk_p90": 0.15239948119325553,
+          "risk_max": 0.2514148516549477,
+          "coverage": 0.03328011869436202,
+          "calls": 5.92038649851632
+        },
+        "ac_rt@7": {
+          "p_violation": 0.032,
+          "p_violation_02": 0.02,
+          "risk_mean": 0.0426360167935165,
+          "risk_p90": 0.15571495974054766,
+          "risk_max": 0.24503311258278146,
+          "coverage": 0.05271928783382789,
+          "calls": 6.839187388724036
+        },
+        "ac_rt@8": {
+          "p_violation": 0.042,
+          "p_violation_02": 0.018,
+          "risk_mean": 0.05458012852749546,
+          "risk_p90": 0.172859830667921,
+          "risk_max": 0.24543889845094666,
+          "coverage": 0.07872551928783383,
+          "calls": 7.698700445103857
+        },
+        "clm": {
+          "p_violation": 0.0,
+          "p_violation_02": 0.0,
+          "risk_mean": 0.0,
+          "risk_p90": 0.0,
+          "risk_max": 0.0,
+          "calls": 0.0,
+          "set_size": 0.0,
+          "singleton": 0.0,
+          "certified": 0.0
+        }
+      },
+      "gains": {
+        "vc_loop-ac(calls)": {
+          "pair": [
+            "vc_loop",
+            "ac@4"
+          ],
+          "expected_gain": 0.37041862017804156,
+          "ci95": [
+            0.2554040244807122,
+            0.4500127040059348
+          ],
+          "single_draw_95": [
+            0.0,
+            0.5156583827893175
+          ]
+        },
+        "vc_loop-ac(flops)": {
+          "pair": [
+            "vc_loop",
+            "ac@7"
+          ],
+          "expected_gain": 0.3703969399109792,
+          "ci95": [
+            0.2554040244807122,
+            0.4500127040059348
+          ],
+          "single_draw_95": [
+            0.0,
+            0.5156583827893175
+          ]
+        },
+        "vc_loop-ac@4": {
+          "pair": [
+            "vc_loop",
+            "ac@4"
+          ],
+          "expected_gain": 0.37041862017804156,
+          "ci95": [
+            0.2554040244807122,
+            0.4500127040059348
+          ],
+          "single_draw_95": [
+            0.0,
+            0.5156583827893175
+          ]
+        },
+        "loop-ac(flops)": {
+          "pair": [
+            "loop",
+            "ac@6"
+          ],
+          "expected_gain": 0.42257813427299706,
+          "ci95": [
+            0.31847236646884275,
+            0.4896707158753708
+          ],
+          "single_draw_95": [
+            0.0,
+            0.5204061572700297
+          ]
+        },
+        "vc_loop-loop": {
+          "pair": [
+            "vc_loop",
+            "loop"
+          ],
+          "expected_gain": -0.05217524109792285,
+          "ci95": [
+            -0.11656871290801187,
+            -0.00041941765578634146
+          ],
+          "single_draw_95": [
+            -0.4216505934718101,
+            0.179536350148368
+          ]
+        },
+        "loop-single": {
+          "pair": [
+            "loop",
+            "single"
+          ],
+          "expected_gain": -0.033888353115727,
+          "ci95": [
+            -0.10846698813056381,
+            0.13048182492581603
+          ],
+          "single_draw_95": [
+            -0.18257047477744812,
+            0.44659866468842735
+          ]
+        }
+      },
+      "matched": {
+        "calls": "ac@4",
+        "flops": "ac@7",
+        "loop_flops": "ac@6"
+      },
+      "break_even_rho": {
+        "loop": Infinity,
+        "vc_loop": Infinity,
+        "loop@2": Infinity,
+        "vc_loop@2": Infinity,
+        "loop@3": Infinity,
+        "vc_loop@3": Infinity,
+        "loop@6": Infinity,
+        "vc_loop@6": Infinity,
+        "loop@8": Infinity,
+        "vc_loop@8": Infinity
+      }
+    }
+  }
+}

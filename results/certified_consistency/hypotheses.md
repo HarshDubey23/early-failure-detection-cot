@@ -9,6 +9,8 @@
 | confirmatory | r4_math_dsmath7b_prm | fail | fail | fail | pass | fail | pass | fail | pass | pass | pass | +0.187 [-0.224, +0.533] | -0.161 [-0.387, +0.187] | +0.082 [-0.359, +0.376] | 0.120 (0.3/wvote@2) |
 | confirmatory G2-G4 | g2_qwen15_qprm | fail | pass | fail | pass | pass | pass | pass | pass | pass | pass | -0.001 [-0.091, +0.076] | +0.157 [+0.008, +0.324] | +0.186 [+0.036, +0.358] | 0.125 (0.15/wvote@3) |
 | confirmatory G2-G4 | g2_phi35_qprm | fail | pass | pass | pass | pass | pass | pass | pass | pass | pass | +0.038 [-0.048, +0.127] | +0.197 [+0.012, +0.295] | +0.256 [+0.040, +0.330] | 0.090 (0.2/check@3) |
+| confirmatory G2-G4 | g3_qwen15_qprm | fail | pass | pass | pass | pass | pass | pass | pass | pass | pass | +0.018 [-0.077, +0.098] | +0.203 [+0.028, +0.361] | +0.251 [+0.068, +0.379] | 0.090 (0.2/wvote@4) |
+| confirmatory G2-G4 | g3_qwen7b_qprm | fail | pass | pass | pass | pass | pass | pass | pass | pass | pass | -0.018 [-0.087, +0.048] | +0.097 [+0.003, +0.184] | +0.107 [+0.038, +0.168] | 0.085 (0.1/vote@3) |
 | confirmatory G2-G4 | g4_qwen7b_qprm | fail | fail | fail | pass | pass | pass (expl.) | fail | pass | pass | pass | +0.342 [+0.000, +0.506] | -0.006 [-0.361, +0.057] | +0.356 [+0.056, +0.494] | 0.105 (0.3/check@2) |
 | exploratory | math_qwen15_prm | fail | fail | pass | pass | fail | pass (expl.) | fail | fail | fail | pass | -0.026 [-0.127, +0.066] | +0.103 [-0.019, +0.252] | +0.093 [-0.034, +0.269] | 0.090 (0.3/wvote@2) |
 | exploratory | math_judge_qwen15 | pass | fail | pass | pass | fail | pass (expl.) | fail | fail | fail | pass | +0.586 [+0.352, +0.759] | -0.510 [-0.666, -0.358] | +0.059 [-0.086, +0.193] | 0.100 (0.2/check@2) |

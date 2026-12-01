@@ -548,8 +548,10 @@ wvote@3 .617, combo@3 .596 and VC-loop .593 at 16.1). Against the deterministic 
 weighted vote and combo at $k=3$ is at most 1.0 generator call on these runs (0.67--1.0; it moves in steps of $1/3$
 because vote uses whole samples): a checker would have to cost less than about one generator call to pay for itself,
 against 2--5 for ours. On the pre-registered runs (Table~\ref{tab:conf}, last column) the checker rules and voting tie at equal FLOPs:
-no difference has an interval excluding 0, including R1 and R4, where the PRM costs about one generator call. Whether a checker much cheaper than the generator reverses this was the question of our
-1.5B-PRM runs, whose checker passes crashed (\S\ref{sec:gconf}).
+no difference has an interval excluding 0, including R1 and R4, where the PRM costs about one generator call; the
+same holds on the five confirmatory Qwen-PRM pairs (Table~\ref{tab:conf}, lower block; on G2 the matched
+vote count is capped at the samples available, which favours the checker). A checker much cheaper than the generator
+is examined in \S\ref{sec:gconf} (1.5B PRM, a deviation).
 
 \begin{table}[t]\centering\small
 \caption{Answered share at $\varepsilon=0.2$, $k=3$ unless stated (exact population, mean of 200 draws), exploratory

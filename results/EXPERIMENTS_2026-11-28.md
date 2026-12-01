@@ -387,3 +387,48 @@ negative (interval excluding 0) on six of eight unsaturated pairs, none positive
 everywhere; intervals exclude rho on R1/PRM and R2/judge only. Hybrid level with VC-loop on 7 of 8 unsaturated pairs,
 behind on R2/PRM; DP worse than VC-loop on R1. Risk-controlled Aggarwal AC ties the learned free loop on 8 pairs and
 beats it on Phi-3.5 and R4. VC-loop's P(risk > eps) reaches 0.110 on R2/judge at 300 draws (MC error ~0.018).
+
+## 2026-12-01 (round 6): confirmatory G2-G4 completed, Skywork relaunched, stage 81 on G2-G4, amendment 10
+
+### G3 (Qwen PRM, KV 32)
+The round-5 background jobs for G3 (stages 87/85, started 01:48Z) were still alive at the start of this round and
+were not duplicated; both finished (G3 1.5B ~02:47Z, G3 7B ~03:00Z). Results (results/certified_consistency/hypotheses_g.md):
+G3 1.5B: H16' +0.307 [+0.22, +0.45] pass; H17' +0.089 [+0.02, +0.18] pass (rho 4.90; the free loop plateaus at 0.62
+with 24 samples, VC-loop 0.71); H18' pass (0.077); H19 fail (hyb - VC -0.033); H20 pass. G3 7B (acc 0.73): H16'
++0.373 pass; H17' -0.000 [-0.03, +0.04] fail; rho* 0.99 [0.69, inf] = rho 0.99 (break-even; free loop reaches 0.912
+at 5.4 calls vs VC 0.894); H19 fail (-0.059); H18'/H20 pass.
+Registered set (Qwen PRM, 5 pairs): H16' 5/5, H17' 3/5 (G2 Phi, G3 1.5B, G4), H18' 5/5, H19 0/5, H20 5/5.
+Decision rule (amendments 7/9): 3/5 < 2/3, so the paper does not claim the checker beats the checker-free loop at
+matched FLOPs; per pair: 3 wins, 1 tie (G3 7B), 1 loss (G2 Qwen-1.5B, matched at the 8-sample free loop's last point).
+H19 fails on every pair: the hybrid is a negative result.
+
+### Skywork (round-6 relaunch; deviation)
+Cause of the round-5 OOM: PRM_MODEL.forward also computes lm_logits.float() over the 151k vocabulary. Kernels re-pushed
+02:16Z with the value head applied to the base transformer's last hidden state, one sample at a time, Skywork only
+(commit 00c54ae). All four finished (17-37 min); scores agree with the round-5 partial rows to <= 0.0014 (72 rows).
+Merged into the local samples files (sky / sky_tokens). rho (stage 82 g): G2 Qwen 0.98, G2 Phi 0.38, G3 1.5B 0.98,
+G3 7B 0.20, G4 0.20. Amendment 9 says failed kernels are reported as missing, not replaced, so these pairs are a
+deviation, reported separately and kept out of the decision rule. G2 Qwen: H17' +0.051 [-0.01, +0.12] fail; G2 Phi
++0.152 pass; G4 +0.183 pass; H16', H18', H20 pass and H19 fails on all three. G3 Skywork: see below.
+An environment reset at ~03:30Z killed the running analyses (G4-Skywork stage 85, G3-Skywork 85/87); restarted at
+13:05Z from the cached features (class caches of G3 copied from the Qwen-PRM pairs: classes, labels and log-probs do
+not depend on the checker; stage 87 asserts they reproduce stage 85's orders).
+
+### Stage 81 / 83 / 84 on G2-G4 (Qwen PRM)
+Stage 81 run with --checker-ratio = rho and KV 8 (G3: 32). H5 0/5, H6 4/5 (not G4), H7 3/5 (G2 Qwen 0.125, G4
+0.105), H9 5/5 (stage 83 extended), H10 5/5, H11 5/5, H12 4/4 MATH-500 pairs (G4 outside scope, also holds), H15 4/5.
+
+### Erratum heading
+The amendment-9 erratum (committed 01:50:39Z) said it was written before any G2-G4 checker score was analysed; G4 had
+been analysed at ~20:54Z on 2026-11-30. Correction appended to PREREGISTRATION.md (c3efac7). No rule changed.
+
+### Amendment 10 (scale-up), committed 810d23b before any launch
+S1 Qwen2.5-Coder-7B on HumanEval+/MBPP+ (exact unit-test checker), S2 Qwen2.5-14B-Instruct-AWQ, S3 Llama-3.1-8B
+(unsloth mirror), S4 Mistral-7B-v0.3 on MATH-500, 16 samples, both PRMs. The code harness was tested on the 542
+canonical solutions before launch (541 pass label and base tests; HumanEval/32 fails outside EvalPlus's harness and is
+dropped, as registered). Launch log: S2/S4 pushed 02:34Z, S1/S3 02:55Z as the Skywork kernels freed slots; all four
+failed before generating with `cannot import name 'LLM' from 'vllm'`. Two fixes that did not help (vllm pinned to
+0.34.0; torchaudio kept) were pushed at 02:59Z and 03:11Z. Root cause: the template writes the code-generation script
+as /tmp/code.py, which shadows the stdlib module `code` for every script run from /tmp (gen.py included). Renamed
+to codegen.py (3ebfcf6); S3/S4 relaunched 03:26Z, S1/S2 13:04Z. No generation output of any S-run exists; they are
+reported as pre-registered and pending in the paper.

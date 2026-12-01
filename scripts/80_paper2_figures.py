@@ -284,8 +284,10 @@ def fig5() -> None:
             ax.tick_params(labelsize=6)
             ax.set_xlim(left=0)
             if i == 0:
-                ax.set_title(label.replace(" MATH", "\nMATH").replace(" GSM8K", "\nGSM8K"), fontsize=6)
-            ax.set_xlabel("FLOPs (generator calls)" if flops else "generator calls", fontsize=6.5)
+                t = label.replace(" / Qwen PRM", " / QPRM").replace(" MATH", "\nMATH").replace(" GSM8K", "\nGSM8K")
+                ax.set_title(t.replace(" Olympiad", "\nOlympiad").replace("Qwen2.5-", "Q-").replace("Phi-3.5-mini", "Phi-3.5"),
+                             fontsize=5.5)
+            ax.set_xlabel("FLOPs (gen. calls)" if flops else "generator calls", fontsize=6)
     for i in range(2):
         axs[i, 0].set_ylabel(r"answered at $\varepsilon=0.2$", fontsize=7)
     axs[1, 0].legend(fontsize=5.5, frameon=False, loc="lower right")

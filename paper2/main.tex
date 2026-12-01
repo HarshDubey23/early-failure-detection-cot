@@ -669,11 +669,12 @@ a comparison is made at the \emph{lower} of the two rules' budgets, reading each
 at $2\delta$), so neither side is credited with compute it cannot spend. $\rho^\star$ is now computed against the
 learned free loop, with question-bootstrap intervals; a frontier that never reaches the checker rule's coverage within
 the sample cap is censored ($\infty$). Intervals: 150 question resamples $\times$ 8 calibration draws; validity: 300
-draws. All runs in Table~\ref{tab:hyb} had been analysed before, so the table is exploratory; the hybrid's design
-was tried on R1, R2 and the Qwen2.5-1.5B run before the amendment.
+draws. The runs in the upper block of Table~\ref{tab:hyb} had been analysed before, so they are exploratory; the
+hybrid's design was tried on R1, R2 and the Qwen2.5-1.5B run before the amendment.
 
 \begin{table*}[t]\centering\small
-\caption{Equal tuning at $\varepsilon=0.2$ (stage 87, exploratory). Coverage (FLOPs in generator calls) of VC-loop
+\caption{Equal tuning at $\varepsilon=0.2$ (stage 87). Upper block: exploratory runs; lower block: confirmatory pairs
+(\S\ref{sec:gconf}). Coverage (FLOPs in generator calls) of VC-loop
 ($K=4$) and the hybrid ($K=4$); best learned free loop over $K_{\max}\le8$ (mean generator calls). Gains: coverage
 difference at the lower of the two budgets on interpolated frontiers, 95\% interval over question resamples; bold
 excludes 0. $\rho^\star$: break-even checker cost of VC-loop against the learned free loop, bootstrap 95\% interval
@@ -703,7 +704,8 @@ G4 Qwen2.5-7B Olympiad / Qwen PRM & 0.40 & 0.380 (6.3) & 0.356 (6.6) & 0.240 (7.
 
 \begin{figure*}[t]\centering
 \includegraphics[width=0.95\textwidth]{fig5_hybrid.pdf}
-\caption{Frontiers at $\varepsilon=0.2$ (stage 87, exploratory): share loop, learned free loop ($K_{\max}=2..8$),
+\caption{Frontiers at $\varepsilon=0.2$ (stage 87; first three columns exploratory, the others confirmatory with
+Qwen2.5-Math-PRM-7B): share loop, learned free loop ($K_{\max}=2..8$),
 VC-loop and the hybrid ($K=2,3,4,6,8$); top against generator calls, bottom against FLOPs.}
 \label{fig:hyb}
 \end{figure*}

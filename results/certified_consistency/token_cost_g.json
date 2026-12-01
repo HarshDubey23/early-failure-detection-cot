@@ -4,10 +4,20 @@
     "checker_tokens": 663.40125,
     "flops_ratio": 4.903818611782373
   },
+  "g2_qwen15_sky": {
+    "generator_tokens": 669.38525,
+    "checker_tokens": 656.3275,
+    "flops_ratio": 0.9804929224239702
+  },
   "g2_phi35_qprm": {
     "generator_tokens": 518.8797500000001,
     "checker_tokens": 504.18925,
     "flops_ratio": 1.9382887185456865
+  },
+  "g2_phi35_sky": {
+    "generator_tokens": 518.8797500000001,
+    "checker_tokens": 488.66075,
+    "flops_ratio": 0.3796628408559863
   },
   "g3_qwen15_qprm": {
     "generator_tokens": 668.9966875,
@@ -23,5 +33,10 @@
     "generator_tokens": 987.5304154302671,
     "checker_tokens": 980.0669510385757,
     "flops_ratio": 0.9924422941561353
+  },
+  "g4_qwen7b_sky": {
+    "generator_tokens": 987.5304154302671,
+    "checker_tokens": 986.4862759643917,
+    "flops_ratio": 0.20188605265920462
   }
 }

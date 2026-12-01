@@ -325,12 +325,13 @@ def hyb_tables() -> None:
     gb = lambda x: b({"gain": x[0], "ci95": x[1:]})  # noqa: E731
     for d, v in hg.items():
         if v in ("missing", "pending"):
-            why = ("missing: checker pass crashed (out of GPU memory)" if v == "missing" else
+            why = ("pending: Skywork re-scoring (round 6) not finished in this version" if d.endswith("_sky") else
                    "checker scores complete; analysis not finished in this version")
             grows.append(names[d] + " & \\multicolumn{7}{l}{" + why + "}\\\\")
             continue
         h16, h17, h18 = v["H16'"], v["H17'"], v["H18' max P(viol) lac"]
-        grows.append(f"{names[d]} & {v['accuracy']:.2f} & {pf(v['H16'])} / {pf(v['H17'])} / {pf(v['H18'])} & {gb(h16)} & "
+        dag = "$^\\ddagger$" if v.get("relaunched") else ""
+        grows.append(f"{names[d]}{dag} & {v['accuracy']:.2f} & {pf(v['H16'])} / {pf(v['H17'])} / {pf(v['H18'])} & {gb(h16)} & "
                      f"{gb(h17)} & {pf(h18 <= .1)} & {gb(v['H19 hyb-vc(flops)'])} & "
                      f"{pf(v['H19'])} / {pf(v['H20 max P(viol) hyb'] <= .1)}\\\\")
     tex = ROOT / "paper2/main.tex"

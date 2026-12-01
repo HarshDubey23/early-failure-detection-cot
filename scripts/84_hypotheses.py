@@ -71,7 +71,7 @@ def confirmatory_g() -> None:
     f = lambda g: f"{g[0]:+.3f} [{g[1]:+.3f}, {g[2]:+.3f}]"  # noqa: E731
     for r in G_PAIRS:
         if not (H / r / "summary.json").exists():
-            out[r] = "missing" if r.endswith("_sky") else "pending"   # Skywork crashed; Qwen PRM scored everything
+            out[r] = "pending"     # round 6: Skywork re-scored after its memory fix; a pair without an analysis is pending
             rows.append(f"| {r} | {out[r]} |" + " |" * 9)
             continue
         s = json.loads((H / r / "summary.json").read_text())
@@ -79,7 +79,8 @@ def confirmatory_g() -> None:
         g = lambda k: [G[k]["gain"], *G[k]["ci95"]]  # noqa: E731
         lac = max(R[k]["p_violation"] for k in R if k.startswith("lac@"))
         hyb = max(R[k]["p_violation"] for k in R if k.startswith("hyb@"))
-        v = {"accuracy": s["accuracy"], "saturated": s["accuracy"] > 0.85, **loop85(r),
+        v = {"accuracy": s["accuracy"], "saturated": s["accuracy"] > 0.85, **loop85(r), "rho": s["rho"],
+             "relaunched": r.endswith("_sky"),   # Skywork crashed in round 5; scores from the round-6 relaunch (deviation)
              "H16'": g("vc-lac(calls)"), "H17'": g("vc-lac(flops)"), "H18' max P(viol) lac": lac,
              "H19 hyb-lac(flops)": g("hyb-lac(flops)"), "H19 hyb-vc(flops)": g("hyb-vc(flops)"), "H20 max P(viol) hyb": hyb}
         v["H19"] = v["H19 hyb-lac(flops)"][1] > 0 and v["H19 hyb-vc(flops)"][1] > 0

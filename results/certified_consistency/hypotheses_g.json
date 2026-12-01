@@ -24,6 +24,8 @@
    0.0
   ],
   "H18": true,
+  "rho": 4.904,
+  "relaunched": false,
   "H16'": [
    0.25267418782246914,
    0.17941649701834214,
@@ -73,6 +75,8 @@
    0.024
   ],
   "H18": true,
+  "rho": 1.938,
+  "relaunched": false,
   "H16'": [
    0.31640510672929156,
    0.20319830304087014,
@@ -97,7 +101,57 @@
   "H20 max P(viol) hyb": 0.07333333333333333,
   "H19": false
  },
- "g3_qwen15_qprm": "pending",
+ "g3_qwen15_qprm": {
+  "accuracy": 0.5272,
+  "saturated": false,
+  "H16 vc_loop-ac(calls)": [
+   0.21267470000000002,
+   0.14165712499999994,
+   0.3041586250000001
+  ],
+  "H16": true,
+  "H17 vc_loop-ac(flops)": [
+   0.11046155,
+   0.05393737499999999,
+   0.20626437500000014
+  ],
+  "H17": true,
+  "matched": {
+   "calls": "ac@3",
+   "flops": "ac@29",
+   "loop_flops": "ac@28"
+  },
+  "H18 P(viol)": [
+   0.0,
+   0.0
+  ],
+  "H18": true,
+  "rho": 4.897,
+  "relaunched": false,
+  "H16'": [
+   0.30650991470579925,
+   0.22178529957774457,
+   0.4520505054874483
+  ],
+  "H17'": [
+   0.08903500000000009,
+   0.020318066881149868,
+   0.1816815625
+  ],
+  "H18' max P(viol) lac": 0.07666666666666666,
+  "H19 hyb-lac(flops)": [
+   0.05629666666666666,
+   -0.005444784785158898,
+   0.12455374999999999
+  ],
+  "H19 hyb-vc(flops)": [
+   -0.03310721501763836,
+   -0.07242876202134059,
+   -0.00943588882871555
+  ],
+  "H20 max P(viol) hyb": 0.05333333333333334,
+  "H19": false
+ },
  "g3_qwen7b_qprm": "pending",
  "g4_qwen7b_qprm": {
   "accuracy": 0.397700296735905,
@@ -124,6 +178,8 @@
    0.0
   ],
   "H18": true,
+  "rho": 0.992,
+  "relaunched": false,
   "H16'": [
    0.3420471621410495,
    0.21728717225837102,
@@ -148,9 +204,9 @@
   "H20 max P(viol) hyb": 0.056666666666666664,
   "H19": false
  },
- "g2_qwen15_sky": "missing",
- "g2_phi35_sky": "missing",
- "g3_qwen15_sky": "missing",
- "g3_qwen7b_sky": "missing",
- "g4_qwen7b_sky": "missing"
+ "g2_qwen15_sky": "pending",
+ "g2_phi35_sky": "pending",
+ "g3_qwen15_sky": "pending",
+ "g3_qwen7b_sky": "pending",
+ "g4_qwen7b_sky": "pending"
 }

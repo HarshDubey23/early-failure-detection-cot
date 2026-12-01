@@ -58,6 +58,43 @@ def loop85(run: str) -> dict:
             "H18": max(r[m["calls"]]["p_violation"], r[m["flops"]]["p_violation"]) <= 0.10}
 
 
+G_PAIRS = ["g2_qwen15_qprm", "g2_phi35_qprm", "g3_qwen15_qprm", "g3_qwen7b_qprm", "g4_qwen7b_qprm",
+           "g2_qwen15_sky", "g2_phi35_sky", "g3_qwen15_sky", "g3_qwen7b_sky", "g4_qwen7b_sky"]
+
+
+def confirmatory_g() -> None:
+    """H16-H18 (amendments 7/8: share loop, stage 85) and H16'-H20 (amendment 9: learned free loop, frontier
+    matching, hybrid; stage 87) on the G2-G4 pairs; a pair without checker scores is reported missing."""
+    H = ROOT / "results/hybrid"
+    rows, out = [], {}
+    f = lambda g: f"{g[0]:+.3f} [{g[1]:+.3f}, {g[2]:+.3f}]"  # noqa: E731
+    for r in G_PAIRS:
+        if not (H / r / "summary.json").exists():
+            out[r] = "missing"
+            rows.append(f"| {r} | missing (checker pass crashed) |" + " |" * 9)
+            continue
+        s = json.loads((H / r / "summary.json").read_text())
+        R, G = s["rules"], s["gains"]
+        g = lambda k: [G[k]["gain"], *G[k]["ci95"]]  # noqa: E731
+        lac = max(R[k]["p_violation"] for k in R if k.startswith("lac@"))
+        hyb = max(R[k]["p_violation"] for k in R if k.startswith("hyb@"))
+        v = {"accuracy": s["accuracy"], "saturated": s["accuracy"] > 0.85, **loop85(r),
+             "H16'": g("vc-lac(calls)"), "H17'": g("vc-lac(flops)"), "H18' max P(viol) lac": lac,
+             "H19 hyb-lac(flops)": g("hyb-lac(flops)"), "H19 hyb-vc(flops)": g("hyb-vc(flops)"), "H20 max P(viol) hyb": hyb}
+        v["H19"] = v["H19 hyb-lac(flops)"][1] > 0 and v["H19 hyb-vc(flops)"][1] > 0
+        out[r] = v
+        pf = lambda b: "pass" if b else "fail"  # noqa: E731
+        rows.append(f"| {r} | {s['accuracy']:.2f}{' (sat.)' if v['saturated'] else ''} | "
+                    f"{pf(v['H16'])} / {pf(v['H17'])} / {pf(v['H18'])} | {f(v[chr(72) + '16' + chr(39)])} | "
+                    f"{f(v[chr(72) + '17' + chr(39)])} | {pf(lac <= 0.10)} ({lac:.3f}) | {f(v['H19 hyb-lac(flops)'])} | "
+                    f"{f(v['H19 hyb-vc(flops)'])} | {pf(v['H19'])} | {pf(hyb <= 0.10)} ({hyb:.3f}) |")
+    (C / "hypotheses_g.json").write_text(json.dumps(out, indent=1))
+    md = ["| pair | acc. | H16/H17/H18 (am. 7-8) | H16' VC-free (calls) | H17' VC-free (FLOPs) | H18' | H19 hyb-free (FLOPs) | "
+          "H19 hyb-VC (FLOPs) | H19 | H20 |", "|---|---|---|---|---|---|---|---|---|---|", *rows]
+    (C / "hypotheses_g.md").write_text("\n".join(md) + "\n")
+    print("\n".join(md))
+
+
 def main() -> None:
     out = {"confirmatory": {r: evaluate(r) for r in CONF if (C / r).exists()},
            "exploratory": {r: evaluate(r) for r in EXPL}}
@@ -80,4 +117,8 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    main()
+    import sys
+    if sys.argv[1:] == ["g"]:
+        confirmatory_g()
+    else:
+        main()

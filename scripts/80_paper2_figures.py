@@ -181,7 +181,7 @@ LB_RUNS = [("Qwen2.5-1.5B MATH / PRM", "math_qwen15_prm", 4.95), ("R1 Qwen2.5-7B
 
 
 def fig4() -> None:
-    """Stage 85 (amendment 8), eps = 0.2: Pareto frontiers. Checker-free AC loop (deterministic score, Kmax = 2..8),
+    """Stage 85 (amendment 8), eps = 0.2: Pareto frontiers. Checker-free share loop (deterministic score, Kmax = 2..8),
     loop bar and VC-loop over attempt budgets K' = 2, 3, 4, 6, 8; answered share against mean generator calls (top)
     and against FLOPs in generator calls (bottom; checker calls priced at the stage-82 ratio)."""
     fig, axs = plt.subplots(2, len(LB_RUNS), figsize=(7.0, 3.4), sharey=True)
@@ -192,7 +192,7 @@ def fig4() -> None:
             ax = axs[i, j]
             ks = [k for k in range(2, 9) if f"ac@{k}" in r]
             ax.plot([r[f"ac@{k}"]["calls"] for k in ks], [r[f"ac@{k}"]["coverage"] for k in ks], marker="o", ms=2.5,
-                    lw=1, color="0.35", label="AC loop (no checker)")
+                    lw=1, color="0.35", label="share loop (no checker)")
             for rule, col, mk, name in (("loop", "#2b4c7e", "s", "loop bar"), ("vc_loop", "#3b7d3b", "^", "VC-loop")):
                 kk = [k for k in (2, 3, 4, 6, 8) if f"{rule}@{k}" in r]
                 ax.plot([r[f"{rule}@{k}"]["calls"] * (1 + rho * flops) for k in kk], [r[f"{rule}@{k}"]["coverage"] for k in kk],

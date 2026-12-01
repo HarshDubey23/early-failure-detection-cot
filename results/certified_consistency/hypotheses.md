@@ -21,3 +21,6 @@
 H12 registered only for PRM-checked MATH-500 runs; (expl.) = outside that scope. *H16-H18 (amendment 7) are
 confirmatory only on G2-G4 (stage 85, amendment 7/8 form; also in hypotheses_g.md); on R1-R4 and the
 earlier runs they are exploratory.
+Gains: mean of the two-level bootstrap replicates [2.5%, 97.5%]; the mean can lie outside the interval when
+fewer than 2.5% of replicates differ (r3_gsm8k_qwenmath15_prm wvotek-vote: 2 of 200 replicates, see
+r3_gsm8k_qwenmath15_prm/bootstrap_outliers.md, stage 89).

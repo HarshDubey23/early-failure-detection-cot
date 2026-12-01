@@ -285,7 +285,8 @@ if __name__ == "__main__":
     open("/tmp/cfg.json", "w").write(json.dumps(CFG))
     log(f"config {CFG}")
     if CFG["mode"] in ("generate", "code"):
-        sh("pip install -q vllm 'math-verify[antlr4_13_2]' 2>&1 | tail -n 3")
+        sh("pip install -q 'vllm==0.34.0' 'math-verify[antlr4_13_2]' 2>&1 | tail -n 3")   # round 6: unpinned vllm broke (no LLM export)
+        sh("python -c 'import vllm, vllm.entrypoints.llm; print(vllm.__version__)'")
         sh("pip uninstall -y -q torchaudio || true")
     if "sky" in CFG["checkers"]:
         sh("git clone -q https://github.com/SkyworkAI/skywork-o1-prm-inference.git /tmp/skywork-o1-prm-inference", must=False)

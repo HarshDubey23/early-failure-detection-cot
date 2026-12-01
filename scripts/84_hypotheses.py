@@ -87,7 +87,7 @@ def confirmatory_g() -> None:
         out[r] = v
         pf = lambda b: "pass" if b else "fail"  # noqa: E731
         rows.append(f"| {r} | {s['accuracy']:.2f}{' (sat.)' if v['saturated'] else ''} | "
-                    f"{pf(v['H16'])} / {pf(v['H17'])} / {pf(v['H18'])} | {f(v[chr(72) + '16' + chr(39)])} | "
+                    f"{' / '.join(pf(v[h]) if h in v else '-' for h in ('H16', 'H17', 'H18'))} | {f(v[chr(72) + '16' + chr(39)])} | "
                     f"{f(v[chr(72) + '17' + chr(39)])} | {pf(lac <= 0.10)} ({lac:.3f}) | {f(v['H19 hyb-lac(flops)'])} | "
                     f"{f(v['H19 hyb-vc(flops)'])} | {pf(v['H19'])} | {pf(hyb <= 0.10)} ({hyb:.3f}) |")
     (C / "hypotheses_g.json").write_text(json.dumps(out, indent=1))

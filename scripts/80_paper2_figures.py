@@ -331,7 +331,7 @@ def hyb_tables() -> None:
             continue
         h16, h17, h18 = v["H16'"], v["H17'"], v["H18' max P(viol) lac"]
         dag = "$^\\ddagger$" if v.get("relaunched") else ""
-        grows.append(f"{names[d]}{dag} & {v['accuracy']:.2f} & {pf(v['H16'])} / {pf(v['H17'])} / {pf(v['H18'])} & {gb(h16)} & "
+        grows.append(f"{names[d]}{dag} & {v['accuracy']:.2f} & {' / '.join(pf(v[h]) if h in v else '-' for h in ('H16', 'H17', 'H18'))} & {gb(h16)} & "
                      f"{gb(h17)} & {pf(h18 <= .1)} & {gb(v['H19 hyb-vc(flops)'])} & "
                      f"{pf(v['H19'])} / {pf(v['H20 max P(viol) hyb'] <= .1)}\\\\")
     tex = ROOT / "paper2/main.tex"

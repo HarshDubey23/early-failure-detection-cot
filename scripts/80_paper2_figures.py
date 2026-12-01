@@ -333,7 +333,7 @@ def hyb_tables() -> None:
         if d.startswith("s") and not any(r.startswith("S") for r in grows):
             grows.append("\\midrule")
         if v in ("missing", "pending"):
-            why = ("pending: kernel still running in this version" if d.startswith("s1") else
+            why = ("pending: analysis not finished in this version" if d.startswith("s") else
                    "pending: Skywork re-scoring (round 6) not finished in this version" if d.endswith("_sky") else
                    "checker scores complete; analysis not finished in this version")
             grows.append(names[d] + " & \\multicolumn{7}{l}{" + why + "}\\\\")
@@ -343,8 +343,21 @@ def hyb_tables() -> None:
         grows.append(f"{names[d]}{dag} & {v['accuracy']:.2f} & {' / '.join(pf(v[h]) if h in v else '-' for h in ('H16', 'H17', 'H18'))} & {gb(h16)} & "
                      f"{gb(h17)} & {pf(h18 <= .1)} & {gb(v['H19 hyb-vc(flops)'])} & "
                      f"{pf(v['H19'])} / {pf(v['H20 max P(viol) hyb'] <= .1)}\\\\")
+    crows = []      # Table conf, lower block: stage 81 hypotheses on the G2-G4 (Qwen PRM) and scale-up pairs
+    hc = json.loads((ROOT / "results/certified_consistency/hypotheses.json").read_text())
+    for st in ("confirmatory G2-G4", "confirmatory scale-up"):
+        for d, v in hc.get(st, {}).items():
+            if st.endswith("scale-up") and not any(r.startswith("S") for r in crows):
+                crows.append("\\midrule")
+            h8 = next(v[k] for k in v if k.startswith("H8 wvote@3-vote@"))
+            acc = json.loads((ROOT / "results/hybrid" / d / "summary.json").read_text())["accuracy"]   # after grouping
+            crows.append(f"{names[d]} & {acc:.2f} & {gb(v['H5 combo@3-wvote@3'])} & {gb(v['H6 wvote@3-vote@3'])} & "
+                         f"{gb(v['H11 wvotek@3-vote@3'])} & {v['H7 max P(risk>eps)'][0]:.3f} & "
+                         f"{v['H12 P(viol) single/car/vc'][0]:.2f} / {v['H15 P(viol) loop/vc_loop'][0]:.2f} & "
+                         f"{gb(v['H15 loop-car'])} & {gb(h8)}\\\\")
     tex = ROOT / "paper2/main.tex"
     t = tex.read_text(encoding="utf-8")
+    t = re.sub(r"%CONFG-BEGIN\n.*?%CONFG-END", lambda m: "%CONFG-BEGIN\n" + "\n".join(crows) + "\n%CONFG-END", t, flags=re.S)
     t = re.sub(r"%GROWS-BEGIN\n.*?%GROWS-END", lambda m: "%GROWS-BEGIN\n" + "\n".join(grows) + "\n%GROWS-END", t, flags=re.S)
     t = re.sub(r"%HYBROWS-BEGIN\n.*?%HYBROWS-END", lambda m: "%HYBROWS-BEGIN\n" + "\n".join(rows) + "\n%HYBROWS-END", t,
                flags=re.S)

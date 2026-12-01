@@ -460,3 +460,20 @@ unlike R4. Grading: 10 random rows per run compared by hand with the MATH-500 go
 (e.g. "1/8." and "\frac{3}{24}" vs gold \frac{1}{8} graded correct; "No solution" vs 46 wrong). 1/0/2 rows with no
 parsed answer (graded wrong). AUROCs are Monte Carlo estimates (200k pairs), descriptive only. None of the three is
 saturated (acc <= 0.85); S4 is a low-accuracy generator (MATH-500 accuracy of Mistral-7B is in this range).
+
+### S1 (code) finished during the round
+`harshitsaini1/cc3-code-qwencoder7b` was COMPLETE at 21:44Z (kernel 456.0 min; both checker passes rc=0); downloaded
+2026-12-01T21:44:29Z-21:44:35Z. Sanity: 8,656 rows = 541 tasks x 16 (163 HumanEval+ without HumanEval/32, 378
+MBPP+), k 0..15 complete, every finish "stop"; ut, qprm, sky present on every row (ut binary; qprm mean 0.717 sd
+0.279, sky mean 0.144 sd 0.077, both non-degenerate but out of domain as registered); no U+FFFD or NUL. Accuracy
+0.746 (HumanEval+ 0.843, MBPP+ 0.704), pass@16 0.889, 2.57 answer classes per task, no class mixes labels (as the
+construction guarantees). Unit-test checker vs label: 6,389 pass/correct, 878 pass/wrong (base tests weaker than the
+plus tests), 1,324 fail/wrong, 65 fail/correct (64 of them on five tasks, Mbpp/87, 737, 794, 612 and HumanEval/95, where
+the original base test and EvalPlus's corrected plus test disagree). Grading check: the kernel's own grading code,
+re-run locally on 10 random rows and on one fail/correct row from each of those five tasks, reproduced label, ut and
+answer class on 15 of 15. (Code tasks have no single gold answer; this checks the harness, not EvalPlus itself.)
+rho (stage 82 g, Qwen2.5-Coder-7B counted as 7.62e9 parameters): qprm 0.954, sky 0.176, ut 0 as registered.
+
+### Analysis runs (stages 85, 87, 81 as registered, KV 16; scripts unchanged since amendment 10 except stage 82's
+run table and stage 84/80's pair lists)
+S2-S4 started 20:38Z (six pairs in parallel, one thread each); S1 started ~21:50Z with `--domain qa`.

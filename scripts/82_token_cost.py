@@ -96,7 +96,8 @@ G_RUNS = {"g2_qwen15": ("cc2-rescore-math500", "qwen1.5", "qwen15_math500|math_q
           "g4_qwen7b": ("cc2-rescore-olympiad-qwen7b", "qwen7", None),
           # amendment 10 scale-up (AWQ weights are int4 but the matmuls count the same parameters)
           "s2_qwen14b": ("cc3-math500-qwen14b-awq", "qwen14", None), "s3_llama8b": ("cc3-math500-llama8b", "llama8", None),
-          "s4_mistral7b": ("cc3-math500-mistral7b", "mistral7", None)}
+          "s4_mistral7b": ("cc3-math500-mistral7b", "mistral7", None),
+          "s1_code": ("cc3-code-qwencoder7b", "qwen7", None)}   # Qwen2.5-Coder-7B: same size as Qwen2.5-7B; ut costs 0
 
 
 def g_runs() -> None:

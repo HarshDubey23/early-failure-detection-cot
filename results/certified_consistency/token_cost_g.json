@@ -78,5 +78,15 @@
     "generator_tokens": 588.09725,
     "checker_tokens": 531.86675,
     "flops_ratio": 0.1921039994543478
+  },
+  "s1_code_qprm": {
+    "generator_tokens": 241.7460720887246,
+    "checker_tokens": 230.6701709796673,
+    "flops_ratio": 0.9541837391054185
+  },
+  "s1_code_sky": {
+    "generator_tokens": 241.7460720887246,
+    "checker_tokens": 210.2480360443623,
+    "flops_ratio": 0.17576737662880898
   }
 }

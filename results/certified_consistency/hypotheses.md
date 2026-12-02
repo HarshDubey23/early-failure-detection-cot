@@ -19,6 +19,8 @@
 | confirmatory scale-up | s2_qwen14b_sky | fail | fail | pass | pass | fail | pass | pass | pass | pass | pass | -0.014 [-0.090, +0.059] | +0.064 [-0.010, +0.162] | +0.051 [-0.043, +0.153] | 0.085 (0.2/wvote@4) |
 | confirmatory scale-up | s3_llama8b_qprm | fail | fail | fail | pass | pass | pass | pass | pass | pass | pass | +0.033 [-0.070, +0.134] | +0.201 [-0.019, +0.342] | +0.265 [+0.055, +0.383] | 0.105 (0.3/wvote@3) |
 | confirmatory scale-up | s3_llama8b_sky | fail | pass | pass | pass | pass | pass | pass | pass | pass | pass | -0.012 [-0.123, +0.100] | +0.221 [+0.025, +0.332] | +0.239 [+0.013, +0.351] | 0.085 (0.2/wvote@2) |
+| confirmatory scale-up | s4_mistral7b_qprm | fail | fail | pass | pass | fail | fail | fail | pass | pass | pass | +0.020 [-0.149, +0.196] | +0.022 [+0.000, +0.167] | +0.113 [+0.000, +0.212] | 0.085 (0.2/wvote@4) |
+| confirmatory scale-up | s4_mistral7b_sky | fail | fail | pass | pass | fail | fail | fail | fail | fail | pass | +0.006 [-0.125, +0.183] | +0.014 [+0.000, +0.133] | +0.043 [+0.000, +0.191] | 0.080 (0.3/check@4) |
 | exploratory | math_qwen15_prm | fail | fail | pass | pass | fail | pass (expl.) | fail | fail | fail | pass | -0.026 [-0.127, +0.066] | +0.103 [-0.019, +0.252] | +0.093 [-0.034, +0.269] | 0.090 (0.3/wvote@2) |
 | exploratory | math_judge_qwen15 | pass | fail | pass | pass | fail | pass (expl.) | fail | fail | fail | pass | +0.586 [+0.352, +0.759] | -0.510 [-0.666, -0.358] | +0.059 [-0.086, +0.193] | 0.100 (0.2/check@2) |
 | exploratory | math_phi35 | fail | fail | pass | pass | fail | pass (expl.) | fail | fail | fail | pass | -0.024 [-0.214, +0.095] | +0.129 [-0.015, +0.237] | +0.127 [-0.073, +0.220] | 0.085 (0.3/combo@4) |

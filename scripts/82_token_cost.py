@@ -27,7 +27,8 @@ PHI = "<|user|>\n{u}<|end|>\n<|assistant|>\n"
 DSM = "<｜begin▁of▁sentence｜>User: {u}\n\nAssistant:"
 JUDGE = ("Problem:\n{p}\n\nProposed solution:\n{s}\n\nIs the final answer of the proposed solution correct? "
          "Answer with only Yes or No.")
-N = {"qwen1.5": 1.54e9, "qwen7": 7.62e9, "phi3.5": 3.82e9, "shepherd": 7.24e9, "dsmath7": 6.91e9}
+N = {"qwen1.5": 1.54e9, "qwen7": 7.62e9, "phi3.5": 3.82e9, "shepherd": 7.24e9, "dsmath7": 6.91e9,
+     "qwen14": 14.77e9, "llama8": 8.03e9, "mistral7": 7.25e9}   # scale-up (amendment 10): total parameters
 K = "data/external/kaggle/"
 RUNS = {  # run: samples, generator (params, tokenizer, template), checker (params, tokenizer, kind)
     "math_qwen15_prm": ("results/inflation/prm_samples.jsonl", "qwen1.5", "qwen", QWEN, "shepherd", "mistral", "prm"),
@@ -87,5 +88,44 @@ def main() -> None:
     p.write_text(json.dumps(out, indent=2), encoding="utf-8")
 
 
+# G2-G4 (amendment 9 (g)): counts saved by the kernels; G2 reuses the generator counts of the same generations above
+NG = {"qprm": 7.62e9, "sky": 1.54e9}
+G_RUNS = {"g2_qwen15": ("cc2-rescore-math500", "qwen1.5", "qwen15_math500|math_qwen15_prm"),
+          "g2_phi35": ("cc2-rescore-math500", "phi3.5", "phi35_math500|math_phi35"),
+          "g3_qwen15": ("cc2-rescore-qwen15-n32", "qwen1.5", None), "g3_qwen7b": ("cc2-rescore-qwen7b-n32", "qwen7", None),
+          "g4_qwen7b": ("cc2-rescore-olympiad-qwen7b", "qwen7", None),
+          # amendment 10 scale-up (AWQ weights are int4 but the matmuls count the same parameters)
+          "s2_qwen14b": ("cc3-math500-qwen14b-awq", "qwen14", None), "s3_llama8b": ("cc3-math500-llama8b", "llama8", None),
+          "s4_mistral7b": ("cc3-math500-mistral7b", "mistral7", None),
+          "s1_code": ("cc3-code-qwencoder7b", "qwen7", None)}   # Qwen2.5-Coder-7B: same size as Qwen2.5-7B; ut costs 0
+
+
+def g_runs() -> None:
+    old = json.loads((ROOT / "results/certified_consistency/token_cost.json").read_text())
+    out = {}
+    for run, (kern, g, pref) in G_RUNS.items():
+        f = ROOT / K / kern / "exp/samples.jsonl"
+        if not f.exists():
+            continue
+        d = pd.read_json(f, lines=True)
+        if pref:          # G2: rescored old generations; problem ids carry the source run as prefix
+            d = d[d.problem_id.str.startswith(pref.split("|")[0] + "|")]
+            o = old[pref.split("|")[1]]
+            gen_tok = o["prompt_tokens"] + o["completion_tokens"]
+        else:
+            gen_tok = float((d.prompt_tokens + d.completion_tokens).mean())
+        for c in NG:
+            if f"{c}_tokens" in d and d[f"{c}_tokens"].notna().mean() > 0.9:      # a crashed checker pass is missing
+                x = float(d[f"{c}_tokens"].mean())
+                out[f"{run}_{c}"] = {"generator_tokens": gen_tok, "checker_tokens": x,
+                                     "flops_ratio": NG[c] * x / (N[g] * gen_tok)}
+                print(run, c, out[f"{run}_{c}"])
+    (ROOT / "results/certified_consistency/token_cost_g.json").write_text(json.dumps(out, indent=2), encoding="utf-8")
+
+
 if __name__ == "__main__":
-    main()
+    import sys
+    if sys.argv[1:] == ["g"]:
+        g_runs()
+    else:
+        main()

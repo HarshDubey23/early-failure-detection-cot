@@ -1,0 +1,92 @@
+{
+  "g2_qwen15_qprm": {
+    "generator_tokens": 669.38525,
+    "checker_tokens": 663.40125,
+    "flops_ratio": 4.903818611782373
+  },
+  "g2_qwen15_sky": {
+    "generator_tokens": 669.38525,
+    "checker_tokens": 656.3275,
+    "flops_ratio": 0.9804929224239702
+  },
+  "g2_phi35_qprm": {
+    "generator_tokens": 518.8797500000001,
+    "checker_tokens": 504.18925,
+    "flops_ratio": 1.9382887185456865
+  },
+  "g2_phi35_sky": {
+    "generator_tokens": 518.8797500000001,
+    "checker_tokens": 488.66075,
+    "flops_ratio": 0.3796628408559863
+  },
+  "g3_qwen15_qprm": {
+    "generator_tokens": 668.9966875,
+    "checker_tokens": 662.156375,
+    "flops_ratio": 4.89745943806899
+  },
+  "g3_qwen15_sky": {
+    "generator_tokens": 668.9966875,
+    "checker_tokens": 654.884625,
+    "flops_ratio": 0.9789056317263155
+  },
+  "g3_qwen7b_qprm": {
+    "generator_tokens": 699.187875,
+    "checker_tokens": 692.8685,
+    "flops_ratio": 0.9909618355438443
+  },
+  "g3_qwen7b_sky": {
+    "generator_tokens": 699.187875,
+    "checker_tokens": 688.801875,
+    "flops_ratio": 0.19909767192345304
+  },
+  "g4_qwen7b_qprm": {
+    "generator_tokens": 987.5304154302671,
+    "checker_tokens": 980.0669510385757,
+    "flops_ratio": 0.9924422941561353
+  },
+  "g4_qwen7b_sky": {
+    "generator_tokens": 987.5304154302671,
+    "checker_tokens": 986.4862759643917,
+    "flops_ratio": 0.20188605265920462
+  },
+  "s2_qwen14b_qprm": {
+    "generator_tokens": 656.854875,
+    "checker_tokens": 651.527125,
+    "flops_ratio": 0.511726078452063
+  },
+  "s2_qwen14b_sky": {
+    "generator_tokens": 656.854875,
+    "checker_tokens": 645.4985,
+    "flops_ratio": 0.10246275653726519
+  },
+  "s3_llama8b_qprm": {
+    "generator_tokens": 645.46475,
+    "checker_tokens": 657.092,
+    "flops_ratio": 0.9660354776457405
+  },
+  "s3_llama8b_sky": {
+    "generator_tokens": 645.46475,
+    "checker_tokens": 646.761375,
+    "flops_ratio": 0.19216607581156336
+  },
+  "s4_mistral7b_qprm": {
+    "generator_tokens": 588.09725,
+    "checker_tokens": 545.9325,
+    "flops_ratio": 0.9756785680576141
+  },
+  "s4_mistral7b_sky": {
+    "generator_tokens": 588.09725,
+    "checker_tokens": 531.86675,
+    "flops_ratio": 0.1921039994543478
+  },
+  "s1_code_qprm": {
+    "generator_tokens": 241.7460720887246,
+    "checker_tokens": 230.6701709796673,
+    "flops_ratio": 0.9541837391054185
+  },
+  "s1_code_sky": {
+    "generator_tokens": 241.7460720887246,
+    "checker_tokens": 210.2480360443623,
+    "flops_ratio": 0.17576737662880898
+  }
+}

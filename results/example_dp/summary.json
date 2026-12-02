@@ -1,0 +1,213 @@
+{
+ "eps": 0.2,
+ "example": [
+  [
+   0.25,
+   0.0,
+   [
+    [
+     1.0,
+     0.0
+    ]
+   ]
+  ],
+  [
+   0.25,
+   0.3,
+   [
+    [
+     0.5,
+     0.0
+    ],
+    [
+     0.5,
+     0.6
+    ]
+   ]
+  ],
+  [
+   0.5,
+   0.6,
+   [
+    [
+     0.5,
+     0.45
+    ],
+    [
+     0.5,
+     0.75
+    ]
+   ]
+  ]
+ ],
+ "old_example": [
+  [
+   0.5,
+   0.0,
+   [
+    [
+     1.0,
+     0.0
+    ]
+   ]
+  ],
+  [
+   0.5,
+   0.5,
+   [
+    [
+     0.5,
+     0.3
+    ],
+    [
+     0.5,
+     0.7
+    ]
+   ]
+  ]
+ ],
+ "new": [
+  {
+   "mu": 0.0,
+   "optimum_lp": 0.65625,
+   "optimum_brute": 0.65625,
+   "lambda_star": 2.500000000000001,
+   "lp_occupation": [
+    0.25,
+    -0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0625,
+    0.1875,
+    0.0,
+    0.09375,
+    0.0,
+    0.0,
+    0.09375,
+    0.0,
+    0.5,
+    0.0,
+    0.25,
+    0.0,
+    0.0,
+    0.25
+   ],
+   "single_bar": {
+    "tau": 0.45,
+    "theta": 0.4,
+    "coverage": 0.6,
+    "risk": 0.2,
+    "objective": 0.6
+   },
+   "single_bar_deterministic": {
+    "tau": 0.3,
+    "theta": 1.0,
+    "coverage": 0.5,
+    "risk": 0.15,
+    "objective": 0.5
+   },
+   "per_attempt_bars": {
+    "tau1": 0.0,
+    "theta1": 0.0,
+    "tau2": 0.6,
+    "theta2": 0.25,
+    "coverage": 0.65625,
+    "objective": 0.65625
+   }
+  },
+  {
+   "mu": 0.05,
+   "optimum_lp": 0.621875,
+   "optimum_brute": 0.621875,
+   "lambda_star": 2.7500000000000018,
+   "lp_occupation": [
+    0.25,
+    -0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0625,
+    0.1875,
+    0.0,
+    0.09375,
+    0.0,
+    0.0,
+    0.09375,
+    0.0,
+    0.5,
+    0.0,
+    0.25,
+    0.0,
+    0.0,
+    0.25
+   ],
+   "single_bar": {
+    "tau": 0.45,
+    "theta": 0.4,
+    "coverage": 0.6,
+    "risk": 0.2,
+    "objective": 0.575
+   },
+   "single_bar_deterministic": {
+    "tau": 0.3,
+    "theta": 1.0,
+    "coverage": 0.5,
+    "risk": 0.15,
+    "objective": 0.475
+   },
+   "per_attempt_bars": {
+    "tau1": 0.0,
+    "theta1": 0.0,
+    "tau2": 0.6,
+    "theta2": 0.25,
+    "coverage": 0.65625,
+    "objective": 0.60625
+   }
+  }
+ ],
+ "old": [
+  {
+   "mu": 0.0,
+   "optimum_lp": 0.9,
+   "optimum_brute": 0.9000000000000001,
+   "lambda_star": 2.0,
+   "lp_occupation": [
+    0.5,
+    -0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.3,
+    0.2,
+    0.0,
+    0.1,
+    0.0,
+    0.0,
+    0.1
+   ],
+   "single_bar": {
+    "tau": 0.5,
+    "theta": 0.6,
+    "coverage": 0.9,
+    "risk": 0.19999999999999998,
+    "objective": 0.9
+   },
+   "single_bar_deterministic": {
+    "tau": 0.3,
+    "theta": 1.0,
+    "coverage": 0.75,
+    "risk": 0.09999999999999999,
+    "objective": 0.75
+   },
+   "per_attempt_bars": {
+    "tau1": 0.0,
+    "theta1": 0.0,
+    "tau2": 0.7,
+    "theta2": 0.6,
+    "coverage": 0.9,
+    "objective": 0.9
+   }
+  }
+ ]
+}

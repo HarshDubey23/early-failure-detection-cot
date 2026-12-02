@@ -24,6 +24,7 @@ from __future__ import annotations
 import importlib.util
 import itertools
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -186,6 +187,8 @@ def main() -> None:
                                          "heldout_violation_rate": float(h.violation.mean()), "heldout_splits": int(len(h))})
     if scores == "scores.csv":      # the app ships the LettuceDetect calibration
         (ROOT / "app" / "car.json").write_text(json.dumps(car, indent=2), encoding="utf-8")
+    if os.environ.get("CAR_SKIP_EXACT"):      # the exact step needs more memory than some containers have
+        return
     ex = exact(df, models)
     ex.to_csv(OUT / "exact.csv", index=False)
     e = ex.groupby(["method", "eps"]).agg(p_violation=("violation", "mean"), mean_pi=("pi", "mean"),

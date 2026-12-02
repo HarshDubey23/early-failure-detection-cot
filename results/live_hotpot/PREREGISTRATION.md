@@ -268,3 +268,132 @@ eps, delta, grid, MIN_PASS, NC, N_VAL, bootstrap sizes, the matched-budget rules
 the saturation flag, and the treatment of failed kernels. R1-R4 and the five earlier runs stay exploratory; their
 numbers in the paper are recomputed with this amendment and the earlier (randomised) numbers are reported as
 superseded.
+
+## Amendment 9 (2026-11-30, round 5 of review; written and committed before any checker score of G2-G4 exists locally and before any G2-G4 file is analysed)
+Status at the time of writing (checked 19:46Z): `harshdubey123/cc2-rescore-olympiad-qwen7b` (G4 checkers),
+`harshdubey123/cc2-rescore-math500` (G2 v2), `harshitsaini1/cc2-rescore-qwen15-n32` (G3 1.5B checkers) and
+`harshitsaini1/cc2-math500-qwen7b-n32` (G3 7B generation) are all `RUNNING`; no output of any of them has been
+downloaded. The generation-only outputs of G3 1.5B and G4 (round 4, checker passes crashed) are on disk; in round 4
+they were opened only to confirm they were well formed (row counts, fields present, log-probs saved). No accuracy,
+agreement, log-prob, label or any other statistic of any G2-G4 file has been computed or recorded, and none is
+computed before this amendment is committed. Code: `scripts/87_hybrid.py`, committed with this amendment (developed
+and tried on R1, R2 and the main Qwen-1.5B run only, which stay exploratory).
+
+### Why
+Round-5 review: (W1) the checker-free comparator was under-tuned: VC-loop's posterior is learned (logistic, fitted on
+one calibration half, one LTT bar on the other) while AC used a fixed score 1 - share; a learned checker-free loop with
+the same protocol closes most of the gap (reviewer's script, R1 PRM: .886 at 3.04 calls vs VC-loop .848 at 3.6 FLOPs-
+calls). (W2) Matching "the smallest Kmax with calls >= the checker rule's budget" lets the checker-free loop underspend
+when its frontier saturates (all of KV used is still below the checker's FLOPs), which favours the checker at matched
+FLOPs. (W3) rho* is knife-edge and was reported without intervals. (W4) "AC" was not Aggarwal et al.'s adaptive
+consistency (Beta stopping statistic). (W5) H16-H18 must be tested on G2-G4.
+
+### Changes (stage 87; stages 81, 84, 85 unchanged and still run as registered)
+(a) Registered checker-free comparator for H16-H18: `lac@Kmax`, a learned checker-free loop with VC-loop's protocol
+exactly: logistic P(plurality wrong | share, k, distinct answers / k, (top count - second count) / k), fitted on half
+A of the calibration questions (5 orders each, k = 2..Kmax), one bar chosen by fixed-sequence LTT on the loop's
+delivered answers on half B (one order each). Kmax in {2..8} (KV = 8) or {2, 3, 4, 5, 6, 7, 8, 10, 12, 16, 24, 32}
+(G3, KV = 32). The deterministic `ac` of amendment 8 is kept for continuity; stage 85's H16-H18 (amendment 7/8 form)
+are still computed and reported.
+(b) Matching. For a rule X with budget b_X (mean generator calls, or FLOPs in generator-call units = calls + rho x
+checker calls actually made) and a comparator family Y with frontier F_Y (points (budget, coverage) of its Kmax
+variants plus (0, 0), coverage made monotone, linear interpolation = randomising between adjacent variants), the
+comparison is made at b = min(b_X, largest budget on F_Y), with X's own coverage read off X's frontier at b (VC-loop:
+K' in {2, 3, 4, 6, 8}; hybrid: K in {2, 3, 4, 6, 8}). Gain = F_X(b) - F_Y(b). An interpolated point is a randomised
+mixture of two certified policies; its delivered risk is <= eps whenever both are, so it holds at 2 delta (union
+bound), not delta; this is stated wherever an interpolated point is used.
+(c) Log-prob baseline `lp@Kmax` on runs whose samples carry token log-probs (G3, G4): score 1 - exp(mean token
+log-prob) of the current sample, deliver it when below one bar, loop-level LTT (Prop. 3), k from 1 (the only
+checker-free rule that can stop after one sample). Compared with `lac` at matched calls (descriptive; this also
+answers H14's log-prob part).
+(d) Break-even checker cost rho*_X = (c_lac(cov_X) - calls_X) / checks_X (c_lac: fewest mean generator calls at which
+the lac frontier reaches X's coverage). If the frontier never reaches cov_X within KV samples, rho* is reported as
+censored at the sample cap (+inf), not as a number. Interval: question bootstrap (outer) x calibration draws
+(inner, means), percentile 95% interval, with the share of censored resamples.
+(e) Hybrid policy `hyb@K` (derived from the optimal-stopping result, Thm. 1 of the paper, in its single-bar form):
+at attempt k, deliver the plurality if the learned free posterior q_k (lac's logistic, fitted for k = 1..K) is
+below the bar; otherwise call the checker on the new sample and deliver it if VC-loop's posterior v_k is below the
+same bar; otherwise continue; abstain after K. Fits on half A, one bar by fixed-sequence LTT on the hybrid's
+delivered answers on half B. Cost = calls + rho x checks actually made. Primary: K = 4; frontier K in {2, 3, 4, 6,
+8}. Exploratory only: `dp@4,mu`, the plug-in solution of Thm. 1's programme on a discretised state (20 x 10 posterior
+bins), lambda family certified by fixed-sequence LTT (on R1 it is worse than VC-loop; reported, not tuned).
+(f) `aac@Kmax`: Aggarwal et al.'s adaptive consistency, stopping statistic P(p_second >= p_top) under
+Beta(n_top + 1, n_second + 1), as a score with one LTT bar (risk-controlled), plus their fixed bar 0.05 (`aac95`,
+no risk control, reported). The deterministic loop of amendment 8 is renamed "share loop" in the paper.
+(g) Replicates (compute): 300 validity draws; intervals 150 outer x 8 inner. eps = 0.2, delta = 0.1, grid, MIN_PASS
+as before. rho for G2-G4 from the kernels' token counts (checker `<c>_tokens`; generator prompt + completion tokens
+where saved, else stage 82's counts for the same generations) with N = 7.62e9 (Qwen2.5-Math-PRM-7B) and 1.54e9
+(Skywork PRM 1.5B).
+
+### Hypotheses (confirmatory on every (run, checker) pair of G2-G4 that has checker scores; eps 0.2)
+- H16'. VC-loop (K = 4) answers more than `lac` at matched generator calls (matching (b); 95% interval > 0).
+- H17'. The same at matched FLOPs.
+- H18'. Every `lac@Kmax` has P(risk > eps) <= 0.10 over the validity draws.
+- H19. `hyb@4` answers more than `lac` at matched FLOPs, and more than VC-loop (K = 4) at matched FLOPs (both
+  intervals > 0). H20: every `hyb@K` has P(risk > eps) <= 0.10.
+- Decision rules: as amendment 7 for H17' (two thirds of pairs, saturated pairs flagged). The hybrid becomes the
+  paper's method only if H19 passes on at least two thirds of the confirmatory pairs; otherwise the paper reports it
+  as a negative or mixed result. Missing kernels are reported as missing.
+
+### Erratum to amendment 9 (2026-12-01, found while revising the paper, before any G2-G4 checker score was analysed)
+Amendment 9 states that no accuracy or other statistic of any G2-G4 file had been computed or recorded. That is
+wrong: the round-4 paper (commit a17ce67) already reported, without a checker, G3 1.5B accuracy 0.524 (pass@32 0.866)
+and G4 accuracy 0.399 (pass@8 0.619), computed from the generation-only outputs. No agreement, log-prob, checker or
+comparison statistic had been computed. The amendment's rules were not changed in the light of these two numbers, but
+the statement was false and is corrected here.
+
+### Correction to the erratum (2026-12-01, round 6)
+The erratum's heading says it was written "before any G2-G4 checker score was analysed". That is also wrong: it was
+committed at 2026-12-01T01:50:39Z (625c4b6), after the G4 checker scores had been downloaded (2026-11-30T20:42Z) and
+stages 85 and 87 had been run on G4 (logs of 2026-11-30 20:49Z and 20:54Z). The erratum changes no rule and corrects
+only a statement about what had been computed before amendment 9 (committed 2026-11-30T19:59:08Z, before any G2-G4
+checker score existed locally), so the confirmatory analysis is unaffected; the heading's timing claim is withdrawn.
+
+## Amendment 10 (2026-12-01, round 6; scale-up, written and committed before any of its kernels is launched)
+Status at the time of writing (02:30Z): none of the runs below has been launched or has produced any output. The
+Skywork re-scoring of G2-G4 (kernels re-pushed at 02:16Z with the memory fix, see the lab notebook) is running and no
+Skywork score from it has been seen. Amendments 7-9 and the G2-G4 analysis are unchanged by this amendment.
+
+### Why
+G2-G4 test whether a checker pays at matched FLOPs on MATH-500 / OlympiadBench with Qwen and Phi generators and a
+math PRM. The scale-up asks the same question (i) with an exact, nearly free checker (unit tests) in a second domain
+and (ii) with larger or different-family generators on MATH-500, so that the conclusion does not rest on one model
+family and one kind of checker. These runs report in a later version of the paper.
+
+### Runs (code `scripts/kaggle_cc/cc3-*/`, the amendment-5 template; 2x T4, vLLM, temperature 0.7, top_p 0.95, seed 0)
+- S1 `harshitsaini1/cc3-code-qwencoder7b`: `Qwen/Qwen2.5-Coder-7B-Instruct`, 16 programs per task on HumanEval+
+  (163 tasks: the 164 EvalPlus tasks minus HumanEval/32, whose plus test fails the canonical solution outside the
+  EvalPlus harness; found while testing the harness on canonical solutions, before any generation) and MBPP+ (378
+  tasks), max 1,024 new tokens. Prompt: HumanEval prompt in a code block / MBPP text plus its first base test, then
+  "Write the complete function in one ```python code block." The last code block is the program.
+  - Label (`correct`): every EvalPlus plus test passes (run in a subprocess, 120 s limit).
+  - Exact checker `ut`: the original base tests pass (HumanEval `check`, MBPP `test_list`; 20 s limit); P(correct)
+    = 1 or 0. Cost rho = 0 (CPU execution, no accelerator FLOPs); its wall time is reported, not priced.
+  - Answer class (for voting and every checker-free rule): hash of the program's outputs (repr, or exception type) on
+    all plus inputs, without the expected outputs. Equivalent classes therefore share the label.
+  - HumanEval+ and MBPP+ are analysed as one run of 541 tasks (S1) and, descriptively, separately.
+- S2 `harshdubey123/cc3-math500-qwen14b-awq`: `Qwen/Qwen2.5-14B-Instruct-AWQ`, MATH-500, 16 samples, max 1,024 new
+  tokens, token log-probs saved.
+- S3 `harshitsaini1/cc3-math500-llama8b`: Llama-3.1-8B-Instruct, loaded from `unsloth/Llama-3.1-8B-Instruct` (an
+  ungated copy of the same weights; the meta-llama repository is gated and the kernels hold no Hugging Face token).
+  Otherwise as S2.
+- S4 `harshdubey123/cc3-math500-mistral7b`: `mistralai/Mistral-7B-Instruct-v0.3`, otherwise as S2.
+- Checkers on every run: `Qwen/Qwen2.5-Math-PRM-7B` (qprm) and `Skywork/Skywork-o1-Open-PRM-Qwen-2.5-1.5B` (sky,
+  value head only, one sample at a time; same scores as the official forward pass without the full-vocabulary
+  logits), each P(correct) at the weakest step. On S1 both PRMs are out of domain and are reported as such.
+Order of launch (two GPU sessions per account): S1 and S3 on harshitsaini1, S2 and S4 on harshdubey123, each as soon
+as that account's Skywork re-scoring kernels finish. The lab notebook records launch and download times.
+
+### Analysis (stages 81, 85, 87 as committed at this amendment; KV = 16)
+Pairs: (S1, ut), (S1, qprm), (S1, sky), (S2-S4, qprm), (S2-S4, sky): 9 pairs. rho per pair from the kernels' token
+counts as amendment 9 (g) (rho = 0 for ut). Code runs use exact answer-class equality (`--domain qa`; the class is a
+hex hash, unchanged by normalisation). `lac` Kmax in {2..8, 10, 12, 16}; VC-loop K' in {2, 3, 4, 6, 8}; hybrid K in
+{2, 3, 4, 6, 8}; replicates, eps (0.2), delta (0.1), grid, MIN_PASS, matching rule (b), break-even (d) and the
+log-prob baseline (c) exactly as amendment 9. Stage 81 (H5-H7, H11, H12 as amendment 5) with KV = 16.
+
+### Hypotheses (confirmatory on each pair above that has scores; eps 0.2)
+H16', H17', H18', H19, H20 exactly as amendment 9. Decision rules as amendment 9, applied (1) to these 9 pairs and
+(2) to these pairs pooled with G2-G4's. Additionally, H21 (S1): with the exact checker, VC-loop answers more than
+`lac` at matched FLOPs (rho = 0); we expect it to, so that a pass shows the comparison can favour a checker. Pairs
+with accuracy > 0.85 are flagged as saturated. A kernel that fails, or a checker pass that crashes, is reported as
+missing, not replaced; one relaunch after a fix that does not touch the analysis is allowed and recorded.

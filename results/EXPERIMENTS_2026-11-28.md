@@ -332,3 +332,237 @@ claim are withdrawn (required margin ~0.29 > eps at our sizes; comparing suffici
 G2 v2 QUEUED, G3 1.5B rescore QUEUED, G3 7B generation RUNNING, G4 rescore RUNNING. Next round: download the rescores,
 run stages 81/85 (G3 with --kv 32), then 84 with the G runs as confirmatory; launch cc2-rescore-qwen7b-n32 once G3 7B
 finishes (its checker pass will crash like the others).
+
+## 2026-11-30 (round 5 of review): equal tuning, optimal-stopping theorem, hybrid, choke fixes, G4 confirmatory
+
+### Pre-registration and timing
+Amendment 9 committed 9dc5fb5 at 2026-11-30T19:59:08Z, together with `scripts/87_hybrid.py` (developed and tried
+only on R1, R2 and the main Qwen-1.5B run). At 19:46Z all four kernels were RUNNING and no G2-G4 checker score
+existed locally. First G2-G4 download after the amendment: G4 rescore (`cc2-rescore-olympiad-qwen7b`) at
+20:42:22Z. G3 7B generation reported COMPLETE at 20:42Z; its rescore kernel `harshitsaini1/cc2-rescore-qwen7b-n32`
+pushed at 20:42:35Z. The Kaggle API rate-limited every status call between ~19:50Z and ~20:40Z.
+
+### G4 rescore: Skywork crashed again (CUDA OOM), Qwen PRM complete
+Skywork PRM 1.5B ran out of GPU memory on the long Olympiad solutions (`lm_logits.float()` over the full vocabulary,
+16 of 5,392 rows scored); Qwen2.5-Math-PRM-7B scored all 5,392. Under the registered rule the G4/Skywork pair is
+missing, not replaced. FLOPs ratio G4/qprm 0.992 (stage 82 `g`, kernel token counts).
+
+### Stage 87 (amendment 9; exploratory on the ten old runs)
+See results/hybrid/*/summary.md and paper Table hyb. The runs that predate the inverted-cdf quantile fix (R1/PRM,
+R2/PRM, main) had rho* interval limits inside the censored mass printed as nan; they are set to inf post hoc (noted
+in their summary.json). Hybrid: its design (one bar, free posterior first, check only when agreement is
+inconclusive) was chosen after a quick R1 pass in which the plug-in DP (dp@4) was worse than VC-loop; both are
+reported.
+
+### choke
+Exact CP bound (one random chain per source), certificate states delivered-answer risk, calibrated random order by
+default (caller-chosen first model / decorrelated order flagged as not covered), adapt() sets the single bar. Stage
+74 export rerun (CAR_SKIP_EXACT=1; the exact step still exceeds memory, its round-4 table is kept and labelled):
+bars unchanged at eps 0.15/0.2/0.3, 0.04 -> 0.06 at 0.1; held-out halves at eps 0.2: 16.2% wrong, 93.5% answered,
+7/50 halves over budget on the noisy test-half estimate (was 2/50).
+
+### Round 5, continued (2026-12-01): remaining rescores
+At 01:48Z G2 v2, G3 1.5B rescore and G3 7B rescore were COMPLETE; downloaded 01:48:26Z (amendment 9 committed
+2026-11-30T19:59:08Z). In all three the Skywork pass crashed again after ~1.5 min (sky.jsonl 40-56 rows, same CUDA
+OOM path as G4); Qwen2.5-Math-PRM-7B scored every sample. Confirmatory pairs available: G2 Qwen-1.5B, G2 Phi-3.5,
+G3 Qwen-1.5B (n32), G3 Qwen-7B (n32), G4 Qwen-7B, all with the Qwen PRM (5 of the 10 registered pairs); the five
+Skywork pairs are missing. G2's samples file mixes both generators; split by problem-id prefix before stages 85/87.
+FLOPs ratios (stage 82 `g`): G2 Qwen 4.90, G2 Phi 1.94, G3 1.5B 4.90, G3 7B 0.99, G4 0.99. Stage 81 (H5-H12) was
+not run on G2-G4 this round (compute); only H16-H20 are evaluated.
+
+### Confirmatory results (Qwen PRM; results/certified_consistency/hypotheses_g.md)
+G2 Qwen-1.5B: H16' +0.253 [+0.18, +0.39] pass; H17' -0.274 [-0.37, -0.16] fail (rho 4.90; matched at the free
+loop's largest budget 4.75 calls); H18' pass. G2 Phi-3.5: H16' +0.316 pass; H17' +0.120 [+0.04, +0.21] pass (rho
+1.94). G4: H16' +0.342 pass; H17' +0.168 [+0.07, +0.27] pass (rho 0.99). rho* censored (inf) on all three: the
+learned free loop never reaches VC-loop's coverage within 8 samples. H19 fails on all three (hybrid - VC-loop at
+matched FLOPs -0.025 / -0.041 / -0.027, intervals excluding 0); H20 holds. Original H16-H18 (share loop) hold on all
+three. G4 log-prob loop certifies nothing at eps 0.2. G3 (both generators, KV 32): checker scores complete, stages
+85/87 still running at the end of the round (32-sample class grouping and features are slow); reported as pending in
+the paper, not as results. Decision rule of amendment 7: 2 of 3 analysed pairs pass H17', but 7 of 10 registered
+pairs are missing or pending, so the rule is not applied.
+
+### Exploratory stage 87 (ten runs)
+VC-loop minus learned free loop at matched calls: positive on R1 x2, R2 x2, Qwen-1.5B judge; at matched FLOPs
+negative (interval excluding 0) on six of eight unsaturated pairs, none positive. rho* 0.06-0.98 below rho (1.0-5.1)
+everywhere; intervals exclude rho on R1/PRM and R2/judge only. Hybrid level with VC-loop on 7 of 8 unsaturated pairs,
+behind on R2/PRM; DP worse than VC-loop on R1. Risk-controlled Aggarwal AC ties the learned free loop on 8 pairs and
+beats it on Phi-3.5 and R4. VC-loop's P(risk > eps) reaches 0.110 on R2/judge at 300 draws (MC error ~0.018).
+
+## 2026-12-01 (round 6): confirmatory G2-G4 completed, Skywork relaunched, stage 81 on G2-G4, amendment 10
+
+### G3 (Qwen PRM, KV 32)
+The round-5 background jobs for G3 (stages 87/85, started 01:48Z) were still alive at the start of this round and
+were not duplicated; both finished (G3 1.5B ~02:47Z, G3 7B ~03:00Z). Results (results/certified_consistency/hypotheses_g.md):
+G3 1.5B: H16' +0.307 [+0.22, +0.45] pass; H17' +0.089 [+0.02, +0.18] pass (rho 4.90; the free loop plateaus at 0.62
+with 24 samples, VC-loop 0.71); H18' pass (0.077); H19 fail (hyb - VC -0.033); H20 pass. G3 7B (acc 0.73): H16'
++0.373 pass; H17' -0.000 [-0.03, +0.04] fail; rho* 0.99 [0.69, inf] = rho 0.99 (break-even; free loop reaches 0.912
+at 5.4 calls vs VC 0.894); H19 fail (-0.059); H18'/H20 pass.
+Registered set (Qwen PRM, 5 pairs): H16' 5/5, H17' 3/5 (G2 Phi, G3 1.5B, G4), H18' 5/5, H19 0/5, H20 5/5.
+Decision rule (amendments 7/9): 3/5 < 2/3, so the paper does not claim the checker beats the checker-free loop at
+matched FLOPs; per pair: 3 wins, 1 tie (G3 7B), 1 loss (G2 Qwen-1.5B, matched at the 8-sample free loop's last point).
+H19 fails on every pair: the hybrid is a negative result.
+
+### Skywork (round-6 relaunch; deviation)
+Cause of the round-5 OOM: PRM_MODEL.forward also computes lm_logits.float() over the 151k vocabulary. Kernels re-pushed
+02:16Z with the value head applied to the base transformer's last hidden state, one sample at a time, Skywork only
+(commit 00c54ae). All four finished (17-37 min); scores agree with the round-5 partial rows to <= 0.0014 (72 rows).
+Merged into the local samples files (sky / sky_tokens). rho (stage 82 g): G2 Qwen 0.98, G2 Phi 0.38, G3 1.5B 0.98,
+G3 7B 0.20, G4 0.20. Amendment 9 says failed kernels are reported as missing, not replaced, so these pairs are a
+deviation, reported separately and kept out of the decision rule. G2 Qwen: H17' +0.051 [-0.01, +0.12] fail; G2 Phi
++0.152 pass; G4 +0.183 pass; H16', H18', H20 pass and H19 fails on all three. G3 Skywork: see below.
+An environment reset at ~03:30Z killed the running analyses (G4-Skywork stage 85, G3-Skywork 85/87); restarted at
+13:05Z from the cached features (class caches of G3 copied from the Qwen-PRM pairs: classes, labels and log-probs do
+not depend on the checker; stage 87 asserts they reproduce stage 85's orders).
+
+### Stage 81 / 83 / 84 on G2-G4 (Qwen PRM)
+Stage 81 run with --checker-ratio = rho and KV 8 (G3: 32). H5 0/5, H6 4/5 (not G4), H7 3/5 (G2 Qwen 0.125, G4
+0.105), H9 5/5 (stage 83 extended), H10 5/5, H11 5/5, H12 4/4 MATH-500 pairs (G4 outside scope, also holds), H15 4/5.
+
+### Erratum heading
+The amendment-9 erratum (committed 01:50:39Z) said it was written before any G2-G4 checker score was analysed; G4 had
+been analysed at ~20:54Z on 2026-11-30. Correction appended to PREREGISTRATION.md (c3efac7). No rule changed.
+
+### Amendment 10 (scale-up), committed 810d23b before any launch
+S1 Qwen2.5-Coder-7B on HumanEval+/MBPP+ (exact unit-test checker), S2 Qwen2.5-14B-Instruct-AWQ, S3 Llama-3.1-8B
+(unsloth mirror), S4 Mistral-7B-v0.3 on MATH-500, 16 samples, both PRMs. The code harness was tested on the 542
+canonical solutions before launch (541 pass label and base tests; HumanEval/32 fails outside EvalPlus's harness and is
+dropped, as registered). Launch log: S2/S4 pushed 02:34Z, S1/S3 02:55Z as the Skywork kernels freed slots; all four
+failed before generating with `cannot import name 'LLM' from 'vllm'`. Two fixes that did not help (vllm pinned to
+0.34.0; torchaudio kept) were pushed at 02:59Z and 03:11Z. Root cause: the template writes the code-generation script
+as /tmp/code.py, which shadows the stdlib module `code` for every script run from /tmp (gen.py included). Renamed
+to codegen.py (3ebfcf6); S3/S4 relaunched 03:26Z, S1/S2 13:04Z. No generation output of any S-run exists; they are
+reported as pre-registered and pending in the paper.
+
+### G3 with the Skywork PRM (deviation), finished 13:2xZ
+G3 1.5B: H17' +0.071 [+0.02, +0.14] pass (rho 0.98); G3 7B: H17' +0.194 [+0.09, +0.31] pass (rho 0.20; rho* 0.61
+[0.37, 0.97], uncensored: the cheap checker pays where the 7B PRM broke even). Skywork overall: H17' 4/5 (fails G2
+Qwen-1.5B), H16'/H18'/H20 5/5, H19 0/5 (largest P(risk>eps): lac 0.077, hybrid 0.087). Pooled with the registered
+Qwen-PRM pairs H17' would pass 7/10; reported only as a sensitivity analysis because the Skywork pairs are a deviation.
+
+## 2026-12-01 (round 7): scale-up S2-S4 downloaded and analysed under amendment 10
+
+### Download (status checked 20:36Z: S2, S3, S4 COMPLETE; S1 `cc3-code-qwencoder7b` RUNNING)
+- S3 `harshitsaini1/cc3-math500-llama8b`: downloaded 2026-12-01T20:36:47Z-20:36:53Z (kernel run 239.6 min).
+- S4 `harshdubey123/cc3-math500-mistral7b`: downloaded 20:36:53Z-20:37:02Z (187.4 min).
+- S2 `harshdubey123/cc3-math500-qwen14b-awq`: downloaded 20:37:02Z-20:37:08Z (296.8 min).
+Into data/external/kaggle/<slug>/ (gitignored). Each run.log ends "done"; both checker passes rc=0; the only ERROR
+lines in the kernel logs are vLLM's "Cannot use FA version 2" notice on T4 (falls back to another attention backend).
+
+### Sanity checks (before any analysis)
+| run | rows | problems x samples | acc | pass@16 | length-capped | qprm mean (sd) | sky mean (sd) | AUROC qprm / sky |
+|---|---|---|---|---|---|---|---|---|
+| S2 Qwen2.5-14B-AWQ | 8000 | 500 x 16 (k 0..15 all) | 0.744 | 0.908 | 543 | 0.727 (0.371) | 0.515 (0.349) | 0.94 / 0.91 |
+| S3 Llama-3.1-8B | 8000 | 500 x 16 | 0.463 | 0.804 | 1434 | 0.420 (0.417) | 0.355 (0.346) | 0.92 / 0.93 |
+| S4 Mistral-7B-v0.3 | 8000 | 500 x 16 | 0.133 | 0.522 | 817 | 0.118 (0.242) | 0.135 (0.202) | 0.86 / 0.91 |
+No missing or NaN checker score, checker token counts present on every row, 4.4k-8.0k distinct values per score
+column (non-degenerate). Encoding: files decode as UTF-8, no U+FFFD, no NUL, no byte-level markers (Ġ, Ċ, Ã, â€),
+unlike R4. Grading: 10 random rows per run compared by hand with the MATH-500 gold (30 rows): every label agrees
+(e.g. "1/8." and "\frac{3}{24}" vs gold \frac{1}{8} graded correct; "No solution" vs 46 wrong). 1/0/2 rows with no
+parsed answer (graded wrong). AUROCs are Monte Carlo estimates (200k pairs), descriptive only. None of the three is
+saturated (acc <= 0.85); S4 is a low-accuracy generator (MATH-500 accuracy of Mistral-7B is in this range).
+
+### S1 (code) finished during the round
+`harshitsaini1/cc3-code-qwencoder7b` was COMPLETE at 21:44Z (kernel 456.0 min; both checker passes rc=0); downloaded
+2026-12-01T21:44:29Z-21:44:35Z. Sanity: 8,656 rows = 541 tasks x 16 (163 HumanEval+ without HumanEval/32, 378
+MBPP+), k 0..15 complete, every finish "stop"; ut, qprm, sky present on every row (ut binary; qprm mean 0.717 sd
+0.279, sky mean 0.144 sd 0.077, both non-degenerate but out of domain as registered); no U+FFFD or NUL. Accuracy
+0.746 (HumanEval+ 0.843, MBPP+ 0.704), pass@16 0.889, 2.57 answer classes per task, no class mixes labels (as the
+construction guarantees). Unit-test checker vs label: 6,389 pass/correct, 878 pass/wrong (base tests weaker than the
+plus tests), 1,324 fail/wrong, 65 fail/correct (64 of them on five tasks, Mbpp/87, 737, 794, 612 and HumanEval/95, where
+the original base test and EvalPlus's corrected plus test disagree). Grading check: the kernel's own grading code,
+re-run locally on 10 random rows and on one fail/correct row from each of those five tasks, reproduced label, ut and
+answer class on 15 of 15. (Code tasks have no single gold answer; this checks the harness, not EvalPlus itself.)
+rho (stage 82 g, Qwen2.5-Coder-7B counted as 7.62e9 parameters): qprm 0.954, sky 0.176, ut 0 as registered.
+
+### Analysis runs (stages 85, 87, 81 as registered, KV 16; scripts unchanged since amendment 10 except stage 82's
+run table and stage 84/80's pair lists)
+S2-S4 started 20:38Z (six pairs in parallel, one thread each); S1 started ~21:50Z with `--domain qa`.
+
+### Confirmatory results, S1-S3 (results/certified_consistency/hypotheses_g.md; eps 0.2, KV 16)
+Accuracies after answer grouping: S1 0.741 (code), S2 0.739/0.74, S3 0.47; none saturated.
+- S2 Qwen2.5-14B-AWQ / qprm (rho 0.51): H16' +0.375 [+0.30, +0.46] pass; H17' +0.095 [+0.04, +0.21] pass; H18' pass
+  (0.000); H19 fail (hyb - VC -0.053 [-0.09, -0.03]); H20 pass. rho* 0.96 [0.65, inf] (21% censored), above rho.
+- S2 / sky (rho 0.10): H16' +0.317 pass; H17' +0.260 [+0.15, +0.36] pass; H18' pass; H19 fail (-0.069); H20 pass;
+  rho* 0.61 [0.42, 1.14].
+- S3 Llama-3.1-8B / qprm (rho 0.97): H16' +0.321 pass; H17' +0.160 [+0.06, +0.27] pass; H18' pass (0.073); H19 fail
+  (-0.049); H20 pass (0.083); rho* inf (98% censored).
+- S3 / sky (rho 0.19): H16' +0.269 pass; H17' +0.209 [+0.12, +0.32] pass; H18' pass; H19 fail (-0.046); H20 pass.
+- S1 code / ut (rho 0): H16' = H17' = H21 +0.403 [+0.18, +0.64] pass; H18' FAILS (largest P(risk > eps) of the
+  learned free loop 0.117 at Kmax 12; 0.110 at 8 and 16; 300 draws, MC s.e. ~0.018); H19 fail (hyb - VC -0.067
+  [-0.15, -0.01]; hyb - free +0.223 passes); H20 pass. The free loop's failure of H18' is shared by the three S1 pairs
+  (same checker-free rule).
+- S1 / qprm (rho 0.95, out of domain): H16' +0.035 [-0.32, +0.35] fail; H17' -0.122 [-0.39, +0.02] fail; H18' fail
+  (0.117); H19 fail; H20 pass.
+- S1 / sky (rho 0.18, out of domain): H16' -0.342 [-0.59, +0.08] fail; H17' -0.354 [-0.61, -0.01] fail (free loop
+  better); H18' fail; H19 fail; H20 pass.
+Share-loop H16-H18 (amendments 7/8): pass on S2, S3 and S1/ut; H16/H17 fail on S1/qprm and S1/sky.
+Descriptive split of S1 (no separate stage 85/87 runs; compute): HumanEval+ 163 tasks, accuracy 0.843, pass@16 0.939,
+unit-test pass precision 0.955, recall 0.995; MBPP+ 378 tasks, 0.704, 0.868, 0.844, 0.987.
+
+### Confirmatory results, S4, and the amendment-10 decision rules
+- S4 Mistral-7B / qprm (rho 0.98): H16' = H17' +0.064/+0.063 [+0.01, +0.14] pass; H18' pass (0.003); H19 fail; H20
+  pass (0.063). Nearly degenerate: at eps 0.2 no learned free loop certifies anything (coverage 0 at every Kmax; aac
+  0.007), VC-loop@4 answers 0.064; rho* censored (96%).
+- S4 / sky (rho 0.19): H16' = H17' +0.032 [+0.000, +0.109] fail (lower bound not above 0); H18' pass; H19 fail; H20 pass.
+Summary over the nine pairs: H16' 6/9, H17' 6/9 (S1/ut, S2 x2, S3 x2, S4/qprm), H18' 6/9 (fails on the three S1 pairs,
+0.117), H19 0/9, H20 9/9, H21 pass.
+Decision rule (amendments 7/9/10, two thirds of pairs on H17'): (1) scale-up 6/9 = exactly 2/3: met. (2) pooled with
+G2-G4's five registered Qwen-PRM pairs: 9/14 = 0.64: not met. Sensitivity adding the five G2-G4 Skywork pairs
+(deviation): 13/19 = 0.68. The paper claims a matched-FLOPs win on the scale-up set as registered and not on the pooled
+set. Per pair over the 14 registered: 9 wins, interval including 0 on 3 (G3 7B, S1/qprm, S4/sky), below 0 on 2 (G2
+Qwen-1.5B, S1/sky).
+Stage 81 (S1-S3; S4 still running at 00:15Z): H5 0/7, H6 1/7 (S3/sky), H7 6/7 (S3/qprm 0.105), H11 2/7 (S3 x2), H12
+4/4 in scope (S2, S3), also on S1/qprm outside scope.
+S4 stage 81 (both PRMs, started 00:08-00:09Z) was killed by an environment reset before finishing (no output;
+processes gone at 05:17Z). Not rerun this round; S4's H5-H7, H11, H12 are pending and the paper says so. Stages 85/87
+(H16'-H20, the decision rules) are complete for all nine pairs.
+
+## 2026-12-02 (round 8): S4 stage 81 rerun, review pass on paper 2
+
+### S4 stage 81 (rerun)
+Relaunched 05:21Z with the S2/S3 invocation (`--samples .../cc3-math500-mistral7b/exp/samples.jsonl --checker
+{qprm,sky} --checker-ratio <stage 82 rho> --kv 16`; rho qprm 0.9756785680576141, sky 0.1921039994543478), one thread
+each, logs results/logs/81_s4_mistral7b_{qprm,sky}.log; both finished 06:32Z (grouping: 77,778 math-verify calls, 92
+timeouts, 14 errors; accuracy 0.133, mean c(q) 0.067). results/certified_consistency/s4_mistral7b_{qprm,sky}; stage 84
+and stage 80 (hybrid) rerun. qprm / sky: H5 fail / fail (+0.020 [-0.15, +0.20]; +0.006); H6 fail / fail (+0.022
+[+0.000, +0.167]; +0.014 [+0.000, +0.133]); H7 pass / pass (0.085 wvote@4 at 0.2; 0.080 check@4 at 0.3); H10 pass;
+H11 fail / fail (+0.113 [+0.000, +0.212]; +0.043 [+0.000, +0.191]); H12 FAIL / FAIL (single bar P 0.090 / 0.075 at
+eps 0.2, answering 4.8% / 4.0%; CAR, VC 0.00); H15 fail / fail (loop and VC-loop valid, 0.06/0.05 and 0.025/0.035,
+but loop-CAR +0.134 [+0.000, +0.238] and +0.057 [+0.000, +0.211]: CAR certifies nothing). Degenerate: vote@3 0.000,
+vote@8 0.001 coverage at 0.2, so every interval against the vote starts at exactly 0. Loop rules valid at every eps
+(max 0.06). Scale-up totals (9 pairs): H5 0/9, H6 1/9, H7 8/9, H10 9/9, H11 2/9, H12 4/6 in scope (S2, S3; fails S4
+x2; also S1/qprm outside scope), H15 4/9. Decision rules (stage 87) unchanged: 6/9 met, 9/14 not met.
+
+### Paper revisions from a reviewer pass (no new runs)
+- Remark "Where the search starts": the implemented Learn-then-Test skips grid points with fewer than 20 accepted
+  questions, so the search start depends on the calibration scores; Prop. 3 assumes a start fixed in advance. Not
+  proven harmless; the exact-population check runs the implemented procedure, so the reported validity measures it.
+- Corollary (value of the checker) restated with the constrained minimum of generator calls and given a proof; the
+  old wording ("rho* is the checker's value of information") was not a theorem.
+- Hypothesis key table; H13 (Skywork, G2/G3, stage 81) was never evaluated and the paper now says so; H14 only in part.
+- Decision-rule sensitivity (not registered): without the nearly degenerate S4/qprm pair the scale-up count is 5/8.
+- Tab. hyb: the -1.00 lower end of rho* on S4 comes from resamples where VC-loop certifies nothing.
+- Monte Carlo resolution of the 200-draw validity check stated (true 0.10 shows as ~0.06-0.14).
+- Related work: Chow's reject rule, Wald-Wolfowitz, RCPS, conformal MCQA, KnowNo, FrugalGPT, AlphaCode, CodeT,
+  Reflexion, LLM-as-judge, semantic uncertainty, Kadavath et al.
+
+### PROPOSALS (not run; designs only)
+- PROPOSAL P1, agentic / coding repair loop. HumanEval+ and MBPP+ (541 tasks), Qwen2.5-Coder-7B, K = 4 attempts where
+  attempt k sees the failing base-test output of attempt k-1 (attempts are no longer i.i.d. given the task, so
+  Prop. 1 does not apply but Prop. 3 does: the loop's delivered program is still a function of the task's draws).
+  Checker: base tests (free) and, separately, an LLM judge; label: EvalPlus plus tests. Registered before launch:
+  (a) a single bar calibrated on first attempts has P(risk > eps) > 0.10 at eps 0.1 and 0.2; (b) the loop-level bar
+  holds 0.10; (c) VC-loop against the learned free loop at matched FLOPs, with the judge priced by FLOPs and by
+  measured latency. 16 independent repair chains per task for the exact-population check. Cost: about the S1 kernel
+  (7.6 h on 2x T4) times 4 (sequential attempts). Would extend the claims beyond i.i.d. resampling, the main gap.
+- PROPOSAL P2, per-cell validity with more calibration data and more draws. (i) CPU only: rerun stages 81/85/87 with
+  2,000 validity draws (MC s.e. 0.0067 at 0.10) on the cells where P(risk > eps) is 0.10-0.13 (H7, H18' on S1,
+  VC-loop on R2/judge), so that "within Monte Carlo error" becomes a test. (ii) CPU only: the same with the search
+  start fixed in advance (m_min = 0) to measure what the data-dependent start does (Remark "Where the search
+  starts"). (iii) GPU: MATH full test set (5,000 problems, 16 samples) for one generator, so per-attempt CAR has
+  enough calibration questions per fold (Remark "Why attempt-indexed bars starve" predicts starvation below ~1/3
+  reach rate at n = 250; at n = 2,500 that threshold drops to ~3%).
+- PROPOSAL P3, wall-clock latency. Measure generator decode and checker prefill time per call on the same GPU with
+  vLLM for the S2-S4 pairs and report rho in seconds next to rho in FLOPs; the matched-calls comparison is currently
+  only a latency proxy.
+- PROPOSAL P4, H13. Run stage 81 on the five re-scored G2-G4 Skywork pairs (CPU) and report H13 as a deviation.

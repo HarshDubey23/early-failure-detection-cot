@@ -14,7 +14,7 @@ import os
 import subprocess
 import time
 
-CFG = {"mode": "rescore", "data": "math500", "gen": None, "n": 8, "max_tokens": 0, "max_len": 0, "checkers": ["sky", "qprm"], "inputs": ["qwen15_math500", "phi35_math500"]}
+CFG = {"mode": "rescore", "data": "math500", "gen": None, "n": 8, "max_tokens": 0, "max_len": 0, "checkers": ["sky"], "inputs": ["qwen15_math500", "phi35_math500"]}
 OUT = "/kaggle/working/exp"
 START = time.time()
 BUDGET_H = 10.5          # stop starting new checkers after this many hours (Kaggle kills at 12 h, losing outputs)
@@ -134,23 +134,23 @@ import json, sys, torch
 sys.path.insert(0, "/tmp/skywork-o1-prm-inference")
 from transformers import AutoTokenizer
 from model_utils.prm_model import PRM_MODEL
-from model_utils.io_utils import prepare_input, prepare_batch_input_for_model, derive_step_rewards
+from model_utils.io_utils import prepare_input, derive_step_rewards
 M = "Skywork/Skywork-o1-Open-PRM-Qwen-2.5-1.5B"
 tok = AutoTokenizer.from_pretrained(M, trust_remote_code=True)
-model = PRM_MODEL.from_pretrained(M, device_map="auto", torch_dtype=torch.float16).eval()
-dev = next(model.parameters()).device                # PRM_MODEL has no .device attribute
+model = PRM_MODEL.from_pretrained(M, torch_dtype=torch.float16).cuda().eval()
+# round 6: PRM_MODEL.forward also builds lm_logits.float() over the 151k vocabulary (CUDA OOM on T4 in round 5);
+# only the value head is needed, so run the base transformer and the head directly, one sample at a time
+base, head = model.pretrained_model.model, model.v_head
 rows = [json.loads(l) for l in open("/kaggle/working/exp/generations.jsonl")]
 with open("/kaggle/working/exp/sky.jsonl", "w") as f:
-    for i in range(0, len(rows), 8):
-        b = rows[i:i + 8]
-        prep = [prepare_input(r["problem"], r["text"], tokenizer=tok, step_token="\n") for r in b]
-        ids = [x[0][:4000] for x in prep]
-        flags = [x[2][:4000] for x in prep]
-        ii, am, fl = prepare_batch_input_for_model(ids, flags, tok.pad_token_id)
+    for r in rows:
+        ids, _, flags = prepare_input(r["problem"], r["text"], tokenizer=tok, step_token="\n")
+        ids, flags = ids[:4000], flags[:4000]
         with torch.no_grad():
-            _, _, rw = model(input_ids=ii.to(dev), attention_mask=am.to(dev), return_probs=True)
-        for r, s, n in zip(b, derive_step_rewards(rw, fl), ids):
-            f.write(json.dumps({"problem_id": r["problem_id"], "k": r["k"], "sky": min(s) if s else 0.0, "sky_tokens": len(n)}) + "\n")
+            h = base(input_ids=torch.tensor([ids]).cuda()).last_hidden_state
+            rw = torch.sigmoid(head(h).squeeze(-1).float()).cpu()
+        s = derive_step_rewards(rw, torch.tensor([flags]))[0]
+        f.write(json.dumps({"problem_id": r["problem_id"], "k": r["k"], "sky": min(s) if s else 0.0, "sky_tokens": len(ids)}) + "\n")
 '''
 
 MERGE_PY = r'''

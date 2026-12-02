@@ -1,4 +1,4 @@
-"""choke.Guard: per-attempt thresholds, decorrelated fallback, abstention, label-free adaptation."""
+"""choke.Guard: per-attempt thresholds, retry order, abstention, label-free adaptation, the exact bound."""
 import numpy as np
 
 from choke import Guard
@@ -8,9 +8,9 @@ CAL = {"delta": 0.1, "budgets": {"0.15": {"taus": [0.5, 0.2, 0.1]}},
        "corr": {"a": {"b": 0.9, "c": 0.1}, "b": {"a": 0.9, "c": 0.2}, "c": {"a": 0.1, "b": 0.2}}}
 
 
-def _guard(scores):
+def _guard(scores, order="decorrelated", seed=None):
     models = {m: (lambda p, m=m: f"answer from {m}") for m in ("a", "b", "c")}
-    return Guard(models, lambda p, out: scores[out[-1]], CAL, budget=0.15)
+    return Guard(models, lambda p, out: scores[out[-1]], CAL, budget=0.15, order=order, seed=seed)
 
 
 def test_first_pass_is_certified_with_its_attempt():
@@ -43,3 +43,22 @@ def test_adapt_tracks_a_new_generator_without_labels():
     t_bad = g.adapt(np.clip(rng.normal(0.25 + 0.5 * h_bad, 0.15), 0, 1))
     assert 0 < t_bad < t_good                                 # worse generator -> stricter first threshold
     assert t_good in risk.TAUS
+    assert len(set(g.taus)) == 1 and g.taus[0] == t_bad       # one bar for the whole loop, not just attempt 1
+
+
+def test_calibrated_order_is_random_and_only_it_is_covered():
+    firsts = {_guard({"a": 0.0, "b": 0.0, "c": 0.0}, "calibrated", s).run("q").attempts[0].model for s in range(30)}
+    assert firsts == {"a", "b", "c"}                          # uniform over models, as stage 74 calibrates
+    r = _guard({"a": 0.0, "b": 0.0, "c": 0.0}, "calibrated", 0).run("q")
+    assert r.certificate["covered"] and "delivers" in r.certificate["claim"]
+    assert not _guard({"a": 0.0, "b": 0.0, "c": 0.0}, "calibrated", 0).run("q", first="b").certificate["covered"]
+    assert not _guard({"a": 0.0, "b": 0.0, "c": 0.0}).run("q").certificate["covered"]
+
+
+def test_bound_uses_one_random_chain_per_source():
+    q = np.repeat(np.arange(50), 4)                           # 50 sources, 4 correlated chains each
+    w = np.stack([np.full(200, 0.25), q])
+    pick = risk.one_per_source(w)
+    assert pick.sum() == 50 and len(np.unique(q[pick])) == 50
+    h = np.repeat(np.arange(50) < 5, 4)                       # 5 sources wrong on every chain
+    assert risk.bound(w, h, np.ones(200, bool), 0.1) == risk.cp_upper(5, 50, 0.1)

@@ -516,3 +516,53 @@ Stage 81 (S1-S3; S4 still running at 00:15Z): H5 0/7, H6 1/7 (S3/sky), H7 6/7 (S
 S4 stage 81 (both PRMs, started 00:08-00:09Z) was killed by an environment reset before finishing (no output;
 processes gone at 05:17Z). Not rerun this round; S4's H5-H7, H11, H12 are pending and the paper says so. Stages 85/87
 (H16'-H20, the decision rules) are complete for all nine pairs.
+
+## 2026-12-02 (round 8): S4 stage 81 rerun, review pass on paper 2
+
+### S4 stage 81 (rerun)
+Relaunched 05:21Z with the S2/S3 invocation (`--samples .../cc3-math500-mistral7b/exp/samples.jsonl --checker
+{qprm,sky} --checker-ratio <stage 82 rho> --kv 16`; rho qprm 0.9756785680576141, sky 0.1921039994543478), one thread
+each, logs results/logs/81_s4_mistral7b_{qprm,sky}.log; both finished 06:32Z (grouping: 77,778 math-verify calls, 92
+timeouts, 14 errors; accuracy 0.133, mean c(q) 0.067). results/certified_consistency/s4_mistral7b_{qprm,sky}; stage 84
+and stage 80 (hybrid) rerun. qprm / sky: H5 fail / fail (+0.020 [-0.15, +0.20]; +0.006); H6 fail / fail (+0.022
+[+0.000, +0.167]; +0.014 [+0.000, +0.133]); H7 pass / pass (0.085 wvote@4 at 0.2; 0.080 check@4 at 0.3); H10 pass;
+H11 fail / fail (+0.113 [+0.000, +0.212]; +0.043 [+0.000, +0.191]); H12 FAIL / FAIL (single bar P 0.090 / 0.075 at
+eps 0.2, answering 4.8% / 4.0%; CAR, VC 0.00); H15 fail / fail (loop and VC-loop valid, 0.06/0.05 and 0.025/0.035,
+but loop-CAR +0.134 [+0.000, +0.238] and +0.057 [+0.000, +0.211]: CAR certifies nothing). Degenerate: vote@3 0.000,
+vote@8 0.001 coverage at 0.2, so every interval against the vote starts at exactly 0. Loop rules valid at every eps
+(max 0.06). Scale-up totals (9 pairs): H5 0/9, H6 1/9, H7 8/9, H10 9/9, H11 2/9, H12 4/6 in scope (S2, S3; fails S4
+x2; also S1/qprm outside scope), H15 4/9. Decision rules (stage 87) unchanged: 6/9 met, 9/14 not met.
+
+### Paper revisions from a reviewer pass (no new runs)
+- Remark "Where the search starts": the implemented Learn-then-Test skips grid points with fewer than 20 accepted
+  questions, so the search start depends on the calibration scores; Prop. 3 assumes a start fixed in advance. Not
+  proven harmless; the exact-population check runs the implemented procedure, so the reported validity measures it.
+- Corollary (value of the checker) restated with the constrained minimum of generator calls and given a proof; the
+  old wording ("rho* is the checker's value of information") was not a theorem.
+- Hypothesis key table; H13 (Skywork, G2/G3, stage 81) was never evaluated and the paper now says so; H14 only in part.
+- Decision-rule sensitivity (not registered): without the nearly degenerate S4/qprm pair the scale-up count is 5/8.
+- Tab. hyb: the -1.00 lower end of rho* on S4 comes from resamples where VC-loop certifies nothing.
+- Monte Carlo resolution of the 200-draw validity check stated (true 0.10 shows as ~0.06-0.14).
+- Related work: Chow's reject rule, Wald-Wolfowitz, RCPS, conformal MCQA, KnowNo, FrugalGPT, AlphaCode, CodeT,
+  Reflexion, LLM-as-judge, semantic uncertainty, Kadavath et al.
+
+### PROPOSALS (not run; designs only)
+- PROPOSAL P1, agentic / coding repair loop. HumanEval+ and MBPP+ (541 tasks), Qwen2.5-Coder-7B, K = 4 attempts where
+  attempt k sees the failing base-test output of attempt k-1 (attempts are no longer i.i.d. given the task, so
+  Prop. 1 does not apply but Prop. 3 does: the loop's delivered program is still a function of the task's draws).
+  Checker: base tests (free) and, separately, an LLM judge; label: EvalPlus plus tests. Registered before launch:
+  (a) a single bar calibrated on first attempts has P(risk > eps) > 0.10 at eps 0.1 and 0.2; (b) the loop-level bar
+  holds 0.10; (c) VC-loop against the learned free loop at matched FLOPs, with the judge priced by FLOPs and by
+  measured latency. 16 independent repair chains per task for the exact-population check. Cost: about the S1 kernel
+  (7.6 h on 2x T4) times 4 (sequential attempts). Would extend the claims beyond i.i.d. resampling, the main gap.
+- PROPOSAL P2, per-cell validity with more calibration data and more draws. (i) CPU only: rerun stages 81/85/87 with
+  2,000 validity draws (MC s.e. 0.0067 at 0.10) on the cells where P(risk > eps) is 0.10-0.13 (H7, H18' on S1,
+  VC-loop on R2/judge), so that "within Monte Carlo error" becomes a test. (ii) CPU only: the same with the search
+  start fixed in advance (m_min = 0) to measure what the data-dependent start does (Remark "Where the search
+  starts"). (iii) GPU: MATH full test set (5,000 problems, 16 samples) for one generator, so per-attempt CAR has
+  enough calibration questions per fold (Remark "Why attempt-indexed bars starve" predicts starvation below ~1/3
+  reach rate at n = 250; at n = 2,500 that threshold drops to ~3%).
+- PROPOSAL P3, wall-clock latency. Measure generator decode and checker prefill time per call on the same GPU with
+  vLLM for the S2-S4 pairs and report rho in seconds next to rho in FLOPs; the matched-calls comparison is currently
+  only a latency proxy.
+- PROPOSAL P4, H13. Run stage 81 on the five re-scored G2-G4 Skywork pairs (CPU) and report H13 as a deviation.

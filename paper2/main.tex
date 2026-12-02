@@ -41,7 +41,7 @@ cost. Against a checker-free self-consistency loop tuned in the same way, a PRM-
 calls, but at matched FLOPs the checker loop answers less on six of eight unsaturated exploratory pairs and more on
 none. On 14 pre-registered confirmatory pairs (math with Qwen, Phi, Llama and Mistral generators up to 14B; code with
 unit tests) the checker wins at matched FLOPs on nine. Our two-thirds criterion is met on the nine scale-up pairs
-(6/9, a free unit-test checker among them) but not on all 14 pooled (9/14), so whether a checker pays depends on its
+(6/9, among them a free unit-test checker and a nearly degenerate pair) but not on all 14 pooled (9/14), so whether a checker pays depends on its
 relative cost and the task. We also characterise optimal risk-controlled retry policies with a Lagrangian dynamic programme: the optimal rule
 thresholds the posterior error probability at a history-dependent bar, so neither a single bar nor per-attempt bars
 are optimal in general. All risks are measured exactly on a finite population of questions and sample orders; the
@@ -59,7 +59,8 @@ attempt $k$ is one on which $k-1$ attempts were rejected, and a pass that follow
 positive \cite{stroebl2026}.
 
 We set out to build an acceptance rule for such loops with a finite-sample guarantee, and to show that the samples a
-loop draws anyway are useful evidence. Every rule we evaluate is covered by a stated proposition, validity is
+loop draws anyway are useful evidence. Every rule we evaluate is covered by a stated proposition (up to one
+implementation detail, the data-dependent start of the threshold search, Remark~\ref{rem:start}), validity is
 measured exactly on a finite population, the checker-free baselines are calibrated exactly like the checker rules,
 compute is counted in FLOPs from token counts, and the evidence includes four pre-registered runs R1--R4 with seven
 run/checker pairs (Qwen2.5-7B and deepseek-math-7b on MATH-500, Qwen2.5-1.5B and Qwen2.5-Math-1.5B on GSM8K, each with a
@@ -79,7 +80,8 @@ the loop-level bar.
 Against risk-controlled self-consistency and against checker-free loops with the same loop-level calibration (a
 fixed share score, adaptive consistency \cite{aggarwal2023}, and a learned agreement posterior tuned exactly like the
 checker's), checker rules win at matched generator calls only where they let the loop stop after one sample, and on
-the exploratory runs lose or tie at matched FLOPs; the break-even checker cost is below the actual one everywhere.
+the exploratory runs lose or tie at matched FLOPs; there the break-even checker cost (point estimate) is below the
+actual one everywhere.
 On the five registered confirmatory pairs (\S\ref{sec:gconf}), Qwen2.5-Math-PRM-7B wins at matched FLOPs on three,
 ties on one and loses on one, below the pre-registered two-thirds criterion. On the scale-up (\S\ref{sec:scale}) a
 checker wins on six of nine pairs, exactly meeting the criterion there (with unit tests, which cost no accelerator
@@ -104,22 +106,31 @@ correctness signal \cite{wang2023sc}, abstention on low agreement with a conform
 removing unsupported claims with a guarantee \cite{mohri2024} are established; risk-controlled voting is their obvious
 combination and we treat it as the baseline. Loop-level calibration is a direct application of Learn-then-Test
 \cite{angelopoulos2022ltt} to the loop's output and a special case of conformal language modeling \cite{quach2024}.
-Our contribution is the measurement (which rules hold their budget in a retry loop, which to use at equal compute,
-against equally tuned checker-free baselines) and the optimal-stopping characterisation of Thm.~\ref{thm:dp}, whose
-proof uses only finite linear programming and standard dynamic programming.
+Thresholding a posterior error probability is Chow's reject rule \cite{chow1970}, and Thm.~\ref{thm:dp} is its
+sequential, risk-constrained version obtained with the standard Lagrangian treatment of constrained Markov decision
+problems \cite{altman1999}, in the spirit of Bayesian sequential testing \cite{waldwolfowitz1948}. Our contribution is
+the measurement (which rules hold their budget in a retry loop, which to use at equal compute, against equally tuned
+checker-free baselines) and the statement of Thm.~\ref{thm:dp} for retry loops with an optional checker, whose proof
+uses only finite linear programming and standard dynamic programming.
 
 \section{Related work}
 \textbf{Risk control for LLM outputs.} Learn-then-Test \cite{angelopoulos2022ltt} turns a family of thresholds into
-a risk-controlling choice; conformal risk control \cite{angelopoulos2024crc} controls expected monotone losses;
+a risk-controlling choice, generalising risk-controlling prediction sets \cite{bates2021rcps}; conformal risk control \cite{angelopoulos2024crc} controls expected monotone losses;
 conformal language modeling (CLM) \cite{quach2024} calibrates a sample-until-stop process, the closest prior treatment
-of a loop (compared formally below); conformal factuality \cite{mohri2024} removes claims to meet a guarantee. Conformal abstention
+of a loop (compared formally below); conformal factuality \cite{mohri2024} removes claims to meet a guarantee; conformal prediction sets have been built
+for multiple-choice answers \cite{kumar2023mcqa} and for LLM planners that ask for help \cite{ren2023knowno}. Conformal abstention
 \cite{yadkori2024} uses the agreement of resamples as a score; our vote rules are instances of it. Conformal alignment
 \cite{gui2024}, building on conformal selection \cite{jin2023}, certifies outputs with any learned score; our combo
 rule is a score of that kind. \textbf{Imperfect verifiers and repeated sampling.} Resampling against a verifier with
 false positives has limits \cite{stroebl2026}; coverage grows with repeated sampling when the verifier is perfect
-\cite{brown2024}; test-time compute trade-offs are studied in \cite{snell2024}. \textbf{Early-stopping
+\cite{brown2024}; test-time compute trade-offs are studied in \cite{snell2024}; LLM cascades trade a cheap and an expensive model by
+a learned acceptance score \cite{frugalgpt}. Generate-and-filter with unit tests and clustering by program behaviour,
+which our code run (S1) follows, goes back to AlphaCode \cite{alphacode} and CodeT \cite{codet}; retry loops driven by
+self-feedback include Reflexion \cite{reflexion}. LLM judges as checkers are studied in \cite{zheng2023judge}.
+\textbf{Answer grouping and confidence}: grouping semantically equivalent answers before measuring agreement follows
+semantic uncertainty \cite{kuhn2023semantic}; self-evaluation of LLM answers is studied in \cite{kadavath2022}. \textbf{Early-stopping
 self-consistency} \cite{aggarwal2023,esc2024} saves calls without certifying an error rate. \textbf{Correlated errors}
-across LLMs are measured in \cite{kim2025}. \textbf{Selective prediction}: \cite{geifman2017}. \textbf{Label shift}:
+across LLMs are measured in \cite{kim2025}. \textbf{Selective prediction}: \cite{chow1970,geifman2017}. \textbf{Label shift}:
 \cite{lipton2018}.
 
 \textbf{Relation to CLM.} CLM samples $y_1,y_2,\dots$, adds $y_j$ to an output set $C$ if its quality is at least
@@ -189,6 +200,16 @@ The proposition covers rules on $k$ samples (votes, checker rules) and also the 
 loop's delivered answer (the first attempt with $S<\tau$) is a function of the question's samples and $\tau$. We call
 this \textbf{loop-level calibration}. A threshold calibrated on first answers is not covered: it controls $\pi_1$,
 not the delivered risk.
+\begin{remark}[Where the search starts]\label{rem:start}
+The proof needs the grid, its order and its first point fixed before the calibration labels are seen. Our
+implementation skips grid points that accept fewer than $m_{\min}=20$ calibration questions; since acceptance is
+nested in $\tau$, this starts the search at the first point with at least 20 accepted questions, a start that
+depends on the calibration scores. Conditioning on that start changes the mix of accepted questions, so the
+Clopper--Pearson test at the start is not exact and the proposition does not cover this detail. We do not have a
+proof that it is harmless; the exact-population check (\S\ref{sec:method}) runs the implemented procedure,
+start included, so the validity numbers we report measure it directly. A start fixed in advance (or $m_{\min}=0$)
+restores the proposition at the price of stopping at uninformative strict thresholds.
+\end{remark}
 \begin{proposition}[Attempt-indexed thresholds, disjoint folds]\label{prop:valid}
 Split the calibration questions into folds $D_1,\dots,D_K$. For $k=1,\dots,K$, choose $\tau_k$ on the questions of
 $D_k$ not accepted at an earlier attempt under $\tau_1..\tau_{k-1}$, as in Prop.~\ref{prop:fixed} at level $\delta/K$.
@@ -303,13 +324,24 @@ single bar randomised at $p=0.5$ ties the optimum.
 \end{example}
 \begin{corollary}[Value of the checker]\label{cor:voi}
 If checking is among the continuation actions, the optimum of \eqref{eq:P} is non-increasing in the checker's cost
-$\rho$ and never below the optimum without it, since policies that never check remain available. Hence, with the
-true posterior, the break-even checker cost $\rho^\star$ of an \emph{optimal} checker policy is non-negative, and
-$\rho^\star$ is the checker's value of information at that coverage. A negative measured $\rho^\star$ (a checker-free
-loop reaching the same coverage with fewer generator calls) shows that the measured checker rule is not optimal (for
-instance, it checks every sample), not that the checker has negative value.
+$\rho$ and never below the optimum without it. For a coverage level $c$ let $N_{\mathrm{free}}(c)$ be the least
+expected number of generator calls of a policy that never checks, has $\mathrm{Cov}\ge c$ and
+$\mathrm{Err}\le\varepsilon\,\mathrm{Cov}$, and let a policy $\pi$ with the checker meet the same two constraints
+with $n(\pi)$ generator calls and $n_c(\pi)>0$ checks; its break-even cost is
+$\rho^\star(\pi)=(N_{\mathrm{free}}(c)-n(\pi))/n_c(\pi)$. If $\pi$ uses the fewest generator calls among all such
+policies (checking allowed and free), then $\rho^\star(\pi)\ge0$. A negative measured $\rho^\star$ therefore shows
+that the measured checker rule is not call-optimal (for instance, it checks every sample), not that the checker has
+negative value.
 \end{corollary}
-The proof is the inclusion of policy classes. The theorem suggests a \textbf{hybrid} policy: call the checker only
+\begin{proof}
+Every policy that never checks is also a policy with the checker available, and its cost does not depend on $\rho$;
+the cost of every other policy is non-decreasing in $\rho$. This gives the first sentence. For the second, the
+constrained minimum of generator calls is again a linear programme over the polytope $X$ of the proof of
+Thm.~\ref{thm:dp} (with the linear constraints $\mathrm{Cov}\ge c$ and $g\le0$), and its feasible set contains that of
+the checker-free programme; so $n(\pi)\le N_{\mathrm{free}}(c)$.
+\end{proof}
+The measured $\rho^\star$ of \S\ref{sec:method} reads $N_{\mathrm{free}}$ off an estimated frontier of
+\emph{calibrated} rules, not off the population optimum, so the corollary explains its sign but does not bound it. The theorem suggests a \textbf{hybrid} policy: call the checker only
 where agreement among the samples drawn so far is inconclusive (\S\ref{sec:hybrid}).
 
 \section{Rules and protocol}
@@ -338,8 +370,11 @@ $P(\text{wrong}\mid\text{share},\text{risk},\text{distinct share})$ fitted on ha
 set of half the questions is drawn i.i.d.\ with replacement (one order each), thresholds are set on it ($\delta=0.1$,
 49-point grid, at least 20 accepted questions per tested threshold), and the population's delivered risk and coverage
 at those thresholds are computed exactly; we report $P(\text{risk}>\varepsilon)$ over 200 draws (Monte Carlo standard
-error about 0.02 at 0.10). Differences carry 2.5--97.5 percentile intervals over 200 two-level bootstrap replicates
-(resample questions, then calibrate). These single-draw intervals are wide: a Learn-then-Test threshold on a grid
+error about 0.02 at 0.10, so a rule whose true rate is exactly $\delta=0.10$ shows anywhere between about 0.06 and
+0.14; the check detects gross violations such as the single bar's 0.3--0.9, not violations of a few points). Differences carry 2.5--97.5 percentile intervals over 200 two-level bootstrap replicates
+(resample questions, then calibrate). The check measures validity under each run's empirical question
+distribution, which is what Assumption~\ref{ass:exch} asks for; it says nothing about transfer to other
+question populations. Stage numbers in captions name the analysis scripts (\path{scripts/81_*.py} and so on). These single-draw intervals are wide: a Learn-then-Test threshold on a grid
 jumps between a few values. For the loop comparisons (Tables~\ref{tab:exceed} and \ref{tab:ac}) we therefore use a
 199-point grid, 500 validity draws, and intervals for the expected paired gain (200 question resamples $\times$ 20
 calibration draws each). Table~\ref{tab:hyb} (stage 87) uses the 199-point grid with 300 validity draws and refits
@@ -415,6 +450,35 @@ environment error, fixed and relaunched before any output existed). All four com
 analysis (row counts, 16 samples per problem, both PRM scores present and non-degenerate, no encoding damage, and a
 hand comparison of 30 math labels with the gold answers and a local re-run of the code grading on 15 programs, all
 agreeing; \S\ref{sec:scale}).
+\textbf{Hypotheses.} Table~\ref{tab:hkey} lists the registered hypotheses; each is reported where indicated.
+H13 (with the 1.5B Skywork PRM, the best checker rule at $k\le4$ beats the vote at equal FLOPs on G2/G3) was not
+evaluated: its checker crashed in the registered runs, and stage 81 was not run on the re-scored Skywork pairs. H14
+(descriptive, G3) is answered only in part, by the log-prob loop of \S\ref{sec:gconf}.
+\begin{table}[t]\centering\small
+\caption{Key to the registered hypotheses (all at $\varepsilon=0.2$; ``beats'': 95\% interval of the difference
+in answered share above 0; ``valid'': $P(\text{risk}>\varepsilon)\le0.10$ over calibration draws).}
+\label{tab:hkey}
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lp{0.80\columnwidth}@{}}\toprule
+H & statement (where reported)\\\midrule
+H5 & combo@3 beats wvote-total@3 (Table~\ref{tab:conf})\\
+H6 & wvote-total@3 beats vote@3 (Table~\ref{tab:conf})\\
+H7 & every vote, wvote, check and combo rule ($k\le4$, coverage $>1\%$) is valid at every budget\\
+H8 & descriptive: wvote@3 against vote at equal FLOPs\\
+H9 & retry inflation: wrong share among passes higher on retries (Table~\ref{tab:infl})\\
+H10 & collision $\hat c$ lower on math than on HotpotQA (\S\ref{sec:collision})\\
+H11 & wvote@3 ($k$-normalised) beats vote@3\\
+H12 & single bar not valid; CAR and VC valid (PRM-checked MATH-500)\\
+H15 & loop rules valid and loop beats CAR\\
+H16, H17 & VC-loop beats the share loop at matched calls, FLOPs (\S\ref{sec:ac})\\
+H18 & the share loop is valid\\
+H16$'$, H17$'$ & VC-loop beats the learned free loop at matched calls, FLOPs (frontier matching; \S\ref{sec:hybrid})\\
+H18$'$ & the learned free loop is valid\\
+H19 & the hybrid beats both VC-loop and the learned free loop at matched FLOPs\\
+H20 & the hybrid is valid\\
+H21 & with unit tests (S1), VC-loop beats the learned free loop at matched FLOPs\\\bottomrule
+\end{tabular}
+\end{table}
 \textbf{R4 repair.} R4's stored solutions turned out to be byte-level encoded (vLLM returned deepseek-math's raw
 byte-level tokens: spaces as the character U+0120, newlines as U+010A; 3{,}990 of 4{,}000 samples). We decode them, re-extract
 and regrade the answers (72 labels change; accuracy 0.445 $\to$ 0.461) and report R4 with the regraded labels. Its
@@ -564,7 +628,8 @@ because vote uses whole samples): a checker would have to cost less than about o
 against 2--5 for ours. On the pre-registered runs (Table~\ref{tab:conf}, last column) the checker rules and voting tie at equal FLOPs:
 no difference has an interval excluding 0, including R1 and R4, where the PRM costs about one generator call; the
 same holds on the five confirmatory Qwen-PRM pairs (Table~\ref{tab:conf}, lower block; on G2 the matched
-vote count is capped at the samples available, which favours the checker). A checker much cheaper than the generator
+vote count is capped at the samples available, which favours the checker). On the scale-up pairs the one exception is S3 with the
+Skywork PRM ($\rho=0.19$, so the vote matched to three checked samples also uses three): $+0.221$ [$+0.02$, $+0.33$]. A checker much cheaper than the generator
 is examined in \S\ref{sec:gconf} (1.5B PRM, a deviation).
 
 \begin{table}[t]\centering\small
@@ -713,7 +778,8 @@ hybrid's design was tried on R1, R2 and the Qwen2.5-1.5B run before the amendmen
 ($K=4$) and the hybrid ($K=4$); best learned free loop over $K_{\max}\le8$, or $\le32$ on G3 (mean generator calls). Gains: coverage
 difference at the lower of the two budgets on interpolated frontiers, 95\% interval over question resamples; bold
 excludes 0. $\rho^\star$: break-even checker cost of VC-loop against the learned free loop, bootstrap 95\% interval
-($\infty$: censored at the sample cap), with the FLOPs ratio $\rho$. $^\dagger$R4's checker scored corrupted text.
+($\infty$: censored at the sample cap), with the FLOPs ratio $\rho$; a lower end of $-1.00$ (S4) comes from resamples in
+which VC-loop certifies nothing, so the free loop matches it at zero cost. $^\dagger$R4's checker scored corrupted text.
 G2--G4 Skywork rows: re-scored after the registered run crashed (deviation).}
 \label{tab:hyb}
 \setlength{\tabcolsep}{2.5pt}
@@ -910,16 +976,21 @@ $\rho=0.51$: a checker half the generator's size pays even where agreement keeps
 G3 (\S\ref{sec:gconf}). H16$'$ holds on the same six pairs. H18$'$ fails on the three S1 pairs: the learned free loop
 reaches $P(\text{risk}>\varepsilon)=0.117$ on code (300 draws, Monte Carlo standard error about 0.02), within error of
 $\delta$ but a failure of the stated criterion; it holds on the six math pairs. H19 fails on all nine (the hybrid is
-0.005--0.069 behind VC-loop at matched FLOPs, with intervals excluding 0 on five) and H20 holds on all nine (largest 0.083). Stage 81 (H5--H7, H11, H12) on
-S1--S3 (S4's stage 81 had not finished for this version): H5 fails on all seven; H6 holds only on S3 with the Skywork
-PRM; H7 holds on six (not S3 with the Qwen PRM: 0.105); H11 holds on the two S3 pairs; H12 holds on the four math
-pairs (Table~\ref{tab:conf}).
+0.005--0.069 behind VC-loop at matched FLOPs, with intervals excluding 0 on five) and H20 holds on all nine (largest 0.083). Stage 81 (H5--H7, H11, H12, H15) on all nine pairs (Table~\ref{tab:conf}, lower block): H5 fails on all nine;
+H6 holds only on S3 with the Skywork PRM; H7 holds on eight (not S3 with the Qwen PRM: 0.105); H11 holds on the two
+S3 pairs; H12, registered for the six MATH-500 pairs, holds on S2 and S3 and fails on both S4 pairs, and H15 holds on
+the same four. On S4 the failures are of the degenerate kind: plain voting certifies nothing at $\varepsilon=0.2$
+(vote@3 and vote@8 answer at most 0.1\%), so H6 and H11 have intervals starting at exactly 0; the single bar answers
+only 4.8\% (Qwen PRM) and 4.0\% (Skywork) and breaks the budget in 9\% and 7.5\% of draws, below the 10\% that H12
+requires; and CAR and VC certify nothing, so loop$-$CAR also starts at 0. The loop rules stay valid on S4 at every
+budget (largest $P(\text{risk}>\varepsilon)$ 0.06), and the loop bar answers 13.7\% and 5.1\%.
 
 \textbf{Decision rules.} Amendment 10 applies the two-thirds rule (1) to its nine pairs and (2) to these pooled with
 the five registered G2--G4 pairs. (1) H17$'$ passes on 6 of 9, exactly two thirds, so the rule is met; one of the six
 is the nearly degenerate S4 pair, and two of the three failures are the out-of-domain PRMs on code. (2) Pooled, it passes
 on 9 of 14 (0.64), below two thirds, so the rule is not met. Adding the five G2--G4 Skywork pairs (a deviation) gives
-13 of 19 (0.68). We therefore claim that a checker beats an equally tuned checker-free loop at matched FLOPs on the
+13 of 19 (0.68). The scale-up result is fragile: without the nearly degenerate S4 pair (an exclusion we did not
+register) it would be 5 of 8 (0.63), below two thirds. We therefore claim that a checker beats an equally tuned checker-free loop at matched FLOPs on the
 scale-up set as registered, and not on the pooled registered set. Per pair, the checker wins (interval above 0) on 9
 of the 14 registered pairs; the interval includes 0 on three (G3 Qwen2.5-7B, S1 with the Qwen PRM, S4 with the Skywork
 PRM) and lies below 0 on two (G2 Qwen2.5-1.5B with 8 samples, S1 with the Skywork PRM).
@@ -980,6 +1051,8 @@ S2 Qwen2.5-14B-AWQ MATH / Qwen PRM & 0.74 & $-0.015$ [$-0.09$, $+0.07$] & $+0.07
 S2 Qwen2.5-14B-AWQ MATH / Skywork PRM & 0.74 & $-0.014$ [$-0.09$, $+0.06$] & $+0.064$ [$-0.01$, $+0.16$] & $+0.051$ [$-0.04$, $+0.15$] & 0.085 & 0.34 / 0.07 & \textbf{$+0.207$ [$+0.02$, $+0.49$]} & $+0.064$ [$-0.01$, $+0.16$]\\
 S3 Llama-3.1-8B MATH / Qwen PRM & 0.47 & $+0.033$ [$-0.07$, $+0.13$] & $+0.201$ [$-0.02$, $+0.34$] & \textbf{$+0.265$ [$+0.06$, $+0.38$]} & 0.105 & 0.62 / 0.02 & \textbf{$+0.307$ [$+0.14$, $+0.64$]} & $+0.062$ [$-0.05$, $+0.21$]\\
 S3 Llama-3.1-8B MATH / Skywork PRM & 0.47 & $-0.012$ [$-0.12$, $+0.10$] & \textbf{$+0.221$ [$+0.02$, $+0.33$]} & \textbf{$+0.239$ [$+0.01$, $+0.35$]} & 0.085 & 0.47 / 0.04 & \textbf{$+0.311$ [$+0.08$, $+0.62$]} & \textbf{$+0.221$ [$+0.02$, $+0.33$]}\\
+S4 Mistral-7B MATH / Qwen PRM & 0.13 & $+0.020$ [$-0.15$, $+0.20$] & $+0.022$ [$+0.00$, $+0.17$] & $+0.113$ [$+0.00$, $+0.21$] & 0.085 & 0.09 / 0.06 & $+0.134$ [$+0.00$, $+0.24$] & $+0.021$ [$+0.00$, $+0.17$]\\
+S4 Mistral-7B MATH / Skywork PRM & 0.13 & $+0.006$ [$-0.13$, $+0.18$] & $+0.014$ [$+0.00$, $+0.13$] & $+0.043$ [$+0.00$, $+0.19$] & 0.080 & 0.07 / 0.03 & $+0.057$ [$+0.00$, $+0.21$] & $+0.014$ [$+0.00$, $+0.13$]\\
 %CONFG-END
 \bottomrule\end{tabular}}
 \end{table*}
@@ -1090,5 +1163,17 @@ scatter and fails where they repeat.
 \bibitem{evalplus} J.~Liu, C.~S.~Xia, Y.~Wang, and L.~Zhang, ``Is your code generated by ChatGPT really correct? Rigorous evaluation of large language models for code generation,'' in \emph{NeurIPS}, 2023 (arXiv:2305.01210).
 \bibitem{clopper1934} C.~J.~Clopper and E.~S.~Pearson, ``The use of confidence or fiducial limits illustrated in the case of the binomial,'' \emph{Biometrika}, 26(4):404--413, 1934.
 \bibitem{dubey2026} H.~Dubey, H.~Saini, P.~Jain, H.~Kumar, G.~Kaushal, and R.~Chaudhary, ``Errors are not choke points: Counterfactual localisation of LLM reasoning failures, and why restart is hard to beat,'' 2026. \url{https://github.com/HarshDubey23/early-failure-detection-cot}
+\bibitem{chow1970} C.~K.~Chow, ``On optimum recognition error and reject tradeoff,'' \emph{IEEE Transactions on Information Theory}, 16(1):41--46, 1970.
+\bibitem{waldwolfowitz1948} A.~Wald and J.~Wolfowitz, ``Optimum character of the sequential probability ratio test,'' \emph{Annals of Mathematical Statistics}, 19(3):326--339, 1948.
+\bibitem{bates2021rcps} S.~Bates, A.~Angelopoulos, L.~Lei, J.~Malik, and M.~I.~Jordan, ``Distribution-free, risk-controlling prediction sets,'' \emph{Journal of the ACM}, 68(6), 2021.
+\bibitem{kumar2023mcqa} B.~Kumar, C.~Lu, G.~Gupta, A.~Palepu, D.~Bellamy, R.~Raskar, and A.~Beam, ``Conformal prediction with large language models for multi-choice question answering,'' arXiv:2305.18404, 2023.
+\bibitem{ren2023knowno} A.~Z.~Ren, A.~Dixit, A.~Bodrova, S.~Singh, S.~Tu, N.~Brown, P.~Xu, L.~Takayama, F.~Xia, J.~Varley, \emph{et al.}, ``Robots that ask for help: Uncertainty alignment for large language model planners,'' in \emph{CoRL}, 2023.
+\bibitem{frugalgpt} L.~Chen, M.~Zaharia, and J.~Zou, ``FrugalGPT: How to use large language models while reducing cost and improving performance,'' arXiv:2305.05176, 2023.
+\bibitem{alphacode} Y.~Li, D.~Choi, J.~Chung, N.~Kushman, J.~Schrittwieser, R.~Leblond, \emph{et al.}, ``Competition-level code generation with AlphaCode,'' \emph{Science}, 378(6624):1092--1097, 2022.
+\bibitem{codet} B.~Chen, F.~Zhang, A.~Nguyen, D.~Zan, Z.~Lin, J.-G.~Lou, and W.~Chen, ``CodeT: Code generation with generated tests,'' in \emph{ICLR}, 2023.
+\bibitem{reflexion} N.~Shinn, F.~Cassano, \emph{et al.}, ``Reflexion: Language agents with verbal reinforcement learning,'' in \emph{NeurIPS}, 2023.
+\bibitem{zheng2023judge} L.~Zheng, W.-L.~Chiang, Y.~Sheng, S.~Zhuang, Z.~Wu, Y.~Zhuang, \emph{et al.}, ``Judging LLM-as-a-judge with MT-Bench and Chatbot Arena,'' in \emph{NeurIPS Datasets and Benchmarks}, 2023.
+\bibitem{kuhn2023semantic} L.~Kuhn, Y.~Gal, and S.~Farquhar, ``Semantic uncertainty: Linguistic invariances for uncertainty estimation in natural language generation,'' in \emph{ICLR}, 2023.
+\bibitem{kadavath2022} S.~Kadavath, T.~Conerly, A.~Askell, T.~Henighan, D.~Drain, E.~Perez, \emph{et al.}, ``Language models (mostly) know what they know,'' arXiv:2207.05221, 2022.
 \end{thebibliography}
 \end{document}

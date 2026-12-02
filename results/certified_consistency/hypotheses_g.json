@@ -867,34 +867,134 @@
   "H20 max P(viol) hyb": 0.06333333333333334,
   "H19": false
  },
- "s4_mistral7b_qprm": "pending",
- "s4_mistral7b_sky": "pending",
+ "s4_mistral7b_qprm": {
+  "accuracy": 0.12770000000000004,
+  "saturated": false,
+  "H16 vc_loop-ac(calls)": [
+   0.066897725,
+   0.015334375000000003,
+   0.13659900000000005
+  ],
+  "H16": true,
+  "H17 vc_loop-ac(flops)": [
+   0.066897725,
+   0.015334375000000003,
+   0.13659900000000005
+  ],
+  "H17": true,
+  "matched": {
+   "calls": "ac@4",
+   "flops": "ac@8",
+   "loop_flops": "ac@8"
+  },
+  "H18 P(viol)": [
+   0.0,
+   0.0
+  ],
+  "H18": true,
+  "rho": 0.9756785680576141,
+  "relaunched": false,
+  "H16'": [
+   0.06387233333333335,
+   0.011989687500000002,
+   0.1394759375
+  ],
+  "H17'": [
+   0.06342833333333335,
+   0.011989687500000002,
+   0.1394759375
+  ],
+  "H18' max P(viol) lac": 0.0033333333333333335,
+  "H19 hyb-lac(flops)": [
+   0.05249466666666666,
+   0.0,
+   0.11280125
+  ],
+  "H19 hyb-vc(flops)": [
+   -0.011320546280147448,
+   -0.05630241126140881,
+   0.003956330118012555
+  ],
+  "H20 max P(viol) hyb": 0.06333333333333334,
+  "H19": false
+ },
+ "s4_mistral7b_sky": {
+  "accuracy": 0.12770000000000004,
+  "saturated": false,
+  "H16 vc_loop-ac(calls)": [
+   0.034380275,
+   0.0,
+   0.09932850000000001
+  ],
+  "H16": false,
+  "H17 vc_loop-ac(flops)": [
+   0.034380275,
+   0.0,
+   0.09932850000000001
+  ],
+  "H17": false,
+  "matched": {
+   "calls": "ac@4",
+   "flops": "ac@5",
+   "loop_flops": "ac@5"
+  },
+  "H18 P(viol)": [
+   0.0,
+   0.0
+  ],
+  "H18": true,
+  "rho": 0.1921039994543478,
+  "relaunched": false,
+  "H16'": [
+   0.031532666666666674,
+   0.0,
+   0.1085484375000001
+  ],
+  "H17'": [
+   0.031532666666666674,
+   0.0,
+   0.1085484375000001
+  ],
+  "H18' max P(viol) lac": 0.0033333333333333335,
+  "H19 hyb-lac(flops)": [
+   0.02516666666666667,
+   0.0,
+   0.09927687500000001
+  ],
+  "H19 hyb-vc(flops)": [
+   -0.006514986335810144,
+   -0.04273867500437689,
+   0.017967876541938196
+  ],
+  "H20 max P(viol) hyb": 0.056666666666666664,
+  "H19": false
+ },
  "decision": {
   "scale-up (amendment 10)": {
    "registered": 9,
-   "analysed": 7,
-   "pending": 2,
-   "pass": 5,
+   "analysed": 9,
+   "pending": 0,
+   "pass": 6,
    "met": true,
-   "met_even_if_pending_fail": false,
+   "met_even_if_pending_fail": true,
    "met_even_if_pending_pass": true
   },
   "pooled: scale-up + G2-G4 registered": {
    "registered": 14,
-   "analysed": 12,
-   "pending": 2,
-   "pass": 8,
-   "met": true,
+   "analysed": 14,
+   "pending": 0,
+   "pass": 9,
+   "met": false,
    "met_even_if_pending_fail": false,
-   "met_even_if_pending_pass": true
+   "met_even_if_pending_pass": false
   },
   "sensitivity: pooled + G2-G4 Skywork (deviation)": {
    "registered": 19,
-   "analysed": 17,
-   "pending": 2,
-   "pass": 12,
+   "analysed": 19,
+   "pending": 0,
+   "pass": 13,
    "met": true,
-   "met_even_if_pending_fail": false,
+   "met_even_if_pending_fail": true,
    "met_even_if_pending_pass": true
   }
  }

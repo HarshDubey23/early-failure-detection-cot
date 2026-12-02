@@ -1,0 +1,621 @@
+{
+  "n_questions": 500,
+  "kv": 16,
+  "rho": 0.9756785680576141,
+  "eps": 0.2,
+  "has_lp": true,
+  "accuracy": 0.12770000000000004,
+  "rules": {
+    "vc_loop@2": {
+      "p_violation": 0.04666666666666667,
+      "risk_mean": 0.01734218379214483,
+      "risk_max": 0.3129610115911486,
+      "coverage": 0.013228666666666666,
+      "calls": 1.9921563333333332,
+      "checks": 1.9921563333333332
+    },
+    "vc_loop@3": {
+      "p_violation": 0.056666666666666664,
+      "risk_mean": 0.03875981561971903,
+      "risk_max": 0.3222269084774357,
+      "coverage": 0.04101966666666667,
+      "calls": 2.9486396666666668,
+      "checks": 2.9486396666666668
+    },
+    "vc_loop@4": {
+      "p_violation": 0.07,
+      "risk_mean": 0.04965306794498727,
+      "risk_max": 0.32787481804949054,
+      "coverage": 0.06387233333333335,
+      "calls": 3.8767053333333337,
+      "checks": 3.8767053333333337
+    },
+    "vc_loop@6": {
+      "p_violation": 0.06,
+      "risk_mean": 0.059265360677711175,
+      "risk_max": 0.2838205302515296,
+      "coverage": 0.09481933333333332,
+      "calls": 5.681032666666667,
+      "checks": 5.681032666666667
+    },
+    "vc_loop@8": {
+      "p_violation": 0.05,
+      "risk_mean": 0.0672858091692526,
+      "risk_max": 0.27522349936143037,
+      "coverage": 0.123025,
+      "calls": 7.417753666666667,
+      "checks": 7.417753666666667
+    },
+    "lac@2": {
+      "p_violation": 0.0,
+      "risk_mean": 0.0,
+      "risk_max": 0.0,
+      "coverage": 0.0,
+      "calls": 2.0,
+      "checks": 0.0
+    },
+    "ac@2": {
+      "p_violation": 0.0,
+      "risk_mean": 0.0,
+      "risk_max": 0.0,
+      "coverage": 0.0,
+      "calls": 2.0,
+      "checks": 0.0
+    },
+    "aac@2": {
+      "p_violation": 0.0,
+      "risk_mean": 0.0,
+      "risk_max": 0.0,
+      "coverage": 0.0,
+      "calls": 2.0,
+      "checks": 0.0
+    },
+    "aac95@2": {
+      "p_violation": 0.0,
+      "risk_mean": 0.0,
+      "risk_max": 0.0,
+      "coverage": 0.0,
+      "calls": 2.0,
+      "checks": 0.0
+    },
+    "lp@2": {
+      "p_violation": 0.0,
+      "risk_mean": 0.0,
+      "risk_max": 0.0,
+      "coverage": 0.0,
+      "calls": 2.0,
+      "checks": 0.0
+    },
+    "lac@3": {
+      "p_violation": 0.0,
+      "risk_mean": 0.0,
+      "risk_max": 0.0,
+      "coverage": 0.0,
+      "calls": 3.0,
+      "checks": 0.0
+    },
+    "ac@3": {
+      "p_violation": 0.0,
+      "risk_mean": 0.0,
+      "risk_max": 0.0,
+      "coverage": 0.0,
+      "calls": 3.0,
+      "checks": 0.0
+    },
+    "aac@3": {
+      "p_violation": 0.0,
+      "risk_mean": 0.0,
+      "risk_max": 0.0,
+      "coverage": 0.0,
+      "calls": 3.0,
+      "checks": 0.0
+    },
+    "aac95@3": {
+      "p_violation": 0.0,
+      "risk_mean": 0.0,
+      "risk_max": 0.0,
+      "coverage": 0.0,
+      "calls": 3.0,
+      "checks": 0.0
+    },
+    "lp@3": {
+      "p_violation": 0.0,
+      "risk_mean": 0.0,
+      "risk_max": 0.0,
+      "coverage": 0.0,
+      "calls": 3.0,
+      "checks": 0.0
+    },
+    "lac@4": {
+      "p_violation": 0.0,
+      "risk_mean": 0.0,
+      "risk_max": 0.0,
+      "coverage": 0.0,
+      "calls": 4.0,
+      "checks": 0.0
+    },
+    "ac@4": {
+      "p_violation": 0.0,
+      "risk_mean": 0.0,
+      "risk_max": 0.0,
+      "coverage": 0.0,
+      "calls": 4.0,
+      "checks": 0.0
+    },
+    "aac@4": {
+      "p_violation": 0.0,
+      "risk_mean": 0.0,
+      "risk_max": 0.0,
+      "coverage": 0.0,
+      "calls": 4.0,
+      "checks": 0.0
+    },
+    "aac95@4": {
+      "p_violation": 0.0,
+      "risk_mean": 0.17129629629629628,
+      "risk_max": 0.1712962962962963,
+      "coverage": 0.021600000000000008,
+      "calls": 4.0,
+      "checks": 0.0
+    },
+    "lp@4": {
+      "p_violation": 0.0,
+      "risk_mean": 0.0,
+      "risk_max": 0.0,
+      "coverage": 0.0,
+      "calls": 4.0,
+      "checks": 0.0
+    },
+    "lac@5": {
+      "p_violation": 0.0,
+      "risk_mean": 0.0,
+      "risk_max": 0.0,
+      "coverage": 0.0,
+      "calls": 5.0,
+      "checks": 0.0
+    },
+    "ac@5": {
+      "p_violation": 0.0,
+      "risk_mean": 0.0,
+      "risk_max": 0.0,
+      "coverage": 0.0,
+      "calls": 5.0,
+      "checks": 0.0
+    },
+    "aac@5": {
+      "p_violation": 0.0033333333333333335,
+      "risk_mean": 0.0009067085953878407,
+      "risk_max": 0.2720125786163522,
+      "coverage": 0.000212,
+      "calls": 4.999733333333333,
+      "checks": 0.0
+    },
+    "aac95@5": {
+      "p_violation": 0.0,
+      "risk_mean": 0.17129629629629628,
+      "risk_max": 0.1712962962962963,
+      "coverage": 0.021600000000000008,
+      "calls": 4.9784,
+      "checks": 0.0
+    },
+    "lp@5": {
+      "p_violation": 0.0,
+      "risk_mean": 0.0,
+      "risk_max": 0.0,
+      "coverage": 0.0,
+      "calls": 5.0,
+      "checks": 0.0
+    },
+    "lac@6": {
+      "p_violation": 0.0,
+      "risk_mean": 0.0,
+      "risk_max": 0.0,
+      "coverage": 0.0,
+      "calls": 6.0,
+      "checks": 0.0
+    },
+    "ac@6": {
+      "p_violation": 0.0,
+      "risk_mean": 0.0,
+      "risk_max": 0.0,
+      "coverage": 0.0,
+      "calls": 6.0,
+      "checks": 0.0
+    },
+    "aac@6": {
+      "p_violation": 0.01,
+      "risk_mean": 0.002855567805953694,
+      "risk_max": 0.2855567805953694,
+      "coverage": 0.000907,
+      "calls": 5.998564,
+      "checks": 0.0
+    },
+    "aac95@6": {
+      "p_violation": 0.0,
+      "risk_mean": 0.17129629629629628,
+      "risk_max": 0.1712962962962963,
+      "coverage": 0.021600000000000008,
+      "calls": 5.9568,
+      "checks": 0.0
+    },
+    "lp@6": {
+      "p_violation": 0.0,
+      "risk_mean": 0.0,
+      "risk_max": 0.0,
+      "coverage": 0.0,
+      "calls": 6.0,
+      "checks": 0.0
+    },
+    "lac@7": {
+      "p_violation": 0.0033333333333333335,
+      "risk_mean": 0.0012112112112112113,
+      "risk_max": 0.3633633633633634,
+      "coverage": 0.00044400000000000006,
+      "calls": 6.9988166666666665,
+      "checks": 0.0
+    },
+    "ac@7": {
+      "p_violation": 0.0,
+      "risk_mean": 0.0,
+      "risk_max": 0.0,
+      "coverage": 0.0,
+      "calls": 7.0,
+      "checks": 0.0
+    },
+    "aac@7": {
+      "p_violation": 0.006666666666666667,
+      "risk_mean": 0.0019113607025828302,
+      "risk_max": 0.32305055698371893,
+      "coverage": 0.0006219999999999999,
+      "calls": 6.998647000000001,
+      "checks": 0.0
+    },
+    "aac95@7": {
+      "p_violation": 0.0,
+      "risk_mean": 0.1806853582554517,
+      "risk_max": 0.1806853582554517,
+      "coverage": 0.0321,
+      "calls": 6.935200000000001,
+      "checks": 0.0
+    },
+    "lp@7": {
+      "p_violation": 0.0,
+      "risk_mean": 0.0,
+      "risk_max": 0.0,
+      "coverage": 0.0,
+      "calls": 7.0,
+      "checks": 0.0
+    },
+    "lac@8": {
+      "p_violation": 0.0,
+      "risk_mean": 0.0,
+      "risk_max": 0.0,
+      "coverage": 0.0,
+      "calls": 8.0,
+      "checks": 0.0
+    },
+    "ac@8": {
+      "p_violation": 0.0,
+      "risk_mean": 0.0,
+      "risk_max": 0.0,
+      "coverage": 0.0,
+      "calls": 8.0,
+      "checks": 0.0
+    },
+    "aac@8": {
+      "p_violation": 0.013333333333333334,
+      "risk_mean": 0.003524229074889868,
+      "risk_max": 0.2643171806167401,
+      "coverage": 0.0012106666666666667,
+      "calls": 7.99678,
+      "checks": 0.0
+    },
+    "aac95@8": {
+      "p_violation": 0.0,
+      "risk_mean": 0.19438444924406048,
+      "risk_max": 0.19438444924406048,
+      "coverage": 0.0463,
+      "calls": 7.903100000000001,
+      "checks": 0.0
+    },
+    "lp@8": {
+      "p_violation": 0.0,
+      "risk_mean": 0.0,
+      "risk_max": 0.0,
+      "coverage": 0.0,
+      "calls": 8.0,
+      "checks": 0.0
+    },
+    "lac@10": {
+      "p_violation": 0.0,
+      "risk_mean": 0.0,
+      "risk_max": 0.0,
+      "coverage": 0.0,
+      "calls": 10.0,
+      "checks": 0.0
+    },
+    "ac@10": {
+      "p_violation": 0.0,
+      "risk_mean": 0.0,
+      "risk_max": 0.0,
+      "coverage": 0.0,
+      "calls": 10.0,
+      "checks": 0.0
+    },
+    "aac@10": {
+      "p_violation": 0.04,
+      "risk_mean": 0.010178328292035887,
+      "risk_max": 0.2884310618066561,
+      "coverage": 0.004104333333333333,
+      "calls": 9.987038,
+      "checks": 0.0
+    },
+    "aac95@10": {
+      "p_violation": 1.0,
+      "risk_mean": 0.2182539682539683,
+      "risk_max": 0.21825396825396826,
+      "coverage": 0.0756,
+      "calls": 9.7946,
+      "checks": 0.0
+    },
+    "lp@10": {
+      "p_violation": 0.0,
+      "risk_mean": 0.0,
+      "risk_max": 0.0,
+      "coverage": 0.0,
+      "calls": 10.0,
+      "checks": 0.0
+    },
+    "lac@12": {
+      "p_violation": 0.0,
+      "risk_mean": 0.0,
+      "risk_max": 0.0,
+      "coverage": 0.0,
+      "calls": 12.0,
+      "checks": 0.0
+    },
+    "ac@12": {
+      "p_violation": 0.0,
+      "risk_mean": 0.0,
+      "risk_max": 0.0,
+      "coverage": 0.0,
+      "calls": 12.0,
+      "checks": 0.0
+    },
+    "aac@12": {
+      "p_violation": 0.043333333333333335,
+      "risk_mean": 0.014561588613302359,
+      "risk_max": 0.29507133592736706,
+      "coverage": 0.006098,
+      "calls": 11.977538333333332,
+      "checks": 0.0
+    },
+    "aac95@12": {
+      "p_violation": 1.0,
+      "risk_mean": 0.23952095808383245,
+      "risk_max": 0.23952095808383234,
+      "coverage": 0.10019999999999996,
+      "calls": 11.629500000000002,
+      "checks": 0.0
+    },
+    "lp@12": {
+      "p_violation": 0.0,
+      "risk_mean": 0.0,
+      "risk_max": 0.0,
+      "coverage": 0.0,
+      "calls": 12.0,
+      "checks": 0.0
+    },
+    "lac@16": {
+      "p_violation": 0.0033333333333333335,
+      "risk_mean": 0.001118341769100988,
+      "risk_max": 0.33550253073029646,
+      "coverage": 0.00046100000000000004,
+      "calls": 15.995558333333332,
+      "checks": 0.0
+    },
+    "ac@16": {
+      "p_violation": 0.0,
+      "risk_mean": 0.0,
+      "risk_max": 0.0,
+      "coverage": 0.0,
+      "calls": 16.0,
+      "checks": 0.0
+    },
+    "aac@16": {
+      "p_violation": 0.05,
+      "risk_mean": 0.014340598277351919,
+      "risk_max": 0.3133874239350913,
+      "coverage": 0.007113333333333333,
+      "calls": 15.961364999999999,
+      "checks": 0.0
+    },
+    "aac95@16": {
+      "p_violation": 1.0,
+      "risk_mean": 0.2721979621542941,
+      "risk_max": 0.27219796215429404,
+      "coverage": 0.1374,
+      "calls": 15.1678,
+      "checks": 0.0
+    },
+    "lp@16": {
+      "p_violation": 0.0,
+      "risk_mean": 0.0,
+      "risk_max": 0.0,
+      "coverage": 0.0,
+      "calls": 16.0,
+      "checks": 0.0
+    },
+    "hyb@2": {
+      "p_violation": 0.0,
+      "risk_mean": 0.007117213098618708,
+      "risk_max": 0.17706919945725916,
+      "coverage": 0.006548000000000001,
+      "calls": 1.9960236666666666,
+      "checks": 1.9960236666666666
+    },
+    "hyb@3": {
+      "p_violation": 0.006666666666666667,
+      "risk_mean": 0.02715525572844572,
+      "risk_max": 0.3268416596104996,
+      "coverage": 0.03075,
+      "calls": 2.962213333333333,
+      "checks": 2.9608453333333333
+    },
+    "hyb@4": {
+      "p_violation": 0.043333333333333335,
+      "risk_mean": 0.04279763317091313,
+      "risk_max": 0.2673350041771094,
+      "coverage": 0.05293866666666666,
+      "calls": 3.900883666666667,
+      "checks": 3.897599666666667
+    },
+    "hyb@6": {
+      "p_violation": 0.06333333333333334,
+      "risk_mean": 0.051659811217820595,
+      "risk_max": 0.33217391304347826,
+      "coverage": 0.07242666666666665,
+      "calls": 5.764630333333333,
+      "checks": 5.759198
+    },
+    "hyb@8": {
+      "p_violation": 0.05333333333333334,
+      "risk_mean": 0.061880730781872964,
+      "risk_max": 0.290889905029898,
+      "coverage": 0.10104466666666667,
+      "calls": 7.5386136666666665,
+      "checks": 7.5322363333333335
+    },
+    "dp@4,0.0": {
+      "p_violation": 0.02,
+      "risk_mean": 0.012288018014397134,
+      "risk_max": 0.3209281961471103,
+      "coverage": 0.012081666666666668,
+      "calls": 0.23476933333333336,
+      "checks": 0.199011
+    },
+    "dp@4,0.01": {
+      "p_violation": 0.013333333333333334,
+      "risk_mean": 0.010940907896181502,
+      "risk_max": 0.28518746158574065,
+      "coverage": 0.010502000000000001,
+      "calls": 0.21578933333333333,
+      "checks": 0.151636
+    },
+    "dp@4,0.03": {
+      "p_violation": 0.013333333333333334,
+      "risk_mean": 0.009022478611332686,
+      "risk_max": 0.2983978638184246,
+      "coverage": 0.008227,
+      "calls": 0.16394299999999998,
+      "checks": 0.10863766666666666
+    }
+  },
+  "gains": {
+    "vc-lac(calls)": {
+      "gain": 0.06387233333333335,
+      "budget": 3.8767053333333337,
+      "ci95": [
+        0.011989687500000002,
+        0.1394759375
+      ]
+    },
+    "vc-lac(flops)": {
+      "gain": 0.06342833333333335,
+      "budget": 7.659123641741316,
+      "ci95": [
+        0.011989687500000002,
+        0.1394759375
+      ]
+    },
+    "hyb-lac(calls)": {
+      "gain": 0.05293866666666666,
+      "budget": 3.900883666666667,
+      "ci95": [
+        0.0,
+        0.11280125
+      ]
+    },
+    "hyb-lac(flops)": {
+      "gain": 0.05249466666666666,
+      "budget": 7.703688128301835,
+      "ci95": [
+        0.0,
+        0.11280125
+      ]
+    },
+    "hyb-vc(calls)": {
+      "gain": -0.011348362419395963,
+      "budget": 3.900883666666667,
+      "ci95": [
+        -0.056304325476686644,
+        0.003944989177651421
+      ]
+    },
+    "hyb-vc(flops)": {
+      "gain": -0.011320546280147448,
+      "budget": 7.703688128301835,
+      "ci95": [
+        -0.05630241126140881,
+        0.003956330118012555
+      ]
+    },
+    "lac-ac(calls)": {
+      "gain": 0.00046100000000000004,
+      "budget": 15.995558333333332,
+      "ci95": [
+        0.0,
+        0.012811875000000007
+      ]
+    },
+    "aac-lac(calls)": {
+      "gain": 0.006652478816546984,
+      "budget": 15.961364999999999,
+      "ci95": [
+        -0.0010174999999999997,
+        0.043210000000000005
+      ]
+    },
+    "vc-ac(flops)": {
+      "gain": 0.06387233333333335,
+      "budget": 7.659123641741316,
+      "ci95": [
+        0.011989687500000002,
+        0.1394759375
+      ]
+    },
+    "lp-lac(calls)": {
+      "gain": -0.00046100000000000004,
+      "budget": 15.995558333333332,
+      "ci95": [
+        -0.012811875,
+        0.0
+      ]
+    }
+  },
+  "break_even": {
+    "vc": {
+      "rho_star": Infinity,
+      "ci95": [
+        -1.0,
+        Infinity
+      ],
+      "median": Infinity,
+      "censored": 0.96
+    },
+    "hyb": {
+      "rho_star": Infinity,
+      "ci95": [
+        -1.0,
+        Infinity
+      ],
+      "median": Infinity,
+      "censored": 0.8933333333333333
+    }
+  },
+  "replicates": {
+    "validity": 300,
+    "outer": 150,
+    "inner": 8
+  }
+}

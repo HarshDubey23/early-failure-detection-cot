@@ -17,10 +17,10 @@
 | s2_qwen14b_sky | 0.74 | pass / pass / pass | +0.317 [+0.215, +0.414] | +0.260 [+0.152, +0.362] | pass (0.000) | +0.094 [+0.059, +0.129] | -0.069 [-0.110, -0.036] | fail | pass (0.000) |
 | s3_llama8b_qprm | 0.47 | pass / pass / pass | +0.321 [+0.205, +0.442] | +0.160 [+0.057, +0.271] | pass (0.073) | +0.112 [+0.024, +0.212] | -0.049 [-0.079, -0.011] | fail | pass (0.083) |
 | s3_llama8b_sky | 0.47 | pass / pass / pass | +0.269 [+0.167, +0.386] | +0.209 [+0.120, +0.320] | pass (0.073) | +0.160 [+0.095, +0.246] | -0.046 [-0.084, -0.003] | fail | pass (0.063) |
-| s4_mistral7b_qprm | pending | | | | | | | | | |
-| s4_mistral7b_sky | pending | | | | | | | | | |
+| s4_mistral7b_qprm | 0.13 | pass / pass / pass | +0.064 [+0.012, +0.139] | +0.063 [+0.012, +0.139] | pass (0.003) | +0.052 [+0.000, +0.113] | -0.011 [-0.056, +0.004] | fail | pass (0.063) |
+| s4_mistral7b_sky | 0.13 | fail / fail / pass | +0.032 [+0.000, +0.109] | +0.032 [+0.000, +0.109] | pass (0.003) | +0.025 [+0.000, +0.099] | -0.007 [-0.043, +0.018] | fail | pass (0.057) |
 
 Decision rule (amendments 7/9/10: H17' on at least two thirds of the registered pairs; missing pairs are reported, not counted as passes):
-- scale-up (amendment 10): 5/7 analysed pass (9 registered, 2 pending); rule met among analysed pairs
-- pooled: scale-up + G2-G4 registered: 8/12 analysed pass (14 registered, 2 pending); rule met among analysed pairs
-- sensitivity: pooled + G2-G4 Skywork (deviation): 12/17 analysed pass (19 registered, 2 pending); rule met among analysed pairs
+- scale-up (amendment 10): 6/9 analysed pass (9 registered, 0 pending); rule met
+- pooled: scale-up + G2-G4 registered: 9/14 analysed pass (14 registered, 0 pending); rule not met
+- sensitivity: pooled + G2-G4 Skywork (deviation): 13/19 analysed pass (19 registered, 0 pending); rule met

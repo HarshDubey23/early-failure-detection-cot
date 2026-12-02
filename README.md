@@ -1,4 +1,128 @@
-# Errors Are Not Choke Points
+# Calibrate the Loop, Not the Answer
+
+### Risk control for generate–verify–retry loops: when is a checker worth its cost?
+
+**Harsh Dubey, Harshit Saini, Prashant Jain, Himanshu Kumar, Gaurav Kaushal, Rohit Chaudhary**
+· Dept. of CSE (AI&ML), KIET Group of Institutions ·
+[Paper (PDF)](paper2/main.pdf) · [arXiv source](paper2/arxiv_paper2.zip) ·
+[Lab notebook](results/EXPERIMENTS_2026-11-28.md) · [Pre-registration](results/live_hotpot/PREREGISTRATION.md) ·
+[Earlier study](#companion-study-errors-are-not-choke-points)
+
+![Python 3.13](https://img.shields.io/badge/python-3.13-blue)
+![License: MIT](https://img.shields.io/badge/license-MIT-green)
+![CI](https://github.com/HarshDubey23/early-failure-detection-cot/actions/workflows/ci.yml/badge.svg)
+![preregistered](https://img.shields.io/badge/claims-preregistered%20%2F%20exploratory%20labelled-8a2be2)
+[![XERJ Corpus Hub](https://img.shields.io/badge/XERJ-Corpus%20Hub-0b7285)](https://hub.xerj.org/corpus/harshdubey23--early-failure-detection-cot)
+
+## The finding in 30 seconds
+
+Many LLM systems retry a generation until a checker (a process reward model, an LLM judge or a
+hallucination detector) accepts it. We studied how to make such a loop keep a promised error rate,
+and whether the checker is worth what it costs.
+
+- **Calibrating the checker on first answers breaks the promise inside a loop.** Each retry is
+  another chance for a wrong answer to slip through (*retry inflation*). With a PRM on MATH-500 at an
+  error budget of ε = 0.2, the delivered risk exceeds the budget in **54%** of calibration draws (up to
+  86.5% on pre-registered runs; 12.5–36.5% on RAGTruth).
+- **Calibrating the loop fixes it.** One threshold set by Learn-then-Test on the answers the loop
+  actually delivers holds the budget in every run.
+- **Checkers save generator calls, not compute.** Against checker-free self-consistency tuned the
+  same way, a checker-gated loop wins clearly at matched calls. At matched FLOPs it wins on 9 of 14
+  pre-registered pairs: our two-thirds criterion is met on the 9 scale-up pairs (6/9) but **not** on
+  all 14 pooled. Whether a checker pays depends on its relative cost and the task: free unit tests on
+  code pay off (+0.40); maths PRMs used on code do not.
+- **Theory.** A Lagrangian dynamic programme characterises the optimal risk-controlled retry policy:
+  threshold the posterior error probability at a history-dependent bar. Neither a single bar nor
+  per-attempt bars are optimal in general (worked example verified by LP and brute force).
+
+Every risk is measured exactly on a finite population of questions and sample orders. The
+experiments were pre-registered, and every failed hypothesis is reported.
+
+![Retry inflation](results/figures/paper2_fig1_inflation.png)
+
+*Wrong answers among checker passes: first attempt vs a retry after a rejection. The retry is
+consistently worse, so a threshold tuned on first answers overshoots inside the loop.*
+
+## What was tested
+
+| Domain | Generators | Checkers | Runs |
+|---|---|---|---|
+| Maths (MATH-500, GSM8K, OlympiadBench) | Qwen2.5-1.5B/7B/14B-AWQ, Qwen2.5-Math-1.5B, Phi-3.5-mini, SmolLM2-1.7B, Llama-3.1-8B, Mistral-7B | Qwen2.5-Math-PRM-7B, Skywork-PRM-1.5B, Math-Shepherd, LLM judge | exploratory + confirmatory G2–G4 + scale-up S2–S4 |
+| Code (HumanEval+/MBPP+) | Qwen2.5-Coder-7B | unit tests, both PRMs (out of domain) | scale-up S1 |
+| RAG (RAGTruth, HotpotQA) | Qwen2.5-7B, Phi-3.5-mini | LettuceDetect | exploratory |
+
+Rules compared: single first-answer bar, loop-level bar (Learn-then-Test), per-attempt bars,
+value-conditioned loop, checker-free share loop, learned checker-free loop, hybrid, and
+risk-controlled majority voting. Results are compared at matched generator calls and at matched
+FLOPs, including the checker's own cost.
+
+![Answered share against compute](results/figures/paper2_fig3_cost.png)
+
+## Honest scorecard (pre-registered)
+
+| Claim | Outcome |
+|---|---|
+| Retry inflation present in every run | supported |
+| First-answer bar breaks the budget; loop-level bar holds it | supported |
+| Checker loop beats checker-free loop at matched calls | supported |
+| Checker loop beats checker-free loop at matched FLOPs, scale-up (≥ 2/3 of pairs) | met, 6/9 (5/8 without a near-degenerate pair) |
+| Same, all 14 confirmatory pairs pooled | **not met**, 9/14 |
+| Hybrid policy beats both | **failed**, 0/9 |
+| Learned checker-free loop stays valid on code | **failed** (violation rate 0.117 against a 0.10 limit) |
+
+Full record, with amendments and errata: [`results/live_hotpot/PREREGISTRATION.md`](results/live_hotpot/PREREGISTRATION.md).
+
+## Use it: a calibrated retry guard
+
+```python
+from choke import Guard
+
+guard = Guard(models={"main": my_llm},            # name -> callable(prompt) -> text
+              verify=my_checker,                   # callable(prompt, text) -> risk in [0, 1]
+              calibration="app/car.json",          # bars written by scripts/74_car.py
+              budget=0.15)
+result = guard.run("What is 17 * 23?")             # delivers an answer or abstains
+```
+
+The guard's certificate states only the risk it was calibrated for; `adapt()` (a label-free bar for
+a new generator) is a heuristic and is flagged as uncovered.
+
+## Reproduce
+
+```bash
+python -m pip install -r requirements.txt
+python scripts/88_example_dp.py          # worked example of the optimal-policy theorem (CPU, seconds)
+python scripts/84_hypotheses.py          # every pre-registered hypothesis from committed results
+python scripts/80_paper2_figures.py cc   # figures and tables of the paper
+```
+
+| Script | What it does |
+|---|---|
+| `scripts/81_certified_consistency.py` | all acceptance rules on one run's samples; validity and coverage (CPU, ~1 h per run) |
+| `scripts/82_token_cost.py` | FLOPs ratios of checker vs generator |
+| `scripts/83_inflation_new_runs.py` | retry inflation per run |
+| `scripts/85_loop_baselines.py`, `scripts/87_hybrid.py` | checker-free loops and the hybrid |
+| `scripts/kaggle_cc/` | the GPU runs (free Kaggle T4s), one folder per run |
+
+Raw sample files are large and are not committed (`data/` is ignored); summaries are in `results/`.
+
+## Citation
+
+```bibtex
+@misc{dubey2026calibrateloop,
+  title        = {Calibrate the Loop, Not the Answer: A Diagnostic Study of Risk Control in
+                  Generate--Verify--Retry Loops},
+  author       = {Dubey, Harsh and Saini, Harshit and Jain, Prashant and Kumar, Himanshu and
+                  Kaushal, Gaurav and Chaudhary, Rohit},
+  year         = {2026},
+  howpublished = {\url{https://github.com/HarshDubey23/early-failure-detection-cot}},
+  note         = {Dept. of CSE (AI\&ML), KIET Group of Institutions, Ghaziabad, India}
+}
+```
+
+---
+
+# Companion study: Errors Are Not Choke Points
 
 ### Where LLM reasoning failures are actually decided, and why restart is hard to beat
 
@@ -7,11 +131,6 @@
 [The research story (PDF)](docs/story/story.pdf) ·
 [ChokeBench](#chokebench-v1-a-new-benchmark-and-evaluation-protocol) · [ChokeBench on Hugging Face](https://huggingface.co/datasets/Harsharhs/ChokeBench) · [Reproduce](#reproduce-every-number)
 
-![Python 3.13](https://img.shields.io/badge/python-3.13-blue)
-![License: MIT](https://img.shields.io/badge/license-MIT-green)
-![CI](https://github.com/HarshDubey23/early-failure-detection-cot/actions/workflows/ci.yml/badge.svg)
-![preregistered](https://img.shields.io/badge/claims-preregistered%20%2F%20exploratory%20labelled-8a2be2)
-[![XERJ Corpus Hub](https://img.shields.io/badge/XERJ-Corpus%20Hub-0b7285)](https://hub.xerj.org/corpus/harshdubey23--early-failure-detection-cot)
 
 > Selected for the [XERJ Corpus Hub](https://hub.xerj.org/corpus/harshdubey23--early-failure-detection-cot), which lists this repository as a reference for AI agents.
 

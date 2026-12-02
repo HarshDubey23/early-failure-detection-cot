@@ -513,3 +513,6 @@ set. Per pair over the 14 registered: 9 wins, interval including 0 on 3 (G3 7B, 
 Qwen-1.5B, S1/sky).
 Stage 81 (S1-S3; S4 still running at 00:15Z): H5 0/7, H6 1/7 (S3/sky), H7 6/7 (S3/qprm 0.105), H11 2/7 (S3 x2), H12
 4/4 in scope (S2, S3), also on S1/qprm outside scope.
+S4 stage 81 (both PRMs, started 00:08-00:09Z) was killed by an environment reset before finishing (no output;
+processes gone at 05:17Z). Not rerun this round; S4's H5-H7, H11, H12 are pending and the paper says so. Stages 85/87
+(H16'-H20, the decision rules) are complete for all nine pairs.

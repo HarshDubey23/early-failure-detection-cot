@@ -498,3 +498,18 @@ Accuracies after answer grouping: S1 0.741 (code), S2 0.739/0.74, S3 0.47; none 
 Share-loop H16-H18 (amendments 7/8): pass on S2, S3 and S1/ut; H16/H17 fail on S1/qprm and S1/sky.
 Descriptive split of S1 (no separate stage 85/87 runs; compute): HumanEval+ 163 tasks, accuracy 0.843, pass@16 0.939,
 unit-test pass precision 0.955, recall 0.995; MBPP+ 378 tasks, 0.704, 0.868, 0.844, 0.987.
+
+### Confirmatory results, S4, and the amendment-10 decision rules
+- S4 Mistral-7B / qprm (rho 0.98): H16' = H17' +0.064/+0.063 [+0.01, +0.14] pass; H18' pass (0.003); H19 fail; H20
+  pass (0.063). Nearly degenerate: at eps 0.2 no learned free loop certifies anything (coverage 0 at every Kmax; aac
+  0.007), VC-loop@4 answers 0.064; rho* censored (96%).
+- S4 / sky (rho 0.19): H16' = H17' +0.032 [+0.000, +0.109] fail (lower bound not above 0); H18' pass; H19 fail; H20 pass.
+Summary over the nine pairs: H16' 6/9, H17' 6/9 (S1/ut, S2 x2, S3 x2, S4/qprm), H18' 6/9 (fails on the three S1 pairs,
+0.117), H19 0/9, H20 9/9, H21 pass.
+Decision rule (amendments 7/9/10, two thirds of pairs on H17'): (1) scale-up 6/9 = exactly 2/3: met. (2) pooled with
+G2-G4's five registered Qwen-PRM pairs: 9/14 = 0.64: not met. Sensitivity adding the five G2-G4 Skywork pairs
+(deviation): 13/19 = 0.68. The paper claims a matched-FLOPs win on the scale-up set as registered and not on the pooled
+set. Per pair over the 14 registered: 9 wins, interval including 0 on 3 (G3 7B, S1/qprm, S4/sky), below 0 on 2 (G2
+Qwen-1.5B, S1/sky).
+Stage 81 (S1-S3; S4 still running at 00:15Z): H5 0/7, H6 1/7 (S3/sky), H7 6/7 (S3/qprm 0.105), H11 2/7 (S3 x2), H12
+4/4 in scope (S2, S3), also on S1/qprm outside scope.

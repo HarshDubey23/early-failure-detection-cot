@@ -38,10 +38,11 @@ calibration draws at $\varepsilon=0.2$ (up to 86.5\% on pre-registered runs and 
 but systematically, because of retry inflation. Calibrating one threshold on the answers the loop actually delivers
 (Learn-then-Test applied to the loop) holds the budget in every run. We then ask whether the checker is worth its
 cost. Against a checker-free self-consistency loop tuned in the same way, a PRM- or judge-gated loop saves generator
-calls ($+0.25$ to $+0.37$ answered at matched calls on all five pre-registered confirmatory pairs), but at matched
-FLOPs the checker loop answers less on six of eight unsaturated exploratory pairs and more on none; on the
-confirmatory pairs a 7B PRM wins on three, ties on one and loses on one, below our registered criterion for claiming a
-win. We also characterise optimal risk-controlled retry policies with a Lagrangian dynamic programme: the optimal rule
+calls, but at matched FLOPs the checker loop answers less on six of eight unsaturated exploratory pairs and more on
+none. On 14 pre-registered confirmatory pairs (math with Qwen, Phi, Llama and Mistral generators up to 14B; code with
+unit tests) the checker wins at matched FLOPs on nine. Our two-thirds criterion is met on the nine scale-up pairs
+(6/9, a free unit-test checker among them) but not on all 14 pooled (9/14), so whether a checker pays depends on its
+relative cost and the task. We also characterise optimal risk-controlled retry policies with a Lagrangian dynamic programme: the optimal rule
 thresholds the posterior error probability at a history-dependent bar, so neither a single bar nor per-attempt bars
 are optimal in general. All risks are measured exactly on a finite population of questions and sample orders; the
 experiments were pre-registered and every failed hypothesis is reported. Code and data:
@@ -63,7 +64,8 @@ measured exactly on a finite population, the checker-free baselines are calibrat
 compute is counted in FLOPs from token counts, and the evidence includes four pre-registered runs R1--R4 with seven
 run/checker pairs (Qwen2.5-7B and deepseek-math-7b on MATH-500, Qwen2.5-1.5B and Qwen2.5-Math-1.5B on GSM8K, each with a
 PRM and, where it ran, an LLM judge; R1 was launched before its registration was written, though none of its output
-had been seen, \S\ref{sec:data}) and five confirmatory pairs G2--G4.
+had been seen, \S\ref{sec:data}), five confirmatory pairs G2--G4 and nine pre-registered scale-up pairs S1--S4 (code
+with unit tests; Qwen2.5-14B, Llama-3.1-8B and Mistral-7B on MATH-500).
 What survives is diagnostic:
 \begin{itemize}
 \item \textbf{Single-bar thresholds break in retry loops} (\S\ref{sec:attempt}), under the exact check, on math and on
@@ -79,7 +81,10 @@ fixed share score, adaptive consistency \cite{aggarwal2023}, and a learned agree
 checker's), checker rules win at matched generator calls only where they let the loop stop after one sample, and on
 the exploratory runs lose or tie at matched FLOPs; the break-even checker cost is below the actual one everywhere.
 On the five registered confirmatory pairs (\S\ref{sec:gconf}), Qwen2.5-Math-PRM-7B wins at matched FLOPs on three,
-ties on one and loses on one, below the pre-registered two-thirds criterion. Post hoc, it won where the free loop's
+ties on one and loses on one, below the pre-registered two-thirds criterion. On the scale-up (\S\ref{sec:scale}) a
+checker wins on six of nine pairs, exactly meeting the criterion there (with unit tests, which cost no accelerator
+FLOPs, by $+0.40$; one of the six is nearly degenerate), and loses with out-of-domain PRMs on code; pooled over all 14
+registered pairs it wins on nine, short of two thirds. Post hoc, it won where the free loop's
 coverage saturated below the checker loop's; this is consistent with the value-of-continuation view of
 Thm.~\ref{thm:dp}, but it is an exploratory reading of five pairs, not a test or a consequence of the theorem.
 Large checker gains at matched generator calls appear only against a weak, randomised vote baseline
@@ -400,13 +405,16 @@ pass@32 0.866, and G4 accuracy 0.399, pass@8 0.619, had been computed without a 
 this paper in the project's public repository, commit a17ce67).
 The Skywork pairs were re-scored in this round after a memory fix, a deviation from the registered treatment of
 failed runs (\S\ref{sec:gconf}).
-\textbf{Scale-up (amendment 10, pre-registered, running).} Committed before any of its runs was launched: Qwen2.5-Coder-7B
-on HumanEval+ and MBPP+ (16 programs per task; label = all EvalPlus \cite{evalplus} tests pass; an exact, nearly free checker = the
-original base tests; answer classes from outputs on the test inputs), and Qwen2.5-14B-Instruct-AWQ, Llama-3.1-8B-Instruct
-and Mistral-7B-Instruct-v0.3 on MATH-500 (16 samples), each with both PRMs; H16$'$--H20 and the same decision rules,
-plus H21 (with the exact checker, VC-loop beats the free loop at matched FLOPs). The first launches failed before
-generating (an environment error, fixed and relaunched); no output of these runs exists at the time of writing, and
-they will be reported in a revision whatever their outcome.
+\textbf{Scale-up S1--S4 (amendment 10).} Committed before any of its runs was launched: Qwen2.5-Coder-7B
+on HumanEval+ and MBPP+ (S1; 541 tasks, 16 programs per task; label = all EvalPlus \cite{evalplus} tests pass; an exact
+checker with no accelerator cost = the original base tests; answer classes from the programs' outputs on the test inputs),
+and Qwen2.5-14B-Instruct-AWQ (S2), Llama-3.1-8B-Instruct (S3) and Mistral-7B-Instruct-v0.3 (S4) on MATH-500 (16
+samples, at most 1{,}024 new tokens), each with both PRMs; H16$'$--H20 and the same decision rules, plus H21 (with the
+exact checker, VC-loop beats the free loop at matched FLOPs). The first launches failed before generating (an
+environment error, fixed and relaunched before any output existed). All four completed; every file was checked before
+analysis (row counts, 16 samples per problem, both PRM scores present and non-degenerate, no encoding damage, and a
+hand comparison of 30 math labels with the gold answers and a local re-run of the code grading on 15 programs, all
+agreeing; \S\ref{sec:scale}).
 \textbf{R4 repair.} R4's stored solutions turned out to be byte-level encoded (vLLM returned deepseek-math's raw
 byte-level tokens: spaces as the character U+0120, newlines as U+010A; 3{,}990 of 4{,}000 samples). We decode them, re-extract
 and regrade the answers (72 labels change; accuracy 0.445 $\to$ 0.461) and report R4 with the regraded labels. Its
@@ -700,13 +708,13 @@ draws. The runs in the upper block of Table~\ref{tab:hyb} had been analysed befo
 hybrid's design was tried on R1, R2 and the Qwen2.5-1.5B run before the amendment.
 
 \begin{table*}[t]\centering\small
-\caption{Equal tuning at $\varepsilon=0.2$ (stage 87). Upper block: exploratory runs; lower block: confirmatory pairs
-(\S\ref{sec:gconf}). Coverage (FLOPs in generator calls) of VC-loop
+\caption{Equal tuning at $\varepsilon=0.2$ (stage 87). Upper block: exploratory runs; middle block: confirmatory pairs
+(\S\ref{sec:gconf}); lower block: scale-up (\S\ref{sec:scale}; learned free loop $K_{\max}\le16$). Coverage (FLOPs in generator calls) of VC-loop
 ($K=4$) and the hybrid ($K=4$); best learned free loop over $K_{\max}\le8$, or $\le32$ on G3 (mean generator calls). Gains: coverage
 difference at the lower of the two budgets on interpolated frontiers, 95\% interval over question resamples; bold
 excludes 0. $\rho^\star$: break-even checker cost of VC-loop against the learned free loop, bootstrap 95\% interval
 ($\infty$: censored at the sample cap), with the FLOPs ratio $\rho$. $^\dagger$R4's checker scored corrupted text.
-Skywork rows: re-scored after the registered run crashed (deviation).}
+G2--G4 Skywork rows: re-scored after the registered run crashed (deviation).}
 \label{tab:hyb}
 \setlength{\tabcolsep}{2.5pt}
 \resizebox{\textwidth}{!}{\begin{tabular}{lccccccccc}\toprule
@@ -733,6 +741,16 @@ G3 Qwen2.5-7B n32 / Qwen PRM & 0.73 & 0.894 (3.0) & 0.843 (3.3) & 0.912 (5.4) & 
 G3 Qwen2.5-7B n32 / Skywork PRM & 0.73 & 0.864 (1.9) & 0.804 (2.2) & 0.912 (5.4) & \textbf{$+0.305$ [$+0.20$, $+0.41$]} & \textbf{$+0.194$ [$+0.09$, $+0.31$]} & $+0.021$ [$-0.02$, $+0.06$] & \textbf{$-0.072$ [$-0.11$, $-0.04$]} & +0.61 [+0.37, +0.97] (0.20)\\
 G4 Qwen2.5-7B Olympiad / Qwen PRM & 0.40 & 0.380 (6.3) & 0.356 (6.6) & 0.240 (7.3) & \textbf{$+0.342$ [$+0.22$, $+0.43$]} & \textbf{$+0.168$ [$+0.07$, $+0.27$]} & \textbf{$+0.133$ [$+0.05$, $+0.24$]} & \textbf{$-0.027$ [$-0.06$, $-0.00$]} & $\infty$ [$\infty$, $\infty$] (0.99)\\
 G4 Qwen2.5-7B Olympiad / Skywork PRM & 0.40 & 0.280 (4.0) & 0.255 (4.1) & 0.240 (7.3) & \textbf{$+0.229$ [$+0.12$, $+0.34$]} & \textbf{$+0.183$ [$+0.05$, $+0.32$]} & \textbf{$+0.151$ [$+0.04$, $+0.26$]} & $-0.026$ [$-0.07$, $+0.01$] & $\infty$ [+0.37, $\infty$] (0.20)\\
+\midrule
+S1 Qwen2.5-Coder-7B code / unit tests & 0.74 & 0.896 (1.6) & 0.858 (2.1) & 0.847 (4.1) & \textbf{$+0.403$ [$+0.18$, $+0.64$]} & \textbf{$+0.403$ [$+0.18$, $+0.64$]} & \textbf{$+0.223$ [$+0.05$, $+0.48$]} & \textbf{$-0.067$ [$-0.15$, $-0.01$]} & $\infty$ [+0.57, $\infty$] (0.00)\\
+S1 Qwen2.5-Coder-7B code / Qwen PRM & 0.74 & 0.725 (4.3) & 0.720 (4.3) & 0.847 (4.1) & $+0.035$ [$-0.32$, $+0.35$] & $-0.122$ [$-0.39$, $+0.02$] & $-0.128$ [$-0.36$, $+0.01$] & $-0.005$ [$-0.05$, $+0.08$] & +0.04 [-0.46, $\infty$] (0.95)\\
+S1 Qwen2.5-Coder-7B code / Skywork PRM & 0.74 & 0.490 (3.5) & 0.481 (3.5) & 0.847 (4.1) & $-0.342$ [$-0.59$, $+0.08$] & \textbf{$-0.354$ [$-0.60$, $-0.01$]} & \textbf{$-0.362$ [$-0.61$, $-0.03$]} & $-0.006$ [$-0.04$, $+0.10$] & -0.46 [-0.88, +0.19] (0.18)\\
+S2 Qwen2.5-14B-AWQ MATH / Qwen PRM & 0.74 & 0.904 (2.2) & 0.860 (2.4) & 0.918 (3.7) & \textbf{$+0.375$ [$+0.30$, $+0.46$]} & \textbf{$+0.095$ [$+0.04$, $+0.21$]} & $-0.007$ [$-0.04$, $+0.04$] & \textbf{$-0.053$ [$-0.09$, $-0.03$]} & +0.96 [+0.65, $\infty$] (0.51)\\
+S2 Qwen2.5-14B-AWQ MATH / Skywork PRM & 0.74 & 0.879 (1.7) & 0.822 (2.0) & 0.918 (3.7) & \textbf{$+0.317$ [$+0.22$, $+0.41$]} & \textbf{$+0.260$ [$+0.15$, $+0.36$]} & \textbf{$+0.094$ [$+0.06$, $+0.13$]} & \textbf{$-0.069$ [$-0.11$, $-0.04$]} & +0.61 [+0.42, +1.14] (0.10)\\
+S3 Llama-3.1-8B MATH / Qwen PRM & 0.47 & 0.615 (4.9) & 0.569 (5.1) & 0.474 (8.0) & \textbf{$+0.321$ [$+0.21$, $+0.44$]} & \textbf{$+0.160$ [$+0.06$, $+0.27$]} & \textbf{$+0.112$ [$+0.02$, $+0.21$]} & \textbf{$-0.049$ [$-0.08$, $-0.01$]} & $\infty$ [$\infty$, $\infty$] (0.97)\\
+S3 Llama-3.1-8B MATH / Skywork PRM & 0.47 & 0.580 (3.1) & 0.540 (3.2) & 0.474 (8.0) & \textbf{$+0.269$ [$+0.17$, $+0.39$]} & \textbf{$+0.209$ [$+0.12$, $+0.32$]} & \textbf{$+0.160$ [$+0.10$, $+0.25$]} & \textbf{$-0.046$ [$-0.08$, $-0.00$]} & $\infty$ [+1.53, $\infty$] (0.19)\\
+S4 Mistral-7B MATH / Qwen PRM & 0.13 & 0.064 (7.7) & 0.053 (7.7) & 0.000 (16.0) & \textbf{$+0.064$ [$+0.01$, $+0.14$]} & \textbf{$+0.063$ [$+0.01$, $+0.14$]} & $+0.052$ [$+0.00$, $+0.11$] & $-0.011$ [$-0.06$, $+0.00$] & $\infty$ [-1.00, $\infty$] (0.98)\\
+S4 Mistral-7B MATH / Skywork PRM & 0.13 & 0.032 (4.7) & 0.025 (4.7) & 0.000 (16.0) & $+0.032$ [$+0.00$, $+0.11$] & $+0.032$ [$+0.00$, $+0.11$] & $+0.025$ [$+0.00$, $+0.10$] & $-0.007$ [$-0.04$, $+0.02$] & $\infty$ [-1.00, $\infty$] (0.19)\\
 %HYBROWS-END
 \bottomrule\end{tabular}}
 \end{table*}
@@ -808,7 +826,7 @@ pairs, below the two-thirds criterion of amendments 7 and 9, so we do not claim 
 adaptive consistency at matched FLOPs. The registered fallback (amendment 7) reads: ``otherwise it states that
 checker-free adaptive consistency is at least as good at equal FLOPs on these runs.'' \emph{Deviation}: we do not make
 that statement, because per pair it would overstate the result: the checker wins on three, ties on one and loses on
-one. H18$'$ and H20 (validity)
+one. Amendment 10 pools these five pairs with the scale-up (\S\ref{sec:scale}). H18$'$ and H20 (validity)
 hold on all five (largest $P(\text{risk}>\varepsilon)$ 0.077 and 0.073). H19 fails on all five: the hybrid is valid but
 answers 0.025--0.059 less than VC-loop at matched FLOPs, intervals excluding 0, so it is a negative result. The share-loop
 hypotheses H16--H18 of amendments 7--8 hold on all five; on G3 and G4 the log-prob loop certifies almost nothing at
@@ -838,7 +856,9 @@ VC-loop ($K=4$) minus the learned free loop at matched generator calls / FLOPs (
 budget, 95\% interval; bold excludes 0); H18$'$: every learned free loop has $P(\text{risk}>\varepsilon)\le0.10$; hybrid
 minus VC-loop at matched FLOPs; H19: hybrid beats both the free loop and VC-loop at matched FLOPs; H20: every hybrid
 has $P(\text{risk}>\varepsilon)\le0.10$. Generator accuracy above 0.85 would flag saturation (none is).
-$^\ddagger$Skywork PRM, re-scored after its registered run crashed: a deviation, outside the decision rule.}
+$^\ddagger$Skywork PRM, re-scored after its registered run crashed: a deviation, outside the decision rule. Lower
+block: scale-up S1--S4 (amendment 10, 16 samples, \S\ref{sec:scale}); on S1 (code) the PRMs are out of domain and
+H17$'$ with unit tests is H21.}
 \label{tab:gconf}
 \setlength{\tabcolsep}{3pt}
 \resizebox{\textwidth}{!}{\begin{tabular}{lcccccccc}\toprule
@@ -854,9 +874,55 @@ G2 Phi-3.5-mini MATH / Skywork PRM$^\ddagger$ & 0.46 & pass / pass / pass & \tex
 G3 Qwen2.5-1.5B n32 / Skywork PRM$^\ddagger$ & 0.53 & pass / pass / pass & \textbf{$+0.242$ [$+0.17$, $+0.36$]} & \textbf{$+0.071$ [$+0.02$, $+0.14$]} & pass & \textbf{$-0.037$ [$-0.07$, $-0.01$]} & fail / pass\\
 G3 Qwen2.5-7B n32 / Skywork PRM$^\ddagger$ & 0.73 & pass / pass / pass & \textbf{$+0.305$ [$+0.20$, $+0.41$]} & \textbf{$+0.194$ [$+0.09$, $+0.31$]} & pass & \textbf{$-0.072$ [$-0.11$, $-0.04$]} & fail / pass\\
 G4 Qwen2.5-7B Olympiad / Skywork PRM$^\ddagger$ & 0.40 & pass / pass / pass & \textbf{$+0.229$ [$+0.12$, $+0.34$]} & \textbf{$+0.183$ [$+0.05$, $+0.32$]} & pass & $-0.026$ [$-0.07$, $+0.01$] & fail / pass\\
+\midrule
+S1 Qwen2.5-Coder-7B code / unit tests & 0.74 & pass / pass / pass & \textbf{$+0.403$ [$+0.18$, $+0.64$]} & \textbf{$+0.403$ [$+0.18$, $+0.64$]} & fail & \textbf{$-0.067$ [$-0.15$, $-0.01$]} & fail / pass\\
+S1 Qwen2.5-Coder-7B code / Qwen PRM & 0.74 & fail / fail / pass & $+0.035$ [$-0.32$, $+0.35$] & $-0.122$ [$-0.39$, $+0.02$] & fail & $-0.005$ [$-0.05$, $+0.08$] & fail / pass\\
+S1 Qwen2.5-Coder-7B code / Skywork PRM & 0.74 & fail / fail / pass & $-0.342$ [$-0.59$, $+0.08$] & \textbf{$-0.354$ [$-0.60$, $-0.01$]} & fail & $-0.006$ [$-0.04$, $+0.10$] & fail / pass\\
+S2 Qwen2.5-14B-AWQ MATH / Qwen PRM & 0.74 & pass / pass / pass & \textbf{$+0.375$ [$+0.30$, $+0.46$]} & \textbf{$+0.095$ [$+0.04$, $+0.21$]} & pass & \textbf{$-0.053$ [$-0.09$, $-0.03$]} & fail / pass\\
+S2 Qwen2.5-14B-AWQ MATH / Skywork PRM & 0.74 & pass / pass / pass & \textbf{$+0.317$ [$+0.22$, $+0.41$]} & \textbf{$+0.260$ [$+0.15$, $+0.36$]} & pass & \textbf{$-0.069$ [$-0.11$, $-0.04$]} & fail / pass\\
+S3 Llama-3.1-8B MATH / Qwen PRM & 0.47 & pass / pass / pass & \textbf{$+0.321$ [$+0.21$, $+0.44$]} & \textbf{$+0.160$ [$+0.06$, $+0.27$]} & pass & \textbf{$-0.049$ [$-0.08$, $-0.01$]} & fail / pass\\
+S3 Llama-3.1-8B MATH / Skywork PRM & 0.47 & pass / pass / pass & \textbf{$+0.269$ [$+0.17$, $+0.39$]} & \textbf{$+0.209$ [$+0.12$, $+0.32$]} & pass & \textbf{$-0.046$ [$-0.08$, $-0.00$]} & fail / pass\\
+S4 Mistral-7B MATH / Qwen PRM & 0.13 & pass / pass / pass & \textbf{$+0.064$ [$+0.01$, $+0.14$]} & \textbf{$+0.063$ [$+0.01$, $+0.14$]} & pass & $-0.011$ [$-0.06$, $+0.00$] & fail / pass\\
+S4 Mistral-7B MATH / Skywork PRM & 0.13 & fail / fail / pass & $+0.032$ [$+0.00$, $+0.11$] & $+0.032$ [$+0.00$, $+0.11$] & pass & $-0.007$ [$-0.04$, $+0.02$] & fail / pass\\
 %GROWS-END
 \bottomrule\end{tabular}}
 \end{table*}
+
+\subsection{Scale-up S1--S4 (amendment 10)}
+\label{sec:scale}
+\textbf{Runs.} All four registered runs completed and are analysed exactly as registered (stages 81, 85 and 87 with 16
+samples; nine pairs). Accuracies after answer grouping: S1 code 0.74 (HumanEval+ 0.84, MBPP+ 0.70), S2 Qwen2.5-14B 0.74,
+S3 Llama-3.1-8B 0.47, S4 Mistral-7B 0.13; none is saturated. FLOPs ratios: Qwen PRM 0.51 (S2, the generator is twice
+its size) and 0.95--0.98 (S1, S3, S4); Skywork PRM 0.10--0.19; unit tests 0 by registration (CPU execution). The
+unit tests are exact on the base tests but not on the label: 12\% of the programs that pass them fail the stricter
+EvalPlus tests. On S1 both PRMs are out of domain, as registered. Every number below is in
+\path{results/certified_consistency/hypotheses_g.md} (Table~\ref{tab:gconf}, lower block; Table~\ref{tab:hyb}).
+
+\textbf{Results.} H21 holds: with the unit-test checker, VC-loop answers $+0.403$ [$+0.18$, $+0.64$] more than the
+learned free loop at matched FLOPs (0.896 at 1.63 calls), so the comparison can favour a checker when the checker is
+free. H17$'$ holds on six of nine pairs: S1 with unit tests, S2 with both PRMs ($+0.095$ [$+0.04$, $+0.21$] at
+$\rho=0.51$; $+0.260$ with the Skywork PRM), S3 with both ($+0.160$ at $\rho=0.97$; $+0.209$) and S4 with the Qwen PRM
+($+0.063$ [$+0.01$, $+0.14$]). S4 is nearly degenerate: at $\varepsilon=0.2$ no checker-free loop certifies anything
+(Mistral-7B is right on 13\% of samples), and VC-loop answers only 6\%; S4 with the Skywork PRM fails narrowly ($+0.032$
+[$+0.000$, $+0.11$]). Both out-of-domain PRMs lose on code ($-0.122$ [$-0.39$, $+0.02$] and $-0.354$ [$-0.60$, $-0.01$]).
+On S2 with the Qwen PRM the free loop does reach VC-loop's coverage, and $\rho^\star=0.96$ [0.65, $\infty$] lies above
+$\rho=0.51$: a checker half the generator's size pays even where agreement keeps improving, as the Skywork PRM did on
+G3 (\S\ref{sec:gconf}). H16$'$ holds on the same six pairs. H18$'$ fails on the three S1 pairs: the learned free loop
+reaches $P(\text{risk}>\varepsilon)=0.117$ on code (300 draws, Monte Carlo standard error about 0.02), within error of
+$\delta$ but a failure of the stated criterion; it holds on the six math pairs. H19 fails on all nine (the hybrid is
+0.005--0.069 behind VC-loop at matched FLOPs, with intervals excluding 0 on five) and H20 holds on all nine (largest 0.083). Stage 81 (H5--H7, H11, H12) on
+S1--S3 (S4's stage 81 had not finished for this version): H5 fails on all seven; H6 holds only on S3 with the Skywork
+PRM; H7 holds on six (not S3 with the Qwen PRM: 0.105); H11 holds on the two S3 pairs; H12 holds on the four math
+pairs (Table~\ref{tab:conf}).
+
+\textbf{Decision rules.} Amendment 10 applies the two-thirds rule (1) to its nine pairs and (2) to these pooled with
+the five registered G2--G4 pairs. (1) H17$'$ passes on 6 of 9, exactly two thirds, so the rule is met; one of the six
+is the nearly degenerate S4 pair, and two of the three failures are the out-of-domain PRMs on code. (2) Pooled, it passes
+on 9 of 14 (0.64), below two thirds, so the rule is not met. Adding the five G2--G4 Skywork pairs (a deviation) gives
+13 of 19 (0.68). We therefore claim that a checker beats an equally tuned checker-free loop at matched FLOPs on the
+scale-up set as registered, and not on the pooled registered set. Per pair, the checker wins (interval above 0) on 9
+of the 14 registered pairs; the interval includes 0 on three (G3 Qwen2.5-7B, S1 with the Qwen PRM, S4 with the Skywork
+PRM) and lies below 0 on two (G2 Qwen2.5-1.5B with 8 samples, S1 with the Skywork PRM).
 
 \subsection{Pre-registered runs}
 \label{sec:conf}
@@ -884,7 +950,8 @@ share with 95\% two-level bootstrap intervals. H5: combo$>$wvote-total; H6: wvot
 (each: interval excludes 0). H7: every registered rule with coverage $>1\%$ at every budget and $k\le4$ has
 $P(\text{risk}>\varepsilon)\le0.10$ (max shown). H12: single bar $P>0.10$ and CAR, VC $\le0.10$. H15: loop rules
 $\le0.10$ and loop$>$CAR. cost: vote at equal FLOPs. acc.: share of correct samples after answer grouping, as in
-Tables~\ref{tab:ac}--\ref{tab:gconf}. Each difference is the mean of the bootstrap replicates; $^{*}$198 of 200
+Tables~\ref{tab:ac}--\ref{tab:gconf}. Middle block: G2--G4 with the Qwen PRM; lower block: scale-up S1--S4
+(\S\ref{sec:scale}; H12 registered for the MATH-500 pairs S2--S4). Each difference is the mean of the bootstrap replicates; $^{*}$198 of 200
 replicates are exactly 0 and 2 are $-1.00$ (the weighted vote certified nothing while the vote certified everything; its fixed-sequence search stopped at its first threshold), so
 the mean lies outside the percentile interval (stage 89).}
 \label{tab:conf}
@@ -905,6 +972,14 @@ G2 Phi-3.5-mini MATH / Qwen PRM & 0.46 & $+0.038$ [$-0.05$, $+0.13$] & \textbf{$
 G3 Qwen2.5-1.5B n32 / Qwen PRM & 0.53 & $+0.018$ [$-0.08$, $+0.10$] & \textbf{$+0.203$ [$+0.03$, $+0.36$]} & \textbf{$+0.251$ [$+0.07$, $+0.38$]} & 0.090 & 0.82 / 0.06 & \textbf{$+0.254$ [$+0.15$, $+0.40$]} & $-0.027$ [$-0.12$, $+0.05$]\\
 G3 Qwen2.5-7B n32 / Qwen PRM & 0.73 & $-0.018$ [$-0.09$, $+0.05$] & \textbf{$+0.097$ [$+0.00$, $+0.18$]} & \textbf{$+0.107$ [$+0.04$, $+0.17$]} & 0.085 & 0.69 / 0.06 & \textbf{$+0.159$ [$+0.05$, $+0.30$]} & $+0.033$ [$-0.05$, $+0.13$]\\
 G4 Qwen2.5-7B Olympiad / Qwen PRM & 0.40 & $+0.342$ [$+0.00$, $+0.51$] & $-0.006$ [$-0.36$, $+0.06$] & \textbf{$+0.356$ [$+0.06$, $+0.49$]} & 0.105 & 0.66 / 0.03 & $+0.224$ [$-0.01$, $+0.48$] & $-0.172$ [$-0.31$, $+0.11$]\\
+\midrule
+S1 Qwen2.5-Coder-7B code / unit tests & 0.74 & $-0.025$ [$-0.21$, $+0.07$] & $+0.114$ [$-0.00$, $+0.24$] & $+0.110$ [$-0.00$, $+0.24$] & 0.085 & 0.00 / 0.00 & $+0.239$ [$+0.00$, $+0.93$] & $+0.114$ [$-0.00$, $+0.24$]\\
+S1 Qwen2.5-Coder-7B code / Qwen PRM & 0.74 & $-0.063$ [$-0.82$, $+0.11$] & $+0.082$ [$-0.02$, $+0.21$] & $-0.043$ [$-0.90$, $+0.23$] & 0.100 & 0.33 / 0.04 & $+0.206$ [$-0.66$, $+0.86$] & $+0.010$ [$-0.07$, $+0.09$]\\
+S1 Qwen2.5-Coder-7B code / Skywork PRM & 0.74 & $-0.243$ [$-0.94$, $+0.09$] & $+0.071$ [$-0.00$, $+0.19$] & $-0.361$ [$-0.91$, $+0.12$] & 0.075 & 0.02 / 0.01 & $+0.003$ [$-0.45$, $+0.30$] & $+0.071$ [$-0.00$, $+0.19$]\\
+S2 Qwen2.5-14B-AWQ MATH / Qwen PRM & 0.74 & $-0.015$ [$-0.09$, $+0.07$] & $+0.079$ [$-0.01$, $+0.16$] & $+0.088$ [$-0.01$, $+0.20$] & 0.095 & 0.71 / 0.07 & \textbf{$+0.168$ [$+0.03$, $+0.29$]} & $+0.051$ [$-0.03$, $+0.17$]\\
+S2 Qwen2.5-14B-AWQ MATH / Skywork PRM & 0.74 & $-0.014$ [$-0.09$, $+0.06$] & $+0.064$ [$-0.01$, $+0.16$] & $+0.051$ [$-0.04$, $+0.15$] & 0.085 & 0.34 / 0.07 & \textbf{$+0.207$ [$+0.02$, $+0.49$]} & $+0.064$ [$-0.01$, $+0.16$]\\
+S3 Llama-3.1-8B MATH / Qwen PRM & 0.47 & $+0.033$ [$-0.07$, $+0.13$] & $+0.201$ [$-0.02$, $+0.34$] & \textbf{$+0.265$ [$+0.06$, $+0.38$]} & 0.105 & 0.62 / 0.02 & \textbf{$+0.307$ [$+0.14$, $+0.64$]} & $+0.062$ [$-0.05$, $+0.21$]\\
+S3 Llama-3.1-8B MATH / Skywork PRM & 0.47 & $-0.012$ [$-0.12$, $+0.10$] & \textbf{$+0.221$ [$+0.02$, $+0.33$]} & \textbf{$+0.239$ [$+0.01$, $+0.35$]} & 0.085 & 0.47 / 0.04 & \textbf{$+0.311$ [$+0.08$, $+0.62$]} & \textbf{$+0.221$ [$+0.02$, $+0.33$]}\\
 %CONFG-END
 \bottomrule\end{tabular}}
 \end{table*}
@@ -943,12 +1018,13 @@ random halves of the RAGTruth sources (calibrate on one, measure on the other) t
 check of stage 74 does not fit in our container's memory and was not rerun). Tests cover all four points.
 
 \section{Limitations}
-The guarantees hold for traffic exchangeable with the calibration data. Our math generators are 1.5--7B models on
-MATH-500, GSM8K and OlympiadBench, and every checker is about as large as the generator or larger: the 1.5B Skywork
+The guarantees hold for traffic exchangeable with the calibration data. Our math generators are 1.5--14B models on
+MATH-500, GSM8K and OlympiadBench, and most checkers are about as large as the generator or larger: the 1.5B Skywork
 PRM, the registered cheap checker, crashed in the registered confirmatory runs and was re-scored afterwards, so its
-pairs are a deviation and outside the decision rule. The confirmatory set is five pairs, all MATH-style problems with
-one checker. The pre-registered scale-up to code with an exact checker and to other model families (amendment 10)
-had not produced output when this paper was written. R4's PRM scores are from
+pairs are a deviation and outside the decision rule. The confirmatory set is 14 registered pairs; code is a single
+run with one generator, its PRMs are out of domain, and its unit-test checker is exact on the base tests but not on
+the stricter label. The scale-up's criterion is met at exactly two thirds, with one nearly degenerate pair (S4); the
+split of S1 into HumanEval+ and MBPP+ is descriptive only (accuracies), not a separate analysis. R4's PRM scores are from
 corrupted input. RAGTruth retries are other generators' answers, not resamples. FLOPs ignore that prefill is faster
 than decoding; we did not measure wall-clock latency, and matched generator calls is our latency proxy under the
 stated assumption that checker prefill is cheap relative to sequential decoding. Interpolated frontier points are
@@ -966,8 +1042,10 @@ thresholds the posterior error probability at a bar that depends on the value of
 when that value is flat and otherwise need not be, nor need per-attempt bars, and any fitted posterior family can be
 certified the same way. Whether the checker is worth its compute depends on the comparator: against an equally tuned
 checker-free loop, a 7B checker saves generator calls but, at matched FLOPs, a well-tuned checker-free loop was as
-good or better on most of our pairs. On the five registered confirmatory pairs the checker won on three, tied on one
-and lost on one, short of the pre-registered criterion for claiming that it wins. Post hoc, the pattern is consistent
+good or better on most of our exploratory pairs. On the 14 registered confirmatory pairs the checker won on nine:
+six of the nine scale-up pairs (meeting the pre-registered criterion there, with a free unit-test checker winning by
+$+0.40$ on code and both PRMs winning on Qwen2.5-14B and Llama-3.1-8B) and three of the five G2--G4 pairs; pooled, nine
+of 14 falls short of the criterion, so we do not claim a general win. Post hoc, the pattern is consistent
 with the theorem's value-of-continuation view (an exploratory reading of five pairs, not implied by
 Thm.~\ref{thm:dp} or Cor.~\ref{cor:voi}): the checker won where agreement had stopped improving below the coverage the
 checker loop reaches (hard problems, weak generators), and where agreement kept improving a checker as large as the

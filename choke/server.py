@@ -29,7 +29,7 @@ from fastapi import FastAPI, Request
 from fastapi.responses import HTMLResponse, JSONResponse, StreamingResponse
 
 from . import risk
-from .guard import Guard, valid_score
+from .guard import Guard, Verification, valid_score
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
@@ -47,11 +47,11 @@ ABSTAIN = "I can't verify an answer to this from the provided sources."
 MAX_DOC_WORDS = 2500        # the detector reads 4,096 tokens
 ADAPT_EVERY, ADAPT_MIN = 50, 100
 
-TRACES: deque = deque(maxlen=200)
+TRACES: deque = deque(maxlen=200)  # Allowlisted metadata only.
+_trace_lock = threading.Lock()
 FIRST_SCORES: list = []     # first-attempt verifier scores of live traffic: label-free drift signal
 ADAPTED: dict = {}          # budget -> first-attempt threshold re-fitted to live traffic
 DRIFT: dict = {}
-_checks: dict = {}          # answer text -> [(sentence, risk)] from its last check
 _det = None
 _lock = threading.Lock()
 
@@ -79,9 +79,8 @@ def says_not_in_source(sentence: str) -> bool:
             and not any(w in s for w in (" but ", "however", " although ", " though ")))
 
 
-def verify(prompt: str, answer: str) -> float | None:
-    """Require complete answer-token coverage; this says nothing about prompt truncation."""
-    _checks.pop(answer, None)
+def verify(prompt: str, answer: str) -> Verification | None:
+    """Return request-local evidence for completely scored answer tokens."""
     if not answer.strip() or is_refusal(answer):
         return None
     spans = sentence_spans(answer)
@@ -102,13 +101,8 @@ def verify(prompt: str, answer: str) -> float | None:
     valid = [valid_score(score) for score in scores]
     if any(score is None for score in valid):
         return None
-    sents = [(answer[a:b].strip(), score) for (a, b), score in zip(spans, valid) if answer[a:b].strip()]
-    if not sents:
-        return None
-    if len(_checks) > 500:
-        _checks.clear()
-    _checks[answer] = sents
-    return max(score for _, score in sents)
+    sents = tuple((answer[a:b].strip(), score) for (a, b), score in zip(spans, valid) if answer[a:b].strip())
+    return Verification(max(score for _, score in sents), sents) if sents else None
 
 
 def generate(model: str, messages: list, params: dict | None = None) -> str:
@@ -178,9 +172,15 @@ def record(source: str, result, t0: float, question: str = "") -> dict:
           "question": question[:300], "status": result.status, "output": result.output,
           "certificate": result.certificate, "ms": int((time.time() - t0) * 1000),
           "attempts": [{"k": i + 1, "model": a.model, "score": (round(a.score, 4) if a.score is not None else None), "threshold": a.threshold,
-                        "accepted": a.accepted, "text": a.output, "sentences": _checks.get(a.output, [])}
+                        "accepted": a.accepted, "text": a.output, "sentences": a.sentences}
                        for i, a in enumerate(result.attempts)]}
-    TRACES.appendleft(tr)
+    # This endpoint has no per-user authentication. Build an explicit allowlist;
+    # raw requested_budget is also caller-controlled and must not be retained.
+    with _trace_lock:
+        TRACES.appendleft({
+            "id": tr["id"], "time": tr["time"], "source": source, "status": result.status,
+            "effective_budget": effective, "ms": tr["ms"], "attempt_count": len(result.attempts),
+        })
     if result.attempts and result.attempts[0].score is not None:
         FIRST_SCORES.append(result.attempts[0].score)
         if len(FIRST_SCORES) >= ADAPT_MIN and len(FIRST_SCORES) % ADAPT_EVERY == 0:
@@ -227,7 +227,7 @@ def chat(body: dict, request: Request):
     content = res.output if res.status == "accepted_uncertified" else ABSTAIN
     model = res.attempts[-1].model if res.attempts else (body.get("model") or next(iter(MODELS), "choke"))
     cid = f"chatcmpl-choke-{tr['id']}"
-    headers = {"X-Choke-Status": res.status, "X-Choke-Trace": tr["id"]}
+    headers = {"X-Choke-Status": res.status, "X-Choke-Trace": tr["id"], "Cache-Control": "no-store"}
     if body.get("stream"):
         def sse():
             for delta, fin in (({"role": "assistant", "content": content}, None), ({}, "stop")):
@@ -261,13 +261,15 @@ def run(body: dict):
     def events():
         if body.get("answer") and not strict:
             ans = str(body["answer"]).strip()
-            s = verify(prompt, ans)
+            verdict = verify(prompt, ans)
+            s = valid_score(verdict.score if isinstance(verdict, Verification) else verdict)
+            sentences = verdict.sentences if isinstance(verdict, Verification) and s is not None else ()
             guard = make_guard(budget, [])
             tau = guard.taus[0] if guard.taus else None
             yield ev("checked", {"score": s, "threshold": tau,
                                  "accepted": s is not None and tau is not None and s < tau,
                                  "covered": False, "requested_budget": guard.requested_budget,
-                                 "effective_budget": guard.budget, "sentences": _checks.get(ans, [])})
+                                 "effective_budget": guard.budget, "sentences": sentences})
             return
         g = make_guard(budget, [{"role": "user", "content": prompt}])
         try:
@@ -278,14 +280,14 @@ def run(body: dict):
                     yield ev("output", x)
                 elif kind == "verdict":
                     yield ev("verdict", {"model": x.model, "score": x.score, "threshold": x.threshold,
-                                         "accepted": x.accepted, "sentences": _checks.get(x.output, [])})
+                                         "accepted": x.accepted, "sentences": x.sentences})
                 else:
                     tr = record("console", x, t0, q)
                     yield ev("result", {"trace": tr})
         except RuntimeError as e:
             yield ev("error", {"message": str(e)})
 
-    return StreamingResponse(events(), media_type="text/event-stream")
+    return StreamingResponse(events(), media_type="text/event-stream", headers={"Cache-Control": "no-store"})
 
 
 @app.get("/choke/evidence")
@@ -311,7 +313,8 @@ def evidence():
 
 @app.get("/choke/traces")
 def traces():
-    return list(TRACES)
+    with _trace_lock:
+        return list(TRACES)
 
 
 @app.get("/choke/config")

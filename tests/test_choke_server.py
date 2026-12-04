@@ -59,7 +59,7 @@ def test_a_refusal_sentence_does_not_hide_a_claim_next_to_it(monkeypatch):
             return {"sent_scores": [0.9, 0.95], "score_complete": True, "covered_chars": len(answer)}               # the detector flags both sentences
     monkeypatch.setattr(server, "detector", lambda: Det())
     risk = server.verify("doc", "The document does not mention the cost. It was designed by M. Visvesvaraya.")
-    assert risk == 0.95                                        # both sentences must really be scored
+    assert risk is not None and risk.score == 0.95                                        # both sentences must really be scored
 
 
 def _strict_client(monkeypatch):

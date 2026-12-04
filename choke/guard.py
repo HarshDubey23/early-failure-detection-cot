@@ -16,6 +16,13 @@ import numpy as np
 from . import risk
 
 
+@dataclass(frozen=True)
+class Verification:
+    """A score and optional evidence from this exact prompt/answer verification."""
+    score: float
+    sentences: tuple[tuple[str, float], ...] = ()
+
+
 @dataclass
 class Attempt:
     model: str
@@ -23,6 +30,7 @@ class Attempt:
     score: float | None   # absent when a usable verifier score was unavailable
     threshold: float
     accepted: bool
+    sentences: tuple[tuple[str, float], ...] = ()
 
 
 @dataclass
@@ -46,7 +54,7 @@ def valid_score(value) -> float | None:
 
 class Guard:
     """models: name -> callable(prompt) -> text, in order of preference.
-    verify: callable(prompt, text) -> risk score in [0, 1] or None.
+    verify: callable(prompt, text) -> risk in [0, 1], a Verification receipt, or None.
     calibration: dict or path to the JSON written by scripts/74_car.py (one loop-level bar per budget,
     stored as a per-attempt list; per-attempt bars also work).
     order: "calibrated" (default; uniformly random model order, as calibration) or "decorrelated" (the fallback least
@@ -117,9 +125,15 @@ class Guard:
             if not isinstance(out, str):
                 out = ""
             yield "output", {"k": k + 1, "text": out}
-            s = valid_score(self.verify(prompt, out)) if out.strip() else None
+            verdict = self.verify(prompt, out) if out.strip() else None
+            if isinstance(verdict, Verification):
+                s = valid_score(verdict.score)
+                sentences = verdict.sentences if s is not None else ()
+            else:
+                s = valid_score(verdict)
+                sentences = ()
             accepted = s is not None and s < tau
-            log.append(Attempt(name, out, s, tau, accepted))
+            log.append(Attempt(name, out, s, tau, accepted, sentences))
             tried.append(name)
             yield "verdict", log[-1]
             if accepted:

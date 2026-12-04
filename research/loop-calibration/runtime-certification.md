@@ -16,3 +16,7 @@ A demo verifier pass can be delivered as `accepted_uncertified`; it is not a cer
 4. Fail closed when relevant scope is unverified or stale. A matching configuration is necessary but does not establish that future inputs follow the calibration population. Use drift monitoring to suspend coverage, not silently adapt under the old certificate.
 
 No offline replay or stubbed API test replaces any of these requirements.
+
+## Trace handling
+
+Detailed verifier evidence belongs to the request and the particular attempt that produced it, not to the answer string. Identical answer text can be judged differently against different sources. The live response may include its own diagnostic text; the recent-traffic endpoint lists only operational metadata, not historical questions, model outputs, or sentence evidence. The demo is not an authenticated multi-tenant service. Do not expose it as one without access controls.

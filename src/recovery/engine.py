@@ -14,6 +14,7 @@ HOW:  vLLM settings follow the ones that worked on Kaggle's 2x T4 in Runs A-C: f
 from __future__ import annotations
 
 import hashlib
+import math
 import random
 import re
 import time
@@ -176,7 +177,7 @@ class LettuceDetector:
             todo = [i for i in idx if rows[i]["text"].strip()]
             for i in idx:
                 if not rows[i]["text"].strip():
-                    out[i] = {"sent_scores": [], "spans": [], "n_sent": 0}
+                    out[i] = {"sent_scores": [], "spans": [], "n_sent": 0, "score_complete": False}
             if not todo:
                 continue
             prompts, answers = [rows[i]["prompt"] for i in todo], [rows[i]["text"] for i in todo]
@@ -202,16 +203,29 @@ class LettuceDetector:
 
 def token_probs_to_sentences(response: str, toks: list, thr: float = 0.5) -> dict:
     """toks: (char start, char end, P(hallucinated)) for answer tokens. Sentence score = max token
-    probability inside it; spans = maximal runs of tokens with probability >= thr."""
+    probability inside it; spans = maximal runs of tokens with probability >= thr.
+
+    score_complete is a conservative runtime receipt: each non-whitespace response character must
+    be covered by a valid scored token assigned to its sentence. Missing tokens are not evidence of
+    low risk. Legacy score values are preserved for archived analyses. This flag does not check
+    whether the source prompt was truncated or whether the prediction is correct.
+    """
     sents = sentence_spans(response)
     scores = [0.0] * len(sents)
+    covered = bytearray(len(response))
+    offsets_valid = True
     for a, b, p in toks:
+        valid = 0 <= a < b <= len(response) and math.isfinite(p) and 0 <= p <= 1
+        offsets_valid &= valid
         # a token belongs to the sentence holding its first visible character: " It" starts on the space that
         # ends the previous sentence, and must not pass its score back to it
         a = a + len(response[a:b]) - len(response[a:b].lstrip())
         for j, (s, e) in enumerate(sents):
             if s <= a < e:
                 scores[j] = max(scores[j], p)
+                if valid:
+                    end = min(b, e)  # a crossing token cannot cover the next sentence's score.
+                    covered[a:end] = b"\x01" * (end - a)
                 break
     spans, cur = [], None
     for a, b, p in toks:
@@ -226,7 +240,9 @@ def token_probs_to_sentences(response: str, toks: list, thr: float = 0.5) -> dic
     for sp in spans:
         sp["confidence"] = round(sp["confidence"], 4)
     return {"sent_scores": [round(x, 4) for x in scores], "spans": spans, "n_sent": len(sents),
-            "covered_chars": max([b for _, b, _ in toks] or [0])}
+            "covered_chars": max([b for _, b, _ in toks] or [0]),
+            "score_complete": bool(sents) and offsets_valid
+            and all(scored or char.isspace() for char, scored in zip(response, covered))}
 
 
 def spans_to_sentences(response: str, spans: list) -> dict:

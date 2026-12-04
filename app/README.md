@@ -11,28 +11,36 @@ license: mit
 
 # Grounded Answer
 
-Ask a question about your own document. The answer is checked sentence by sentence against the
-document (LettuceDetect); unsupported answers are retried, trimmed or declined. The strictness
-setting is a hallucination budget calibrated on human-labelled RAGTruth answers
-(`scripts/71_risk_control.py`).
+This legacy research demo drafts answers to questions about a document and uses LettuceDetect to
+flag sentences. A low score means the detector did not flag the sentence at the chosen cutoff. It
+does **not** establish that the sentence is true, complete, or supported by the document. Missing,
+invalid, or incomplete detector results do not pass the screen.
+
+The strictness options set historical score cutoffs from the RAGTruth experiment
+(`scripts/71_risk_control.py`); they are not target or guaranteed hallucination rates for this
+app, endpoint, retry count, or user document. “Ask” screens drafts across the configured model
+chain and may show an excerpt that omits flagged sentences after retries. Trimming changes the
+response policy and may change meaning; the trimmed output is **not calibrated**.
 
 ## Run locally
 
 ```bash
 pip install -r app/requirements.txt
-set LLM_API_KEY=...            # optional: a free Groq key; without it only "Check an answer" works
-python app/app.py               # http://127.0.0.1:7860
+export LLM_API_KEY=...    # optional; only Ask needs a key
+python app/app.py         # http://127.0.0.1:7860
 ```
 
-`LLM_BASE_URL` and `LLM_MODELS` (comma-separated: your model first, then fallbacks) switch to any
-OpenAI-compatible endpoint (default: Groq, `openai/gpt-oss-20b,openai/gpt-oss-120b`).
+On Windows PowerShell, set the key with `$env:LLM_API_KEY = '...'`.
+
+`LLM_BASE_URL` and `LLM_MODELS` (comma-separated) configure the OpenAI-compatible endpoint and
+model chain (default: Groq, `openai/gpt-oss-20b,openai/gpt-oss-120b`). “Ask” sends the question
+and up to the first 2,500 words of your document as context to that endpoint. Avoid sensitive
+documents unless you are authorized to send them there. “Check an answer” scores locally in the
+app process without calling the configured generation endpoint; model weights may download on
+first use.
 
 ## Deploy as a Hugging Face Space
 
-Free accounts can no longer create CPU Gradio Spaces (late 2026); use ZeroGPU (verified account older
-than 30 days, at most 2 Spaces) or run locally / on Colab with `demo.launch(share=True)`.
-
-1. Create a new Space (SDK: Gradio, hardware: ZeroGPU).
-2. Upload `app/app.py`, `app/calibration.json`, `app/requirements.txt`, this `README.md`, and the
-   folder `src/` (it needs `src/__init__.py` and `src/recovery/`).
-3. Space settings → Secrets: add `LLM_API_KEY`.
+Use a Gradio Space with CPU resources able to run the detector. Place `app.py`,
+`calibration.json`, `requirements.txt`, this README, and `src/` at the Space root, preserving
+`src/__init__.py` and `src/recovery/`. Add `LLM_API_KEY` as a Space secret for “Ask”.

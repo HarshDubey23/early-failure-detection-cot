@@ -246,14 +246,14 @@ figcaption b{font:500 20px/1.3 var(--serif);color:var(--ink);display:block;margi
   <div class="hero">
     <div class="thesis">
       <h1 class="big">Every retry makes a checker&rsquo;s &ldquo;yes&rdquo; less true.</h1>
-      <p class="lede">AI apps retry until their checker says the answer is fine. We measured what that &ldquo;fine&rdquo; is worth: it gets worse with every retry, because the questions that reach a retry are the hard ones. <b>choke</b> is a trust layer in front of any LLM. It checks answers against their sources, retries the way the evidence says to, and certifies what it lets through, with a hallucination budget that held on all six unseen models we tested.</p>
+      <p class="lede">AI apps retry until their checker says the answer is fine. We measured what that &ldquo;fine&rdquo; is worth: it gets worse with every retry, because the questions that reach a retry are the hard ones. <b>choke</b> is a trust layer in front of any LLM. It checks answers against their sources, retries the way the evidence says to, and screens what it lets through. The live settings use thresholds from an archived experiment, not a certification of your answers.</p>
       <div class="ctas"><button class="go inline" data-goto="console">Watch it decide live</button><button class="ghostbtn" data-goto="integrate">Add it in one line</button></div>
     </div>
     <figure class="panel fig" id="figA"><figcaption><b>Retry inflation</b>Of the outputs a checker passed, the share that were actually wrong.</figcaption><div class="plot" id="slope"></div>
       <p class="src" id="srcA"></p></figure>
   </div>
   <div class="figs">
-    <figure class="panel fig"><figcaption><b>Does the promise hold on an LLM it never saw?</b>Calibrate on five generators, put the sixth first. A filled square means its hallucination budget was broken.</figcaption><div id="matrix"></div><p class="src">Human labels, RAGTruth. Standard: thresholds calibrated on single answers, as guardrails are today. choke: per-attempt bars plus label-free adaptation to the new model.</p></figure>
+    <figure class="panel fig"><figcaption><b>What happened on held-out archived generators?</b>Calibrate on five generators, put the sixth first. A filled square means its hallucination budget was broken.</figcaption><div id="matrix"></div><p class="src">Human labels, RAGTruth. Standard: thresholds calibrated on single answers, as guardrails are today. choke: per-attempt bars plus label-free adaptation to the new model.</p></figure>
     <figure class="panel fig"><figcaption><b>What reaches the user</b>Hallucinated answers delivered, and how many questions still get an answer.</figcaption><div id="outcome"></div><p class="src">429 questions &times; 6 LLMs, every answer labelled by humans. Detector: LettuceDetect-base, trained on RAGTruth's training split, so it has a home advantage here.</p></figure>
   </div>
 </section>
@@ -262,7 +262,7 @@ figcaption b{font:500 20px/1.3 var(--serif);color:var(--ink);display:block;margi
   <div class="console">
     <div>
       <h1>Ask, and only get what the source supports.</h1>
-      <p class="lede">Every sentence is checked against your document. A failed check triggers a retry on a different model family against a stricter bar, because a pass after a failure is less trustworthy. What gets through comes with a certificate; what can't be verified is declined.</p>
+      <p class="lede">Every sentence is checked against your document. A failed check triggers a retry, potentially with a different model family. What clears the check is not certified. If nothing clears it, the answer is declined.</p>
       <form class="panel source" id="form">
         <div class="modes" role="group" aria-label="Mode">
           <button type="button" data-mode="ask" aria-pressed="true">Ask a model</button>
@@ -281,7 +281,7 @@ figcaption b{font:500 20px/1.3 var(--serif);color:var(--ink);display:block;margi
           <textarea id="ans" rows="4" placeholder="Paste an answer; each sentence is checked against the document"></textarea>
         </div>
         <div class="field">
-          <span class="label" id="budgetLabel">Hallucination budget <span class="hint">· max share of certified answers that may be wrong</span></span>
+          <span class="label" id="budgetLabel">Threshold profile <span class="hint">· archive-derived, not a live error limit</span></span>
           <div class="seg" role="group" aria-labelledby="budgetLabel" id="budgets"></div>
         </div>
         <button class="go" id="go" type="submit"><span id="goText">Run through choke</span><kbd>Ctrl ↵</kbd></button>
@@ -295,7 +295,7 @@ figcaption b{font:500 20px/1.3 var(--serif);color:var(--ink);display:block;margi
         <div class="legend">
           <div><svg aria-hidden="true" style="color:var(--bar)"><use href="#i-ladder"/></svg><span><b>The bar tightens on every retry.</b> A question that already failed once is a hard one, and on hard questions a checker's "pass" is wrong more often (retry inflation, measured on human-labelled data).</span></div>
           <div><svg aria-hidden="true" style="color:var(--bar)"><use href="#i-fork"/></svg><span><b>Retries switch model family.</b> Failures are shared within a family: when one Llama hallucinates on a question, another does 65% of the time; across families, 41%.</span></div>
-          <div><svg aria-hidden="true" style="color:var(--pass)"><use href="#i-seal"/></svg><span><b>Certified or declined.</b> An answer that clears its bar carries the budget it was certified under. Nothing unverified is shown as an answer.</span></div>
+          <div><svg aria-hidden="true" style="color:var(--pass)"><use href="#i-seal"/></svg><span><b>Screened or declined.</b> A passing score is not proof the answer is correct.</span></div>
         </div>
       </div>
     </div>
@@ -313,18 +313,18 @@ figcaption b{font:500 20px/1.3 var(--serif);color:var(--ink);display:block;margi
   <div class="cols">
     <div class="panel card">
       <h2>Change one line</h2>
-      <p>Requests pass through unchanged; responses gain a <code>choke</code> field with the certificate and every attempt. Unverifiable answers come back as a refusal.</p>
+      <p>Responses gain a <code>choke</code> field with screening metadata and the attempts. Set <code>require_certificate</code> to abstain before generation when no live certificate is available.</p>
       <pre id="snipProxy"></pre>
     </div>
     <div class="panel card">
       <h2>Wrap any retry loop</h2>
-      <p>Bring your own models and checker: unit tests for code, a detector for documents, a vote for math. choke supplies the per-attempt bars, the fallback order and the certificate.</p>
+      <p>Bring your own models and checker: unit tests for code, a detector for documents, a vote for math. choke supplies heuristic per-attempt bars, fallback order, and screening metadata.</p>
       <pre id="snipSdk"></pre>
     </div>
     <div class="panel card wide">
       <h2>Calibration</h2>
-      <p>Bars per attempt for each budget, fitted on 2,675 human-labelled RAGTruth answers from six generators. The first bar refits itself to your traffic, without labels, as requests come in.</p>
-      <table><thead><tr><th>Budget</th><th>Bars, attempt 1 → 3</th><th>Wrong among certified (held-out)</th><th>Answered (held-out)</th><th>Calls / question</th></tr></thead><tbody id="calRows"></tbody></table>
+      <p>Retrospective stage-74 profiles from RAGTruth. These results do not apply to live prompts, models, or traffic. Score-only adaptation changes thresholds heuristically.</p>
+      <table><thead><tr><th>Budget</th><th>Bars, attempt 1 → 3</th><th>Wrong among deliveries (archive holdout)</th><th>Answered (held-out)</th><th>Calls / question</th></tr></thead><tbody id="calRows"></tbody></table>
       <p class="note" id="drift"></p>
     </div>
   </div>
@@ -397,8 +397,8 @@ r = client.chat.completions.create(
     messages=[{"role": "user", "content": context + question}],
     extra_body={"choke_budget": 0.2},
 )
-r.choke[<span class="h">"status"</span>]        <span class="c"># "certified" | "abstained"</span>
-r.choke[<span class="h">"certificate"</span>]   <span class="c"># budget, confidence, attempt, bar</span><button class="copy">Copy</button>`;
+r.choke[<span class="h">"status"</span>]        <span class="c"># "accepted_uncertified" | "abstained"</span>
+r.choke[<span class="h">"certificate"</span>]   <span class="c"># legacy metadata key; covered is false</span><button class="copy">Copy</button>`;
   $("#snipSdk").innerHTML = `<span class="h">from</span> choke <span class="h">import</span> Guard
 
 guard = Guard(
@@ -419,13 +419,13 @@ guard.adapt(new_model_scores)     <span class="c"># new model? refit, no labels<
 /* rendering */
 function sentences(list) {
   if (!list.length) return "";
-  return list.map(([t, r]) => `<span class="s ${r >= 0.5 ? "bad" : r >= 0.2 ? "mid" : ""}" title="${pct(1 - r)} supported by the document">${esc(t)}</span>`).join(" ");
+  return list.map(([t, r]) => `<span class="s ${r >= 0.5 ? "bad" : r >= 0.2 ? "mid" : ""}" title="Detector score ${r.toFixed(2)} (lower is better)">${esc(t)}</span>`).join(" ");
 }
 const verdictHtml = a => a.accepted ? icon("check") + "Cleared its bar" : icon("x") + "Rejected";
 function meta(a) {
   const bad = a.sentences.filter(s => s[1] >= 0.5).length;
-  return `<div class="rmeta"><span>Risk <b class="num">${a.score.toFixed(2)}</b></span><span>Bar <b class="num">${a.threshold.toFixed(2)}</b></span>
-    <span>${a.sentences.length ? `<b>${bad}</b> of ${a.sentences.length} sentences unsupported` : "No claims made"}</span></div>` +
+  return `<div class="rmeta"><span>Score <b class="num">${Number.isFinite(a.score) ? a.score.toFixed(2) : "unavailable"}</b></span><span>Bar <b class="num">${Number.isFinite(a.threshold) ? a.threshold.toFixed(2) : "unavailable"}</b></span>
+    <span>${a.sentences.length ? `<b>${bad}</b> of ${a.sentences.length} sentence scores at least 0.50` : "No usable sentence scores"}</span></div>` +
     (a.accepted ? "" : `<details class="txt"><summary>What it said</summary><p class="prose">${sentences(a.sentences) || esc(a.text || "")}</p></details>`);
 }
 function rung(a, live, prev) {
@@ -440,7 +440,7 @@ function rung(a, live, prev) {
       <div class="tau" style="left:${tau * 100}%"><span>bar ${tau.toFixed(2)}</span></div>
       <div class="mk ${done ? (a.accepted ? "pass" : "fail") : ""}" id="${id}m${k}" style="opacity:${live ? 0 : 1};left:${done ? a.score * 100 : 0}%"></div>
     </div>
-    <div class="ticks"><span>0 · fully supported</span><span>unsupported · 1</span></div>
+    <div class="ticks"><span>0 · lower detector score</span><span>higher detector score · 1</span></div>
     <div id="${id}t${k}">${done ? meta(a) : ""}</div>
   </div>`;
 }
@@ -454,19 +454,20 @@ function settle(k, a) {
   $("#t" + k).innerHTML = meta(a);
 }
 function certificate(tr) {
-  const c = tr.certificate, last = tr.attempts[tr.attempts.length - 1], cb = CFG?.budgets?.[String(tr.budget)];
-  const basis = cb ? `<p class="basis">Calibration: 2,675 human-labelled RAGTruth answers from six 2023-era LLMs. Bars are fitted on half the documents and measured on the other half, 50 times: ${pct(cb.heldout_pi, 1)} wrong among certified, ${pct(cb.heldout_coverage)} of questions answered, budget broken in ${pct(cb.heldout_violation_rate)} of splits. That is evidence for traffic like this data, not a promise for every model.</p>` : "";
+  const c = tr.certificate, last = tr.attempts[tr.attempts.length - 1];
   const serial = `<p class="serial">No. ${esc(tr.id).toUpperCase()} · ${new Date(tr.time * 1000).toLocaleString([], {dateStyle: "medium", timeStyle: "short"})}</p>`;
-  if (tr.status === "certified") return `<div class="cert ok"><svg class="stamp" aria-hidden="true"><use href="#i-seal"/></svg>${serial}<h3>Certified</h3>
-    <p class="claim">Cleared the bar calibrated for a ${pct(c.budget)} budget. On held-out human-labelled answers, that bar let through ${cb ? pct(cb.heldout_pi, 1) : "?"} wrong answers. How often it is wrong on ${esc(last.model)} has not been measured yet.</p>
+  const profiles = `<div><dt>Requested profile</dt><dd>${esc(tr.requested_budget)}</dd></div><div><dt>Effective profile</dt><dd>${pct(tr.effective_budget)}</dd></div>`;
+  if (tr.status === "accepted_uncertified") return `<div class="cert ok">${serial}<h3>Accepted (not certified)</h3>
+    <p class="claim">The detector score cleared the selected threshold. No live error-rate guarantee is available.</p>
     <p class="answer">${sentences(last.sentences) || esc(tr.output)}</p>
-    <dl><div><dt>Budget</dt><dd class="num">${pct(c.budget)}</dd></div><div><dt>Passed on</dt><dd>attempt ${c.attempt} of ${tr.attempts.length}</dd></div>
-    <div><dt>Model</dt><dd>${esc(last.model)}</dd></div><div><dt>Risk vs bar</dt><dd class="num">${last.score.toFixed(2)} &lt; ${c.threshold.toFixed(2)}</dd></div>
-    <div><dt>Time</dt><dd class="num">${(tr.ms / 1000).toFixed(1)} s</dd></div></dl>${basis}</div>`;
-  return `<div class="cert no"><svg class="stamp" aria-hidden="true"><use href="#i-stop"/></svg>${serial}<h3>Declined: couldn't verify</h3>
-    <p class="claim">No attempt cleared its bar, so no unverified answer was shown. The caller receives a plain refusal instead of a guess.</p>
-    <dl><div><dt>Budget</dt><dd class="num">${pct(tr.budget)}</dd></div><div><dt>Attempts</dt><dd>${tr.attempts.length}</dd></div>
-    <div><dt>Best risk</dt><dd class="num">${Math.min(...tr.attempts.map(a => a.score)).toFixed(2)}</dd></div><div><dt>Time</dt><dd class="num">${(tr.ms / 1000).toFixed(1)} s</dd></div></dl></div>`;
+    <dl>${profiles}<div><dt>Passed on</dt><dd>attempt ${c.attempt}</dd></div>
+    <div><dt>Model</dt><dd>${esc(last.model)}</dd></div><div><dt>Score vs bar</dt><dd class="num">${last.score.toFixed(2)} &lt; ${c.threshold.toFixed(2)}</dd></div>
+    <div><dt>Time</dt><dd class="num">${(tr.ms / 1000).toFixed(1)} s</dd></div></dl></div>`;
+  const reason = c.reason === "certificate_required_but_unavailable" ? "A live certificate was required but none is available. No model was called."
+                  : "No attempt supplied a usable score below the threshold.";
+  return `<div class="cert no">${serial}<h3>Declined</h3><p class="claim">${reason}</p>
+    <dl>${profiles}<div><dt>Attempts</dt><dd>${tr.attempts.length}</dd></div>
+    <div><dt>Time</dt><dd class="num">${(tr.ms / 1000).toFixed(1)} s</dd></div></dl></div>`;
 }
 function staticTrace(tr) {
   return `<div class="ladder">${tr.attempts.map((a, i) => rung(a, false, tr.attempts[i - 1]?.threshold)).join("")}</div>${certificate(tr)}`;
@@ -507,8 +508,8 @@ function handle(ev) {
   else if (ev.type === "verdict") { const k = L.children.length; settle(k, ev); }
   else if (ev.type === "checked") { settle(1, {...ev, text: $("#ans").value});
     $("#t1").insertAdjacentHTML("beforeend", `<p class="prose">${sentences(ev.sentences)}</p>`);
-    $("#run").insertAdjacentHTML("beforeend", `<div class="cert ${ev.accepted ? "ok" : "no"}"><h3>${icon(ev.accepted ? "seal" : "stop")}${ev.accepted ? "Would be certified" : "Would be declined"}</h3>
-      <p class="claim">${ev.accepted ? `Every claim is close enough to the document to clear the first bar at a ${pct(+budget)} budget.` :
+    $("#run").insertAdjacentHTML("beforeend", `<div class="cert ${ev.accepted ? "ok" : "no"}"><h3>${icon(ev.accepted ? "check" : "stop")}${ev.accepted ? "Screen passed (not certified)" : "Screen did not pass"}</h3>
+      <p class="claim">${ev.accepted ? `The usable detector scores cleared the first bar. This is not a guarantee of support.` :
       `${ev.sentences.filter(s => s[1] >= 0.5).length} sentence(s) make claims the document doesn't support; they are highlighted above. choke would retry or decline rather than show this.`}</p></div>`); }
   else if (ev.type === "result") $("#run").insertAdjacentHTML("beforeend", certificate(ev.trace));
   else if (ev.type === "error") $("#run").insertAdjacentHTML("beforeend", `<div class="cert no"><h3>${icon("stop")}Stopped</h3><p class="claim">${esc(ev.message)}</p></div>`);
@@ -522,12 +523,12 @@ async function loadTraffic() {
   const sig = t.length + ":" + (t[0]?.id || "");
   if (sig === shown) return;          // unchanged: keep whatever the reader has open
   shown = sig;
-  $("#tcount").textContent = t.length ? `${t.length} recent requests · ${t.filter(x => x.status === "certified").length} certified` : "";
+  $("#tcount").textContent = t.length ? `${t.length} recent requests · ${t.filter(x => x.status === "accepted_uncertified").length} accepted (not certified)` : "";
   $("#rows").innerHTML = t.length ? t.map(x => `<div class="panel trace"><button aria-expanded="false" data-id="${x.id}">
     <span class="num t">${new Date(x.time * 1000).toLocaleTimeString([], {hour: "2-digit", minute: "2-digit", second: "2-digit"})}</span>
     <span class="q">${esc(x.question || "(no question)")}</span>
     <span class="a" style="color:var(--muted);font-size:13px">${x.attempts.length} attempt${x.attempts.length > 1 ? "s" : ""} · ${esc(x.source)}</span>
-    <span class="pill ${x.status === "certified" ? "ok" : "no"}">${x.status === "certified" ? "Certified" : "Declined"}</span></button>
+    <span class="pill ${x.status === "accepted_uncertified" ? "ok" : "no"}">${x.status === "accepted_uncertified" ? "Accepted (not certified)" : "Declined"}</span></button>
     <div class="body" hidden></div></div>`).join("")
     : `<div class="panel blank">No requests yet. Run one in the console, or point a client at <span class="num">${location.origin}/v1</span>.</div>`;
   $("#rows").querySelectorAll(".trace>button").forEach((b, i) => b.onclick = () => {
@@ -569,13 +570,13 @@ async function loadEvidence() {
       const v = rows.filter(r => r.violation).length;
       return `<div><h4>${title}<span class="${v ? "bad" : "good"}">${v} of ${rows.length} broken</span></h4><div class="mxg"><span></span>${eps.map(e => `<span class="hd">${pct(e)}</span>`).join("")}
         ${tg.map(t => `<span class="nm">${SHORT[t] || t}</span>` + eps.map(e => { const r = rows.find(x => x.target === t && x.eps === e);
-          return `<span class="cell ${r.violation ? "v" : "h"}" title="${SHORT[t] || t}, budget ${pct(e)}: ${pct(r.pi, 1)} wrong among certified">${icon(r.violation ? "x" : "check")}</span>`; }).join("")).join("")}</div></div>`;
+          return `<span class="cell ${r.violation ? "v" : "h"}" title="${SHORT[t] || t}, budget ${pct(e)}: ${pct(r.pi, 1)} wrong among deliveries">${icon(r.violation ? "x" : "check")}</span>`; }).join("")).join("")}</div></div>`;
     };
     $("#matrix").innerHTML = `<div class="mx">${block("answer-level", "Standard calibration")}${block("CAR+shift", "choke")}</div>`;
   }
   if (E.outcome) {
-    const name = {"none": ["No guard", "the LLM just answers"], "block": ["Check and block", "what grounding filters do"], "choke": ["choke, 20% budget", "per-attempt bars, held-out halves"]};
-    $("#outcome").innerHTML = `<div class="oc">${E.outcome.map(o => `<div class="ocr ${o.policy === "choke" ? "us" : ""}">
+    const name = {"none": ["No guard", "the LLM just answers"], "block": ["Check and block", "what grounding filters do"], "archived-loop": ["Archived 20% profile", "retrospective held-out halves, not live"]};
+    $("#outcome").innerHTML = `<div class="oc">${E.outcome.map(o => `<div class="ocr ${o.policy === "archived-loop" ? "us" : ""}">
       <div class="on">${name[o.policy][0]}<span>${name[o.policy][1]}</span></div><div class="bars">
       <div class="h">Hallucinated, delivered<i><b style="width:0" data-w="${o.halluc}"></b></i><em>${o.halluc.toFixed(1)}%</em></div>
       <div class="c">Questions answered<i><b style="width:0" data-w="${o.coverage}"></b></i><em>${o.coverage.toFixed(0)}%</em></div></div></div>`).join("")}</div>`;

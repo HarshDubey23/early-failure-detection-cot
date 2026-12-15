@@ -84,20 +84,22 @@ docker compose up --build     # choke on :8787 + ollama on :11434; then: docker 
 At startup the server lists each endpoint's `/models` and reports whether the default model is served. It also warms
 LettuceDetect. Keys are read from the environment only, and no API response contains them.
 
-## Dashboard tabs
+## Dashboard
 
-* **Live comparison**: document, question, independent reference answer (never sent to the model), provider and model,
-  temperature, max tokens, seed, prompt style, archived bar or custom τ, attempt cap, timeouts, and an optional MiniCheck
-  comparison (MiniCheck is never the gate). You get the two panels with sentence highlighting, a streamed timeline,
-  cancel, trace download and human labels.
-* **History**: every run from SQLite (`var/choke_runs.sqlite`, or `CHOKE_DB`), including failed and cancelled runs.
-  Export as CSV or JSON.
-* **Benchmark**: *Archived replay* is exact over RAGTruth score tables with human labels and makes no new generation.
-  It reports delivered hallucination, coverage, abstention, recovery, corruption, withheld correct answers and calls,
-  with bootstrap CIs. It also shows theorem quantities and assumption checks. *Live batch* runs the curated questions
-  through the live engine. Its hallucination metrics use only your labels.
-* **Theory**: nesting-only bounds, the exact binomial audit, and paired-policy identification from labelled live runs.
-* **Evidence**: research files with sha256 and the last commit, the calibration table and the guarded-chain results.
+Three views, one idea each.
+
+* **Compare**: pick one of ten examples or paste your own question and document, then press *Run both*. On the left is
+  the answer shipped without checking. On the right is the CHOKE result, with one pill per attempt (✕ with the reason
+  and score, or ✓). Wavy underlines mark sentences at or above τ. You can label each answer as right or wrong. The full
+  event trace (timestamps, tokens, latency, per-sentence scores, MiniCheck if enabled) sits in a collapsed *Full trace*
+  section with a JSON download. *Settings* holds provider, model, attempts, threshold or custom τ, temperature, seed,
+  prompt style, reference answer and MiniCheck.
+* **Evidence**: the exact archived RAGTruth replay with human labels and no new generation. It shows hallucination
+  shipped without and with CHOKE, answered share and calls, each with bootstrap CIs. Below that: the transfer theorem
+  drawn as identification intervals (nesting-only and finite-pool) with the actual loop risk, the exact binomial audit,
+  the stated limits (including the held-out δ violation), and source files with hashes.
+* **History**: every run from SQLite (`var/choke_runs.sqlite`, or `CHOKE_DB`), CSV/JSON export, and *Run all 10
+  examples* (a live batch whose hallucination metrics count only labelled runs).
 
 ## Theory implemented (`choke/theory.py`)
 

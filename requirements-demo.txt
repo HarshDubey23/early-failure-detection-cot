@@ -9,6 +9,7 @@ pandas>=2.2
 pyyaml>=6.0
 transformers>=4.48
 huggingface_hub>=0.24
+pymupdf>=1.24          # PDF upload
 torch>=2.4
 # tests
 pytest>=8.0

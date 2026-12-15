@@ -354,6 +354,18 @@ def test_api_health_config_theory_archive_evidence(client):
     assert client.post("/api/runs/nope/cancel").status_code == 404
 
 
+def test_api_extract_and_explain_validation(client):
+    import fitz
+    pdf = fitz.open()
+    pdf.new_page().insert_text((72, 72), "The Calder Prize 2024 went to Ines Varga.")
+    r = client.post("/api/extract", content=pdf.tobytes(), headers={"content-type": "application/pdf"}).json()
+    assert r["text"] == "The Calder Prize 2024 went to Ines Varga." and r["pages"] == 1
+    assert client.post("/api/extract", content=b"plain text", headers={"content-type": "text/plain"}).json()["text"] == "plain text"
+    assert client.post("/api/extract", content=b"\xff\xfe\x00", headers={"content-type": "text/plain"}).status_code == 415
+    assert client.post("/api/extract", content=b"", headers={"content-type": "text/plain"}).status_code == 422
+    assert client.post("/api/explain", json={"document": "x"}).status_code == 422
+
+
 def test_api_live_batch_records_every_item(client, monkeypatch):
     fake, _ = scripted(["It was completed in 1889."])
     monkeypatch.setattr(C, "generate", fake)

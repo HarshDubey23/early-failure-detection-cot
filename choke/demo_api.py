@@ -50,10 +50,12 @@ def startup() -> None:
         for p in list(S.providers.values()):
             check(p)
         if os.environ.get("CHOKE_SKIP_WARMUP") != "1":
-            try:
-                S.verifiers.get("lettucedetect")
-            except Exception:  # noqa: BLE001 - state is reported by /api/health
-                pass
+            from .verifiers import MINICHECK_ID, cached
+            for name in ("lettucedetect",) + (("minicheck",) if cached(MINICHECK_ID) else ()):
+                try:
+                    S.verifiers.get(name)
+                except Exception:  # noqa: BLE001 - state is reported by /api/health
+                    pass
     threading.Thread(target=work, daemon=True).start()
 
 
@@ -216,6 +218,47 @@ def label(rid: str, body: dict):
     if not ok:
         raise HTTPException(404, "run not found")
     return S.store.run(rid)
+
+
+@router.post("/explain")
+async def explain(body: dict):
+    """Evidence for one answer sentence: the source sentences MiniCheck scores as supporting it."""
+    doc, claim = str(body.get("document") or "").strip(), str(body.get("sentence") or "").strip()
+    if not doc or not claim or len(doc) > MAX_DOC_CHARS or len(claim) > 2000:
+        raise HTTPException(422, "document and sentence are required (document up to 30,000 characters)")
+    try:
+        mc = await asyncio.to_thread(S.verifiers.get, "minicheck")
+    except Exception as e:  # noqa: BLE001
+        raise HTTPException(503, f"MiniCheck is not available: run scripts/download_verifiers.py --minicheck ({e})") from e
+    return await asyncio.to_thread(mc.explain, doc, claim)
+
+
+MAX_UPLOAD = 10 * 2**20
+
+
+@router.post("/extract")
+async def extract(request: Request):
+    """Text from an uploaded .txt/.md (UTF-8) or .pdf file, sent as the raw request body."""
+    data = await request.body()
+    if not data:
+        raise HTTPException(422, "empty file")
+    if len(data) > MAX_UPLOAD:
+        raise HTTPException(413, "file larger than 10 MB")
+    kind = request.headers.get("content-type", "").split(";")[0].strip()
+    if kind == "application/pdf" or data[:5] == b"%PDF-":
+        try:
+            import fitz
+            with fitz.open(stream=data, filetype="pdf") as pdf:
+                text, pages = "\n".join(page.get_text() for page in pdf), pdf.page_count
+        except Exception as e:  # noqa: BLE001
+            raise HTTPException(422, f"could not read this PDF: {type(e).__name__}") from e
+    else:
+        try:
+            text, pages = data.decode("utf-8"), None
+        except UnicodeDecodeError as e:
+            raise HTTPException(415, "only UTF-8 text, Markdown or PDF files are supported") from e
+    text = " ".join(text.split()) if pages else text.strip()
+    return {"text": text[:MAX_DOC_CHARS], "chars": len(text), "pages": pages, "truncated": len(text) > MAX_DOC_CHARS}
 
 
 # ---------- benchmark ----------

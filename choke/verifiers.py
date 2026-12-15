@@ -80,6 +80,32 @@ class MiniCheck:
                 "latency_ms": int((time.perf_counter() - t0) * 1000)}
 
 
+    def explain(self, document: str, claim: str, top: int = 3) -> dict:
+        """Which source sentences support one answer sentence: P(supported) for every document sentence (MiniCheck),
+        plus the whole-document support the gate-comparison uses. A claim that needs several source sentences
+        together can score low on every single sentence; the whole-document number covers that case."""
+        from src.recovery.ragtruth import sentence_spans
+        t0 = time.perf_counter()
+        spans = [(a, b) for a, b in sentence_spans(document) if document[a:b].strip()][:300]
+        ch = self.chunks(document)
+        with self.lock:
+            per = self.mc.support([(document[a:b].strip(), claim) for a, b in spans]) if spans else []
+            whole = max(self.mc.support([(c, claim) for c in ch])) if ch else None
+        ranked = sorted(zip(spans, per), key=lambda x: -x[1])[:top]
+        return {"claim": claim, "verifier": self.name, "model_id": self.model_id, "document_support": whole,
+                "matches": [{"start": a, "end": b, "text": document[a:b].strip(), "support": p} for (a, b), p in ranked],
+                "sentences_scored": len(spans), "latency_ms": int((time.perf_counter() - t0) * 1000)}
+
+
+def cached(model_id: str) -> bool:
+    try:
+        from huggingface_hub import snapshot_download
+        snapshot_download(model_id, local_files_only=True)
+        return True
+    except Exception:  # noqa: BLE001 - not cached or hub library missing
+        return False
+
+
 class Registry:
     """Loads each verifier once, in the background at startup (warmup), and reports its state."""
 

@@ -86,20 +86,26 @@ LettuceDetect. Keys are read from the environment only, and no API response cont
 
 ## Dashboard
 
-Three views, one idea each.
+One scrolling page, dark, with design notes in `docs/DESIGN_RESEARCH.md`. The loader follows real readiness (server,
+providers, LettuceDetect), and *Enter anyway* skips it.
 
-* **Compare**: pick one of ten examples or paste your own question and document, then press *Run both*. On the left is
-  the answer shipped without checking. On the right is the CHOKE result, with one pill per attempt (✕ with the reason
-  and score, or ✓). Wavy underlines mark sentences at or above τ. You can label each answer as right or wrong. The full
-  event trace (timestamps, tokens, latency, per-sentence scores, MiniCheck if enabled) sits in a collapsed *Full trace*
-  section with a JSON download. *Settings* holds provider, model, attempts, threshold or custom τ, temperature, seed,
-  prompt style, reference answer and MiniCheck.
-* **Evidence**: the exact archived RAGTruth replay with human labels and no new generation. It shows hallucination
-  shipped without and with CHOKE, answered share and calls, each with bootstrap CIs. Below that: the transfer theorem
-  drawn as identification intervals (nesting-only and finite-pool) with the actual loop risk, the exact binomial audit,
-  the stated limits (including the held-out δ violation), and source files with hashes.
-* **History**: every run from SQLite (`var/choke_runs.sqlite`, or `CHOKE_DB`), CSV/JSON export, and *Run all 10
-  examples* (a live batch whose hallucination metrics count only labelled runs).
+1. **Hero.**
+2. **How it works**, in three steps.
+3. **Live.** Pick one of ten examples, or paste a question and document. You can also upload `.txt`, `.md` or `.pdf`
+   (`POST /api/extract`, 10 MB, first 30,000 characters). Press *Run both* or ⌘/Ctrl+Enter.
+   * Left: the first answer, shipped unchecked. Right: CHOKE, with one pill per attempt. Flagged sentences get a wavy
+     underline.
+   * A plain-language verdict gives the extra calls, seconds and tokens the check cost. You label each side
+     right/wrong.
+   * **Click any sentence** to see which source sentences support it. This calls `POST /api/explain`, which runs real
+     MiniCheck inference: whole-document support plus the top three source sentences. It is evidence, not the gate.
+   * Settings and the full event trace (JSON download) are folded away.
+4. **Evidence.** The exact archived RAGTruth replay, with bootstrap CIs.
+5. **Theorem.** Identification bands and the actual loop risk, followed by the exact binomial audit.
+6. **Limits**, including the held-out δ violation, plus the source file hashes.
+
+*History* (nav) opens a drawer with every SQLite run, CSV/JSON export and *Run all 10 examples*. All motion stops
+under `prefers-reduced-motion`.
 
 ## Theory implemented (`choke/theory.py`)
 

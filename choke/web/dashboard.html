@@ -6,6 +6,8 @@
 <title>CHOKE · Choke Points and Risk Control in LLM Generate–Verify–Retry Loops</title>
 <meta name="description" content="Two papers, one benchmark (ChokeBench) and one live system on where LLM reasoning failures are decided and how to control the risk of retry loops.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M5 4h22l-8.6 10.6a2.2 2.2 0 0 0 0 2.8L27 28H5l8.6-10.6a2.2 2.2 0 0 0 0-2.8Z' fill='%2310233d'/%3E%3Ccircle cx='16' cy='16' r='3.4' fill='%23f47230'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Source+Serif+4:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
 <style>
 :root{--ink:#10233d;--body:#2f3a48;--mute:#667085;--line:#e4e7ec;--soft:#f6f8fb;--link:#1a5fb4;
 --s1:#257de0;--s2:#f47230;--s3:#00b894;--good:#1a7f4b;--bad:#b42318;--warn:#9a6700;
@@ -26,7 +28,27 @@ button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer}
 .dot{width:8px;height:8px;border-radius:50%;background:#c4c7cc}.dot.ok{background:var(--good)}.dot.warn{background:#d4a72c}
 @media(max-width:760px){.bar nav{display:none}}
 /* header */
-header{text-align:center;padding:56px 0 34px}
+header{text-align:center;padding:64px 0 38px;position:relative}
+header::before{content:"";position:absolute;inset:0 -50vw;z-index:-1;background:radial-gradient(60% 70% at 50% 0%,rgba(37,125,224,.09),transparent 70%),radial-gradient(#dfe5ee 1px,transparent 1px) 0 0/22px 22px;-webkit-mask-image:linear-gradient(#000 40%,transparent);mask-image:linear-gradient(#000 40%,transparent)}
+.venue{display:inline-flex;gap:8px;align-items:center;font-size:13px;color:var(--ink);background:#fff;border:1px solid var(--line);border-radius:999px;padding:4px 12px;margin-bottom:16px}
+.venue b{color:var(--s2)}
+.qa{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;max-width:940px;margin:26px auto 0}
+.qa a{display:block;border:1px solid var(--line);border-radius:12px;padding:16px 18px;color:var(--body);background:#fff;transition:border-color .15s,box-shadow .15s}
+.qa a:hover{text-decoration:none;border-color:#bcd5f5;box-shadow:0 6px 18px rgba(16,35,61,.07)}
+.qa .n{font-family:var(--mono);font-size:12px;color:var(--s1)}.qa b{display:block;color:var(--ink);margin:4px 0}.qa p{margin:0;font-size:14.5px}
+@media(max-width:820px){.qa{grid-template-columns:1fr}}
+.kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;max-width:940px;margin:22px auto 0}
+.kpis>div{border:1px solid var(--line);border-radius:12px;padding:16px 18px}
+.kpis .v{font-size:28px;font-weight:700;color:var(--ink);letter-spacing:-.01em;font-variant-numeric:tabular-nums}
+.kpis p{margin:4px 0 0;font-size:14px}
+@media(max-width:820px){.kpis{grid-template-columns:1fr}}
+.calc{display:grid;grid-template-columns:repeat(6,1fr);gap:10px;margin-bottom:10px}
+.calc label{font-size:12.5px;color:var(--mute)}.calc input{margin-top:3px}
+@media(max-width:760px){.calc{grid-template-columns:repeat(3,1fr)}}
+.thm{border-left:3px solid var(--ink);background:var(--soft);padding:12px 18px;border-radius:0 10px 10px 0;max-width:860px;margin:0 auto 18px;font-size:15.5px}
+.thm .formula{margin:8px 0 4px;font-size:17px}
+input[type=range]{width:220px;accent-color:var(--s1)}
+.readout{font-size:14px;color:var(--body);margin-top:6px;min-height:22px}
 .logo{width:68px;height:68px;margin:0 auto 18px;display:block}
 .eyebrow{font-size:12.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--mute);margin-bottom:10px}
 h1{font-size:clamp(30px,4.2vw,46px);line-height:1.13;color:var(--ink);font-weight:700;margin:0 auto 14px;letter-spacing:-.015em;max-width:900px}
@@ -40,7 +62,7 @@ h1{font-size:clamp(30px,4.2vw,46px);line-height:1.13;color:var(--ink);font-weigh
 .tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:0;border:1px solid var(--line);border-radius:14px;overflow:hidden;margin:6px 0 0}
 .tile{padding:22px 24px}.tile+.tile{border-left:1px solid var(--line)}
 .tile .k{font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--mute)}
-.tile .v{font-size:44px;font-weight:700;color:var(--ink);letter-spacing:-.02em;line-height:1.1;margin:8px 0 6px;font-variant-numeric:tabular-nums}
+.tile .v{font-size:clamp(30px,3.6vw,44px);white-space:nowrap;font-weight:700;color:var(--ink);letter-spacing:-.02em;line-height:1.1;margin:8px 0 6px;font-variant-numeric:tabular-nums}
 .tile .v small{font-size:20px;color:var(--mute);font-weight:500}
 .tile p{margin:0;font-size:14.5px;color:var(--body)}
 @media(max-width:820px){.tiles{grid-template-columns:1fr}.tile+.tile{border-left:0;border-top:1px solid var(--line)}}
@@ -144,9 +166,10 @@ tr.def td{background:#eef4fc;font-weight:600}
 .audit label{font-size:13px;color:var(--mute)}.audit input{width:120px;margin-top:4px}
 .dec{font-size:18px;font-weight:600;text-align:center;margin-top:14px}.dec.safe{color:var(--good)}.dec.unsafe{color:var(--bad)}
 /* papers */
-.papers{display:grid;grid-template-columns:1fr 1fr;gap:22px}@media(max-width:760px){.papers{grid-template-columns:1fr}}
-.paper{display:grid;grid-template-columns:150px 1fr;gap:18px;border:1px solid var(--line);border-radius:14px;padding:16px}
-.paper img{width:150px;border:1px solid var(--line);border-radius:4px;box-shadow:0 4px 14px rgba(16,35,61,.1);background:#fff;aspect-ratio:8.5/11;object-fit:cover}
+.papers{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}@media(max-width:860px){.papers{grid-template-columns:1fr}}
+.paper{display:flex;flex-direction:column;gap:14px;border:1px solid var(--line);border-radius:14px;padding:18px;background:#fff}
+.paper>a{display:block;background:var(--soft);border-radius:10px;padding:18px 0;text-align:center}
+.paper img{width:62%;border:1px solid var(--line);border-radius:4px;box-shadow:0 4px 14px rgba(16,35,61,.1);background:#fff;aspect-ratio:8.5/11;object-fit:cover}
 .paper .tag{font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--s1);font-weight:600}
 .paper h4{margin:6px 0 8px;font-size:16.5px;line-height:1.35;color:var(--ink)}
 .paper p{margin:0 0 10px;font-size:14px}
@@ -170,14 +193,14 @@ footer{border-top:1px solid var(--line);padding:26px 0 40px;text-align:center;fo
 
 <div class="bar"><div class="wrap">
   <a class="brand" href="#top" style="text-decoration:none"><svg><use href="#logo"/></svg>CHOKE</a>
-  <nav><a href="#overview">Overview</a><a href="#chokebench">ChokeBench</a><a href="#loop">Loop risk</a><a href="#demo">Live demo</a><a href="#papers">Papers</a><a href="#bibtex">Cite</a></nav>
+  <nav><a href="#overview">Overview</a><a href="#chokebench">ChokeBench</a><a href="#loop">Loop risk</a><a href="#audit">Audit</a><a href="#demo">Live demo</a><a href="#papers">Papers</a><a href="#bibtex">Cite</a></nav>
   <span class="status"><span class="dot" id="dot"></span><span id="statusText">connecting…</span></span>
 </div></div>
 
 <div class="wrap" id="top">
 <header>
   <svg class="logo" aria-hidden="true"><use href="#logo"/></svg>
-  <div class="eyebrow">Research project · Two papers · One benchmark · One live system</div>
+  <div class="venue">Research project · <b>3 papers</b> · ChokeBench · live system</div>
   <h1>Choke Points and Risk Control in LLM Generate–Verify–Retry Loops</h1>
   <p class="sub">Where is a reasoning failure actually decided, and what risk does a retry loop really deliver?</p>
   <div class="authors"><span>Harsh Dubey</span><span>Harshit Saini</span><span>Prashant Jain</span><span>Himanshu Kumar</span><span>Gaurav Kaushal</span><span>Rohit Chaudhary</span></div>
@@ -185,6 +208,7 @@ footer{border-top:1px solid var(--line);padding:26px 0 40px;text-align:center;fo
   <div class="links">
     <a href="/papers/1.pdf" target="_blank" rel="noopener"><svg><use href="#i-pdf"/></svg>Paper I</a>
     <a href="/papers/2.pdf" target="_blank" rel="noopener"><svg><use href="#i-pdf"/></svg>Paper II</a>
+    <a href="/papers/3.pdf" target="_blank" rel="noopener"><svg><use href="#i-pdf"/></svg>Paper III</a>
     <a href="https://huggingface.co/datasets/Harsharhs/ChokeBench" target="_blank" rel="noopener"><svg><use href="#i-data"/></svg>ChokeBench</a>
     <a href="https://github.com/HarshDubey23/early-failure-detection-cot" target="_blank" rel="noopener"><svg><use href="#i-code"/></svg>Code</a>
     <a href="#demo"><svg><use href="#i-play"/></svg>Live demo</a>
@@ -197,7 +221,7 @@ footer{border-top:1px solid var(--line);padding:26px 0 40px;text-align:center;fo
   <div class="tile"><div class="k">Restart is hard to beat</div><div class="v" id="t2">—</div><p id="t2p">gain over a plain restart.</p></div>
   <div class="tile"><div class="k">RAGTruth · Paper II</div><div class="v" id="t3">—</div><p id="t3p">hallucinated answers shipped.</p></div>
 </div>
-<p class="small mute" style="text-align:center;margin-top:8px">Every number on this page is computed from the released data when the page loads. None is typed in by hand.</p>
+<p class="small mute" style="text-align:center;margin-top:8px">Headline numbers and Figures 2–8 are computed from the released data or exact formulas when the page loads. Numbers quoted from a paper name their table.</p>
 
 <section id="overview">
   <h2>Overview</h2>
@@ -206,11 +230,11 @@ footer{border-top:1px solid var(--line);padding:26px 0 40px;text-align:center;fo
     469 failed traces and finds that the step where success collapses (the <i>choke point</i>) is the human-labelled
     error only about half the time, and that restarting from scratch is hard to beat. <b>Paper II</b> asks what risk the
     loop delivers. Retries answer different questions, so a threshold calibrated on first answers does not control the
-    loop. You must calibrate the loop itself. The CHOKE system implements that loop live.</div>
+    loop. You must calibrate the loop itself. <b>Paper III</b> asks what an audit can certify once the retry cap is raised. It gives the sharp interval for the delivered risk from first-pass labels and coverage, and shows when no amount of first-pass labelling can decide. The CHOKE system implements the loop live.</div>
   <div class="figure">
-    <div class="chart-box"><svg class="ov" viewBox="0 0 940 250" role="img" aria-labelledby="ovT"><title id="ovT">The generate–verify–retry loop and where each paper studies it</title>
+    <div class="chart-box"><svg class="ov" viewBox="0 0 940 300" role="img" aria-labelledby="ovT"><title id="ovT">The generate–verify–retry loop and where each paper studies it</title>
       <defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#98a2b3"/></marker></defs>
-      <g font-size="13">
+      <g font-size="13" transform="translate(0 52)">
         <rect x="10" y="88" width="150" height="62" rx="10" fill="#f6f8fb" stroke="#e4e7ec"/><text x="85" y="114" text-anchor="middle" fill="#10233d" font-weight="600">Question + source</text><text x="85" y="134" text-anchor="middle" fill="#667085" font-size="12">prompt, document</text>
         <rect x="215" y="88" width="160" height="62" rx="10" fill="#fff" stroke="#10233d" stroke-width="1.5"/><text x="295" y="114" text-anchor="middle" fill="#10233d" font-weight="600">Generate</text><text x="295" y="134" text-anchor="middle" fill="#667085" font-size="12">step 1 … step n</text>
         <rect x="430" y="88" width="160" height="62" rx="10" fill="#fff" stroke="#10233d" stroke-width="1.5"/><text x="510" y="114" text-anchor="middle" fill="#10233d" font-weight="600">Verify</text><text x="510" y="134" text-anchor="middle" fill="#667085" font-size="12">detector · PRM · judge</text>
@@ -227,8 +251,15 @@ footer{border-top:1px solid var(--line);padding:26px 0 40px;text-align:center;fo
         <line x1="510" y1="64" x2="510" y2="86" stroke="#257de0" stroke-width="1.5" stroke-dasharray="3 3"/>
         <rect x="810" y="88" width="120" height="62" rx="10" fill="#10233d"/><text x="870" y="114" text-anchor="middle" fill="#fff" font-weight="700" letter-spacing="1">CHOKE</text><text x="870" y="134" text-anchor="middle" fill="#c9d4e3" font-size="11.5">live system</text>
         <line x1="782" y1="119" x2="808" y2="119" stroke="#10233d" stroke-width="1" stroke-dasharray="2 3"/>
-      </g></svg></div>
-    <div class="caption"><b>Figure 1.</b> The generate–verify–retry loop. Paper I studies where a failed reasoning trace is decided, and so whether resampling from a step beats a restart. Paper II studies the risk of the answers the loop delivers. CHOKE runs this loop live on retrieval-grounded questions.</div>
+      </g>
+      <g font-size="13"><rect x="632" y="8" width="166" height="50" rx="8" fill="#e9f8f4" stroke="#9fdccb"/><text x="715" y="29" text-anchor="middle" fill="#10233d" font-weight="600" font-size="12.5">Paper III · Audit</text><text x="715" y="47" text-anchor="middle" fill="#667085" font-size="11.5">can labels certify R(K)?</text>
+      <line x1="715" y1="58" x2="715" y2="90" stroke="#00b894" stroke-width="1.5" stroke-dasharray="3 3"/></g></svg></div>
+    <div class="caption"><b>Figure 1.</b> The generate–verify–retry loop. Paper I studies where a failed reasoning trace is decided, and so whether resampling from a step beats a restart. Paper II studies the risk of the answers the loop delivers. Paper III studies what labels on delivered answers can certify when the cap is raised. CHOKE runs this loop live on retrieval-grounded questions.</div>
+  </div>
+  <div class="qa">
+    <a href="#chokebench"><span class="n">Paper I</span><b>Where is failure decided?</b><p>Not where humans mark the first error. Restart is a strong default.</p></a>
+    <a href="#loop"><span class="n">Paper II</span><b>What risk does the loop ship?</b><p>More than first answers suggest. Calibrate the loop, not the answer.</p></a>
+    <a href="#audit"><span class="n">Paper III</span><b>Can an audit certify it?</b><p>Only within sharp bounds. Some questions first-pass labels can never settle.</p></a>
   </div>
 </section>
 
@@ -321,6 +352,53 @@ footer{border-top:1px solid var(--line);padding:26px 0 40px;text-align:center;fo
   <div id="uOut"></div>
 </section>
 
+<section id="audit">
+  <div class="part">Part III · Paper III · Auditing</div>
+  <h2>Auditing language models that retry</h2>
+  <p class="lead">Raising the retry cap from j to K changes which requests receive answers. The newly answered ones were never seen by a first-pass audit. So what can first-pass labels, plus logged coverage, say about the delivered risk R(K)?</p>
+  <div class="figure">
+    <div class="chart-box">
+      <div class="ctl"><label>Retry cap k <input type="range" id="toyK" min="1" max="8" value="4"></label><b id="toyKv" class="mono"></b></div>
+      <div class="legend"><span><i class="ln" style="background:var(--s2)"></i>errors on requests that rarely pass</span><span><i class="ln" style="background:var(--s1)"></i>errors on requests that usually pass</span><span><i class="ln" style="background:#667085"></i>20% release limit</span></div>
+      <svg id="toyChart" viewBox="0 0 900 300" role="img" aria-label="Delivered risk by retry cap in two worlds"></svg>
+      <div class="readout" id="toyOut"></div>
+    </div>
+    <div class="caption"><b>Figure 7.</b> Paper III's motivating example, computed exactly. There are two request groups, weighted 90% and 10%, whose candidates pass the gate with probability 0.1 and 0.9 per attempt. 30% of one group's eligible answers are wrong. Both worlds give R(1) = 15% and the same coverage at every cap, so first-pass labels cannot tell them apart. Yet at higher caps they land on opposite sides of a 20% limit.</div>
+  </div>
+  <div class="thm"><b>Theorem 1 (sharp bounds).</b> Assume fixed candidate pools of at least K candidates in uniformly random order. Let r = R(j), u = C(K)/C(j) and b = K/j. Then the sharp interval for R(K) is
+    <div class="formula">L = max(r, u − b(1 − r)) / u,&nbsp;&nbsp;&nbsp;U = min(br, u − (1 − r)) / u</div>
+    <span class="small mute">It depends only on r, u and b, so it can be computed without knowing the pool sizes.</span></div>
+  <div class="figure">
+    <div class="chart-box">
+      <div class="calc">
+        <label>R(j), first-pass risk<input id="tr" type="number" step="0.01" min="0" max="1"></label>
+        <label>C(j), coverage at j<input id="tcj" type="number" step="0.01" min="0" max="1"></label>
+        <label>C(K), coverage at K<input id="tck" type="number" step="0.01" min="0" max="1"></label>
+        <label>j<input id="tj" type="number" min="1" value="1"></label>
+        <label>K<input id="tK" type="number" min="2" value="3"></label>
+        <label>Limit ε<input id="te" type="number" step="0.01" min="0" max="1" value="0.2"></label>
+      </div>
+      <div class="legend"><span><i style="background:var(--s3)"></i>sharp interval [L, U]</span><span><i class="ln" style="background:#667085"></i>limit ε</span><span id="tRealLeg"><i class="dt" style="background:var(--s2)"></i>realised R(K) in the archive</span></div>
+      <svg id="thmChart" viewBox="0 0 900 96" role="img" aria-label="Sharp interval for R(K)"></svg>
+      <div class="readout" id="thmOut"></div>
+      <button class="link" id="tLoad" type="button">Reset to the RAGTruth archive (LettuceDetect, budget 0.2)</button>
+    </div>
+    <div class="caption"><b>Figure 8.</b> Theorem 1 as a calculator. The defaults are the archived RAGTruth policy behind Table 1. Its interval equals the nesting band of Figure 6. Edit any field to try your own setting. These are identification bounds, before any sampling error.</div>
+  </div>
+  <div class="figure">
+    <div class="chart-box">
+      <svg id="t2Chart" viewBox="0 0 900 250" role="img" aria-label="Correct-decision probability by audit design"></svg>
+    </div>
+    <div class="caption"><b>Figure 9.</b> Probability that an audit reaches the correct decision at a 20% limit with 256 new label draws, by audit design. Values are as reported in Paper III, Table II (replay probabilities). Auditing the delivered answers directly beats transferring first-pass labels by almost 38 points.</div>
+  </div>
+  <div class="kpis">
+    <div><div class="v">±20.34 → ±9.32 pp</div><p>Width of the paired risk-difference hull before and after exact matching (Paper III, §IV-I).</p></div>
+    <div><div class="v">29 / 36</div><p>RAGTruth settings whose interval lies below 20% with known pool weights, against 24 without them (§IV-A).</p></div>
+    <div><div class="v">18 / 40</div><p>identical answers that passed the gate under restart but failed under feedback. All 18 were correct (§IV-H).</p></div>
+  </div>
+  <div class="take"><b>Takeaway.</b> A first-pass audit does not certify a loop with a higher cap. Under uniform ordering, logging coverage at extra caps sharpens the bounds. Under adaptive retries, later correctness stays unidentified however much coverage is logged, so <b>label what the loop actually delivers</b>.</div>
+</section>
+
 <section id="demo">
   <div class="part">Live system</div>
   <h2>CHOKE, live</h2>
@@ -388,6 +466,10 @@ footer{border-top:1px solid var(--line);padding:26px 0 40px;text-align:center;fo
       <div><div class="tag">Paper II · Preprint 2026</div><h4>Calibrate the Loop, Not the Answer: A Diagnostic Study of Risk Control in Generate–Verify–Retry Loops</h4>
         <p class="mute">Covers retry inflation, the transfer identity and its bounds, loop-level calibration, and the CHOKE system.</p>
         <a href="/papers/2.pdf" target="_blank" rel="noopener">PDF</a> · <a href="#demo">Live demo</a> · <a href="#bib2">BibTeX</a></div></div>
+    <div class="paper"><a href="/papers/3.pdf" target="_blank" rel="noopener"><img src="/papers/3.png" alt="First page of Paper III" loading="lazy"></a>
+      <div><div class="tag">Paper III · Submitted to CICTN 2027</div><h4>Auditing Language Models That Retry: Sharp Bounds and Paired Evidence for Delivered Risk</h4>
+        <p class="mute">Gives sharp bounds on higher-cap risk from first-pass labels and coverage, paired hulls for comparing policies, and fixed-wording controls.</p>
+        <a href="/papers/3.pdf" target="_blank" rel="noopener">PDF</a> · <a href="#audit">Figures</a> · <a href="#bib3">BibTeX</a></div></div>
   </div>
 </section>
 
@@ -398,6 +480,7 @@ footer{border-top:1px solid var(--line);padding:26px 0 40px;text-align:center;fo
     <li>τ was calibrated on six archived generators. It does <b>not transfer</b> to the model in the live demo, to live traffic, to a changed threshold or to an adaptive policy.</li>
     <li id="violLine">Held-out calibration checks are reported per budget.</li>
     <li>ChokeBench covers grade-school to olympiad maths on four open generators up to 8B. Choke points are defined by resampling those generators and may differ for other models.</li>
+    <li>Paper III's sharp bounds assume fixed candidate pools in uniformly random order. Adaptive retries are outside their scope, and Figure 9 quotes replay probabilities, not reviewer savings.</li>
     <li>Live demo results are single samples and are not evidence on their own. The quantitative claims come from the released data.</li>
   </ul>
   <details class="trace" style="max-width:900px;margin:14px auto 0"><summary>Artifacts and checksums</summary><table id="arts" class="small"></table></details>
@@ -420,6 +503,12 @@ footer{border-top:1px solid var(--line);padding:26px 0 40px;text-align:center;fo
             Kumar, Himanshu and Kaushal, Gaurav and Chaudhary, Rohit},
   year   = {2026},
   url    = {https://github.com/HarshDubey23/early-failure-detection-cot}
+}</pre>
+  <pre class="bib" id="bib3">@misc{auditretry2027,
+  title  = {Auditing Language Models That Retry: Sharp Bounds and
+            Paired Evidence for Delivered Risk},
+  year   = {2026},
+  note   = {Submitted to CICTN 2027, under double-blind review}
 }</pre>
 </section>
 </div>
@@ -503,6 +592,53 @@ async function loadChokeBench(){try{CB=await api("/api/chokebench")}catch(e){$("
 $("#cbGen").onchange=()=>{cbOptions();cbDraw()};$("#cbTrace").onchange=cbDraw;$("#cbPrm").onchange=cbDraw;
 $("#cbRand").onclick=()=>{const o=$("#cbTrace").options;$("#cbTrace").selectedIndex=Math.floor(Math.random()*o.length);cbDraw()};
 
+/* ---------- Part III: auditing ---------- */
+function lineChart(svg,{xs,series,yMax,yTicks,ref,refLabel,xLabel,yLabel,sel,tipFor}){const W=900,H=+svg.viewBox.baseVal.height,L=56,R=24,T=16,B=44;
+ const X=k=>L+(W-L-R)*(k-xs[0])/(xs[xs.length-1]-xs[0]),Y=v=>T+(H-T-B)*(1-v/yMax);let o="";
+ yTicks.forEach(v=>o+=`<line class="grid" x1="${L}" x2="${W-R}" y1="${Y(v)}" y2="${Y(v)}"/><text class="ax" x="${L-8}" y="${Y(v)+4}" text-anchor="end">${Math.round(v*100)}%</text>`);
+ xs.forEach(k=>o+=`<text class="ax" x="${X(k)}" y="${H-B+18}" text-anchor="middle">${k}</text>`);
+ o+=`<text class="axl" x="${(L+W-R)/2}" y="${H-6}" text-anchor="middle">${xLabel}</text><text class="axl" transform="translate(12 ${(T+H-B)/2}) rotate(-90)" text-anchor="middle">${yLabel}</text>`;
+ if(sel!=null)o+=`<line x1="${X(sel)}" x2="${X(sel)}" y1="${T}" y2="${H-B}" stroke="#d0d5dd" stroke-width="1"/>`;
+ o+=`<line x1="${L}" x2="${W-R}" y1="${Y(ref)}" y2="${Y(ref)}" stroke="${C.mute}" stroke-width="1.5" stroke-dasharray="6 4"/><text class="ax" x="${W-R}" y="${Y(ref)-6}" text-anchor="end">${refLabel}</text>`;
+ series.forEach(s=>{o+=`<polyline points="${s.v.map((v,i)=>`${X(xs[i])},${Y(v)}`).join(" ")}" fill="none" stroke="${s.c}" stroke-width="2" stroke-linejoin="round"/>`+s.v.map((v,i)=>`<circle cx="${X(xs[i])}" cy="${Y(v)}" r="${xs[i]===sel?6:4.5}" fill="${s.c}" stroke="#fff" stroke-width="2"/>`).join("")});
+ o+=`<line class="base" x1="${L}" x2="${W-R}" y1="${Y(0)}" y2="${Y(0)}"/>`;
+ xs.forEach((k,i)=>{const x0=i?(X(xs[i-1])+X(k))/2:L,x1=i<xs.length-1?(X(k)+X(xs[i+1]))/2:W-R;o+=`<rect class="hit" x="${x0}" y="${T}" width="${x1-x0}" height="${H-T-B}" data-tip="${esc(tipFor(i))}"/>`});
+ svg.innerHTML=o;bindTips(svg)}
+// Paper III, Fig. 1: weights .9/.1, per-attempt pass probability .1/.9, 30% error in one group
+function toy(){const k=+$("#toyK").value,ks=[1,2,3,4,5,6,7,8],w=[.9,.1],p=[.1,.9],e=.3;
+ const d=k=>w.map((wi,i)=>wi*(1-Math.pow(1-p[i],k))),Cv=k=>d(k)[0]+d(k)[1],lo=ks.map(k=>e*d(k)[0]/Cv(k)),hi=ks.map(k=>e*d(k)[1]/Cv(k));
+ $("#toyKv").textContent=`k = ${k}`;
+ lineChart($("#toyChart"),{xs:ks,series:[{v:lo,c:C.s2},{v:hi,c:C.s1}],yMax:.35,yTicks:[0,.1,.2,.3],ref:.2,refLabel:"20% limit",xLabel:"retry cap k",yLabel:"delivered risk R(k)",sel:k,
+  tipFor:i=>`<b>Cap k = ${ks[i]}</b><br>coverage C(k) = ${pct(Cv(ks[i]))}<br>errors on rarely-passing requests: R = ${pct(lo[i])}<br>errors on usually-passing requests: R = ${pct(hi[i])}`});
+ $("#toyOut").innerHTML=`At k = ${k}: coverage is ${pct(Cv(k))} in both worlds, and the delivered risk is <b>${pct(lo[k-1])}</b> or <b>${pct(hi[k-1])}</b>${lo[k-1]>=.2&&hi[k-1]<.2?", on opposite sides of the 20% limit":""}.`}
+$("#toyK").oninput=toy;
+let THM=null;
+function thm(){const r=+$("#tr").value,cj=+$("#tcj").value,ck=+$("#tck").value,j=+$("#tj").value,K=+$("#tK").value,eps=+$("#te").value,svg=$("#thmChart"),out=$("#thmOut");
+ const real=THM&&r===THM.r&&cj===THM.cj&&ck===THM.ck&&j===1&&K===THM.K?THM.RK:null;$("#tRealLeg").style.display=real==null?"none":"";
+ const u=ck/cj,b=K/j;
+ if(!(cj>0&&ck>0&&r>=0&&r<=1&&j>=1&&K>j&&eps>0&&eps<1)){svg.innerHTML="";out.innerHTML=`<span class="err">Need 0 &lt; C(j), C(K), 0 ≤ R(j) ≤ 1, 1 ≤ j &lt; K and 0 &lt; ε &lt; 1.</span>`;return}
+ if(u<1-1e-9||u>b+1e-9){svg.innerHTML="";out.innerHTML=`<span class="err">Under Theorem 1's assumptions C(K)/C(j) must lie between 1 and K/j = ${b.toFixed(2)}; here it is ${u.toFixed(3)}.</span>`;return}
+ const L=Math.max(r,u-b*(1-r))/u,U=Math.min(b*r,u-(1-r))/u,W=900,X0=30,X1=870,X=v=>X0+(X1-X0)*v;let o="";
+ [0,.2,.4,.6,.8,1].forEach(v=>o+=`<line class="grid" x1="${X(v)}" x2="${X(v)}" y1="14" y2="62"/><text class="ax" x="${X(v)}" y="82" text-anchor="middle">${v*100}%</text>`);
+ o+=`<rect x="${X(L)}" y="28" width="${Math.max(3,X(U)-X(L))}" height="20" rx="4" fill="${C.s3}" data-tip="${esc(`<b>Sharp interval</b><br>L = ${pct(L)}, U = ${pct(U)}<br>u = ${u.toFixed(3)}, b = ${b.toFixed(2)}`)}"/>`;
+ o+=`<line x1="${X(eps)}" x2="${X(eps)}" y1="8" y2="66" stroke="${C.mute}" stroke-width="1.5" stroke-dasharray="6 4"/><text class="ax" x="${X(eps)+6}" y="14">ε = ${pct(eps)}</text>`;
+ if(real!=null)o+=`<path d="M${X(real)} 30 l8 8 -8 8 -8 -8z" fill="${C.s2}" stroke="#fff" stroke-width="2" data-tip="${esc(`<b>Realised R(K)</b> in the archive replay: ${pct(real)}`)}"/>`;
+ o+=`<line class="base" x1="${X0}" x2="${X1}" y1="62" y2="62"/>`;svg.innerHTML=o;bindTips(svg);
+ const v=U<eps?`<b style="color:var(--good)">Identified below ε.</b> Every world consistent with these first-pass numbers delivers risk under the limit.`:L>=eps?`<b style="color:var(--bad)">Identified at or above ε.</b> No consistent world meets the limit.`:`<b style="color:var(--warn)">Not identified.</b> A safe world and an unsafe world both reproduce these first-pass numbers, so more first-pass labels cannot decide. Label the cap-K deliveries instead.`;
+ out.innerHTML=`R(K) ∈ [<b>${pct(L)}</b>, <b>${pct(U)}</b>]. ${v}`}
+["#tr","#tcj","#tck","#tj","#tK","#te"].forEach(id=>$(id).oninput=thm);
+function thmLoad(){if(!THM)return;$("#tr").value=+THM.r.toFixed(4);$("#tcj").value=+THM.cj.toFixed(4);$("#tck").value=+THM.ck.toFixed(4);$("#tj").value=1;$("#tK").value=THM.K;$("#te").value=.2;
+ THM.r=+$("#tr").value;THM.cj=+$("#tcj").value;THM.ck=+$("#tck").value;thm()}
+$("#tLoad").onclick=thmLoad;
+// Paper III, Table II (reported values, %), correct decision at a 20% limit
+const TABLE2=[["Direct audit on all 384 labels",93.63],["128 reused early labels, stable early error",92.42],["Proportional stratification",86.12],["Direct audit",86.11],["128 reused early labels, five-point drift guard",81.11],["First-pass transfer",48.27]];
+function table2(){const svg=$("#t2Chart"),W=900,L=320,R=60,T=14,rowH=34,H=T+TABLE2.length*rowH+30,X=v=>L+(W-L-R)*v/100;svg.setAttribute("viewBox",`0 0 ${W} ${H}`);let o="";
+ [0,25,50,75,100].forEach(v=>o+=`<line class="grid" x1="${X(v)}" x2="${X(v)}" y1="${T-4}" y2="${H-30}"/><text class="ax" x="${X(v)}" y="${H-12}" text-anchor="middle">${v}%</text>`);
+ TABLE2.forEach(([n,v],i)=>{const y=T+i*rowH+(rowH-20)/2,w=X(v)-L;
+  o+=`<text class="axl" x="${L-12}" y="${y+14}" text-anchor="end">${esc(n)}</text><path d="M${L} ${y}h${w-4}a4 4 0 0 1 4 4v12a4 4 0 0 1-4 4h-${w-4}z" fill="${n==="First-pass transfer"?C.s2:C.s1}"/><text class="lab" x="${X(v)+8}" y="${y+14}">${v.toFixed(2)}%</text>`;
+  o+=`<rect class="hit" x="0" y="${T+i*rowH}" width="${W}" height="${rowH}" data-tip="${esc(`<b>${n}</b><br>correct decision ${v.toFixed(2)}%<br>Paper III, Table II`)}"/>`});
+ o+=`<line class="base" x1="${L}" x2="${L}" y1="${T-4}" y2="${H-30}"/>`;svg.innerHTML=o;bindTips(svg)}
+
 /* ---------- health ---------- */
 async function loadHealth(){try{HEALTH=await api("/api/health")}catch(e){$("#statusText").textContent="server unreachable";return}
  const v=HEALTH.verifiers.lettucedetect.state,prov=HEALTH.providers,okp=prov.filter(p=>p.status==="ok"),pend=prov.some(p=>p.status==="unchecked");
@@ -517,7 +653,7 @@ $("#prov").onchange=()=>{$("#model").value="";fillModels()};$("#model").oninput=
 /* ---------- init ---------- */
 const SHORT={"q01-arithmetic":"Arithmetic","q02-distractor":"Look-alike names","q03-unanswerable":"Not in the text","q04-counterfactual":"Fictional facts","q05-temporal":"Latest value",
  "q06-negation":"Negation","q07-list":"Complete list","q08-units":"Unit trap","q09-attribution":"Who said it","q10-partial":"Half answerable"};
-async function init(){loadChokeBench();try{CFG=await api("/api/config");CUR=(await api("/api/curated")).items}catch(e){$("#statusText").textContent="server unreachable";return}
+async function init(){loadChokeBench();toy();table2();try{CFG=await api("/api/config");CUR=(await api("/api/curated")).items}catch(e){$("#statusText").textContent="server unreachable";return}
  $("#budget").innerHTML=Object.entries(CFG.budgets).map(([b,x])=>`<option value="${b}">${b} (τ ${x.threshold})</option>`).join("");$("#budget").value="0.2";
  $("#examples").innerHTML=CUR.map(c=>`<button class="pill" data-id="${esc(c.id)}" title="${esc(c.challenge)}">${esc(SHORT[c.id]||c.id)}</button>`).join("");
  $$(".pill").forEach(b=>b.onclick=()=>pick(b.dataset.id));
@@ -625,6 +761,7 @@ async function loadEvidence(){const det=$("#aDet").value,cap=$("#aCap").value,bu
  <tr><td>No verification (ship first answer)</td><td>—</td><td>${pct(m0.baseline_halluc)}</td><td>100.0%</td><td>1.00</td><td>—</td><td>—</td></tr>`+
   rs.map((r,i)=>{const m=r.metrics;return `<tr class="${buds[i]==="0.2"?"def":""}"><td>CHOKE, budget ${buds[i]}${buds[i]==="0.2"?" (default)":""}</td><td>${r.threshold}</td><td>${pct(m.choke_delivered_halluc)}${ci(r,"choke_delivered_halluc")}</td><td>${pct(m.choke_coverage)}</td><td>${(+m.generator_calls).toFixed(2)}</td><td>${pct(m.recovery)}</td><td>${pct(m.corruption)}</td></tr>`}).join("");
  $("#resCap").innerHTML=`<b>Table 1.</b> Exact replay of the archived study: ${r0.n_sources} RAGTruth sources, ${r0.n_candidates} real answers from ${r0.generators.length} generators, each with a human hallucination label; no new generation. Metrics are exact expectations over every retry order with up to ${cap} attempt${cap==1?"":"s"} and verifier ${det==="minicheck"?"MiniCheck":"LettuceDetect"}. Parentheses: 95% cluster-bootstrap interval over sources. Token use and latency were not recorded in the archive.`;
+ if(!THM){THM={r:def.theory.R1,cj:def.theory.C1,ck:def.theory.CK,K:+cap,RK:def.theory.RK};thmLoad()}
  const T=def.theory,mx=Math.min(1,Math.max(.4,T.nesting_bounds[1]+.06)),x=v=>(100*v/mx)+"%";
  $("#chart").innerHTML=`<div class="band nest" style="left:${x(T.nesting_bounds[0])};width:calc(${x(T.nesting_bounds[1])} - ${x(T.nesting_bounds[0])})"></div>
   <div class="band proj" style="left:${x(T.projection_bounds[0])};width:calc(${x(T.projection_bounds[1])} - ${x(T.projection_bounds[0])})"></div>

@@ -188,7 +188,7 @@ def dashboard():
     return (Path(__file__).parent / "web" / "dashboard.html").read_text(encoding="utf-8")
 
 
-PAPERS = {"1": ROOT / "paper" / "main.pdf", "2": ROOT / "paper2" / "main.pdf"}
+PAPERS = {"1": ROOT / "paper" / "main.pdf", "2": ROOT / "paper2" / "main.pdf", "3": ROOT / "paper3" / "main.pdf"}
 
 
 @app.get("/paper.pdf")

@@ -411,7 +411,7 @@ def theory_paired(batch_id: str | None = None):
 ARTIFACTS = ["results/chokebench/chokebench_v1.jsonl", "results/chokebench/summary.csv", "app/car.json", "app/calibration.json", "results/riskcontrol/scores.csv",
              "results/riskcontrol/scores_minicheck.csv", "results/guarded_chain/summary.csv",
              "results/inflation/summary.json", "results/car/summary.md",
-             "research/retry-label-budget/out/summary.json", "paper2/main.pdf", "paper/main.pdf"]
+             "research/retry-label-budget/out/summary.json", "paper/main.pdf", "paper2/main.pdf", "paper3/main.pdf"]
 
 
 def _git_rev(path: str | None = None) -> str | None:

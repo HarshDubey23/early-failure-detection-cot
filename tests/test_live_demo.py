@@ -405,7 +405,7 @@ def test_chokebench_matches_released_scorer(client):
 
 
 def test_paper_routes(client):
-    for n in ("1", "2"):
+    for n in ("1", "2", "3"):
         assert client.get(f"/papers/{n}.pdf").headers["content-type"] == "application/pdf"
         assert client.get(f"/papers/{n}.png").content[:4] == b"\x89PNG"
     assert client.get("/papers/9.pdf").status_code == 404

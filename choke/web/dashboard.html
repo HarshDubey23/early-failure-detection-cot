@@ -520,7 +520,19 @@ CHOKE · KIET Group of Institutions · MIT License · Data: ChokeBench, ProcessB
 <script>
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)],esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const pct=x=>x==null?"—":(100*x).toFixed(1)+"%",f2=x=>x==null?"—":(+x).toFixed(2),f3=x=>x==null?"—":(+x).toFixed(3),sg=x=>(x>=0?"+":"−")+Math.abs(x).toFixed(3);
-async function api(p,o){const r=await fetch(p,o);if(!r.ok){let m=r.status;try{m=(await r.json()).detail}catch(e){}throw new Error(m)}return r.json()}
+// Static snapshot (HF static Space): GET endpoints are read from JSON files written by scripts/build_hf_static.py.
+const STATIC=!!window.CHOKE_STATIC;
+function staticUrl(p){if(p==="/api/chokebench")return "data/chokebench.json";if(p==="/api/evidence")return "data/evidence.json";if(p==="/api/config")return "data/config.json";
+ const m=p.match(/^\/api\/benchmark\/archive\?detector=(\w+)&budget=([\d.]+)&cap=(\d+)$/);return m?`data/archive_${m[1]}_${m[2]}_${m[3]}.json`:p}
+// Exact binomial audit in the browser, mirroring choke/theory.py:audit for the static page.
+function lgam(x){const g=[676.5203681218851,-1259.1392167224028,771.32342877765313,-176.61502916214059,12.507343278686905,-.13857109526572012,9.9843695780195716e-6,1.5056327351493116e-7];
+ if(x<.5)return Math.log(Math.PI/Math.sin(Math.PI*x))-lgam(1-x);x-=1;let a=.99999999999980993;const t=x+7.5;g.forEach((c,i)=>a+=c/(x+i+1));return .5*Math.log(2*Math.PI)+(x+.5)*Math.log(t)-t+Math.log(a)}
+function bcdf(k,n,p){if(k<0)return 0;if(k>=n)return 1;if(p<=0)return 1;if(p>=1)return 0;const c=lgam(n+1);let s=0;for(let i=0;i<=k;i++)s+=Math.exp(c-lgam(i+1)-lgam(n-i+1)+i*Math.log(p)+(n-i)*Math.log1p(-p));return Math.min(1,s)}
+function bisect(f,lo,hi){for(let i=0;i<80;i++){const m=(lo+hi)/2;if(f(m))hi=m;else lo=m}return (lo+hi)/2}
+function auditJS(e,n,t,alpha=.025){if(!(Number.isInteger(e)&&Number.isInteger(n)&&0<=e&&e<=n&&n>=1&&0<t&&t<1))throw new Error("need 0 ≤ errors ≤ n, n ≥ 1 and 0 < target < 1");
+ const ps=bcdf(e,n,t),pu=1-bcdf(e-1,n,t),lo=e===0?0:bisect(p=>1-bcdf(e-1,n,p)>=alpha,0,1),hi=e===n?1:bisect(p=>bcdf(e,n,p)<=alpha,0,1);
+ return {errors:e,n,target:t,alpha,estimate:e/n,decision:ps<=alpha?"safe":pu<=alpha?"unsafe":"undecided",cp_interval:[lo,hi]}}
+async function api(p,o){if(STATIC)p=staticUrl(p);const r=await fetch(p,o);if(!r.ok){let m=r.status;try{m=(await r.json()).detail}catch(e){}throw new Error(m)}return r.json()}
 const post=(u,b)=>api(u,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(b)});
 let CFG,CUR=[],HEALTH,runId=null,tau=null,lastVer=null,firstVer=null,events=0,batchId=null,RUN={},CB=null;
 const setSt=(el,t,cls)=>{el.textContent=t;el.className="st "+(cls||"")};
@@ -646,7 +658,11 @@ $("#prov").onchange=()=>{$("#model").value="";fillModels()};$("#model").oninput=
 /* ---------- init ---------- */
 const SHORT={"q01-arithmetic":"Arithmetic","q02-distractor":"Look-alike names","q03-unanswerable":"Not in the text","q04-counterfactual":"Fictional facts","q05-temporal":"Latest value",
  "q06-negation":"Negation","q07-list":"Complete list","q08-units":"Unit trap","q09-attribution":"Who said it","q10-partial":"Half answerable"};
-async function init(){loadChokeBench();toy();table2();try{CFG=await api("/api/config");CUR=(await api("/api/curated")).items}catch(e){$("#statusText").textContent="server unreachable";return}
+async function init(){loadChokeBench();toy();table2();
+ if(STATIC){$("#histBtn").remove();$(".status").remove();$("#demo .steps").remove();
+  $("#demo .prose").remove();$("#demo .demo").outerHTML=`<div class="prose"><p>The live system needs a model and a verifier server, so this static page shows only its released results (Section 3). To run it yourself, clone the <a href="https://github.com/HarshDubey23/early-failure-detection-cot" target="_blank" rel="noopener">code on GitHub</a> and start <code>python -m choke.server</code>, or <code>start_choke.ps1</code> on Windows, then open http://127.0.0.1:8787. It works offline with Ollama, or with Groq or the Hugging Face router.</p></div>`;
+  try{CFG=await api("/api/config")}catch(e){$("#resCap").textContent=e.message;return}loadEvidence();return}
+ try{CFG=await api("/api/config");CUR=(await api("/api/curated")).items}catch(e){$("#statusText").textContent="server unreachable";return}
  $("#budget").innerHTML=Object.entries(CFG.budgets).map(([b,x])=>`<option value="${b}">${b} (τ ${x.threshold})</option>`).join("");$("#budget").value="0.2";
  $("#examples").innerHTML=CUR.map(c=>`<button class="pill" data-id="${esc(c.id)}" title="${esc(c.challenge)}">${esc(SHORT[c.id]||c.id)}</button>`).join("");
  $$(".pill").forEach(b=>b.onclick=()=>pick(b.dataset.id));
@@ -772,7 +788,7 @@ function drawInflation(inf){const rows=[];
  hbar($("#inflChart"),rows,{lo:0,hi:.8,ticks:[0,.2,.4,.6,.8],fmt:v=>Math.round(100*v)+"%",dots:[{k:"first",c:C.s1,label:"accepted first answers wrong",lo:"f_lo",hi:"f_hi"},{k:"retry",c:C.s2,label:"accepted retries wrong",lo:"r_lo",hi:"r_hi"}]});
  $("#inflChart").querySelectorAll("rect.hit").forEach((el,i)=>{const r=rows[i];el.dataset.tip+=`<br><span style="color:#667085">${esc(r.checker||"")}</span>`});bindTips($("#inflChart"))}
 $("#aDet").onchange=loadEvidence;$("#aCap").onchange=loadEvidence;
-$("#uRun").onclick=async()=>{try{const r=await post("/api/theory/audit",{errors:+$("#uE").value,n:+$("#uN").value,target:+$("#uT").value});
+$("#uRun").onclick=async()=>{try{const r=STATIC?auditJS(+$("#uE").value,+$("#uN").value,+$("#uT").value):await post("/api/theory/audit",{errors:+$("#uE").value,n:+$("#uN").value,target:+$("#uT").value});
  $("#uOut").innerHTML=`<div class="dec ${r.decision}">${{safe:"Delivered risk is below the target.",unsafe:"Delivered risk is above the target.",undecided:"Not enough evidence to decide."}[r.decision]}</div><p class="hint" style="text-align:center">Observed ${pct(r.estimate)} · 95% Clopper–Pearson ${pct(r.cp_interval[0])}–${pct(r.cp_interval[1])} · α = ${r.alpha}. Valid only for independently sampled answers from one fixed policy.</p>`}
  catch(e){$("#uOut").innerHTML=`<p class="err" style="text-align:center">${esc(e.message)}</p>`}};
 

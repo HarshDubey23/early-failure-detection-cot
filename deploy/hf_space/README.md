@@ -23,7 +23,7 @@ tags:
 
 # CHOKE: Choke Points and Risk Control in LLM Generate–Verify–Retry Loops
 
-This is the project page for two papers and one benchmark, with a live system.
+This is the project page for three papers and one benchmark, with a live system.
 
 - **Paper I. Errors Are Not Choke Points.** The question is where a failed reasoning trace is actually decided.
   - [ChokeBench](https://huggingface.co/datasets/Harsharhs/ChokeBench) resamples four generators 64 times from every
@@ -33,6 +33,13 @@ This is the project page for two papers and one benchmark, with a live system.
   - Even an oracle gains just +0.028 over a plain restart.
 - **Paper II. Calibrate the Loop, Not the Answer.** Retry loops accept harder questions on retries (*retry
   inflation*), so a threshold calibrated on first answers does not control the loop's risk.
+- **Paper III. Auditing Language Models That Retry** (under review at CICTN 2027). Raising the retry cap changes
+  which requests get answers. The paper gives the sharp interval for higher-cap risk from first-pass labels and
+  coverage, and shows when first-pass labels can never decide.
+
+Links: [Code on GitHub](https://github.com/HarshDubey23/early-failure-detection-cot) ·
+[ChokeBench dataset](https://huggingface.co/datasets/Harsharhs/ChokeBench) ·
+[XERJ Corpus](https://hub.xerj.org/corpus/harshdubey23--early-failure-detection-cot)
 
 The Space renders these from the released data:
 

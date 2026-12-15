@@ -4,126 +4,115 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>CHOKE · Choke Points and Risk Control in LLM Generate–Verify–Retry Loops</title>
-<meta name="description" content="Two papers, one benchmark (ChokeBench) and one live system on where LLM reasoning failures are decided and how to control the risk of retry loops.">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M5 4h22l-8.6 10.6a2.2 2.2 0 0 0 0 2.8L27 28H5l8.6-10.6a2.2 2.2 0 0 0 0-2.8Z' fill='%2310233d'/%3E%3Ccircle cx='16' cy='16' r='3.4' fill='%23f47230'/%3E%3C/svg%3E">
+<meta name="description" content="Three papers, one benchmark (ChokeBench) and one live system on where LLM reasoning failures are decided and how to control and audit the risk of retry loops.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M5 4h22l-8.6 10.6a2.2 2.2 0 0 0 0 2.8L27 28H5l8.6-10.6a2.2 2.2 0 0 0 0-2.8Z' fill='%23111827'/%3E%3Ccircle cx='16' cy='16' r='3.4' fill='%23f47230'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Source+Serif+4:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&display=swap" rel="stylesheet">
 <style>
-:root{--ink:#10233d;--body:#2f3a48;--mute:#667085;--line:#e4e7ec;--soft:#f6f8fb;--link:#1a5fb4;
+:root{--ink:#111827;--body:#1f2937;--mute:#6b7280;--line:#e5e7eb;--soft:#f7f7f8;--link:#1a56b4;
 --s1:#257de0;--s2:#f47230;--s3:#00b894;--good:#1a7f4b;--bad:#b42318;--warn:#9a6700;
---sans:"Inter","Noto Sans","Helvetica Neue",Arial,sans-serif;--serif:"Source Serif 4","Iowan Old Style",Georgia,serif;--mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace}
-*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:64px}
-body{margin:0;background:#fff;color:var(--body);font:16px/1.65 var(--sans);-webkit-font-smoothing:antialiased}
+--sans:"Inter",system-ui,-apple-system,"Segoe UI",Arial,sans-serif;--serif:"Source Serif 4","Iowan Old Style",Georgia,serif;--mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace}
+*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:60px}
+body{margin:0;background:#fff;color:var(--body);font:16px/1.6 var(--sans);-webkit-font-smoothing:antialiased}
 a{color:var(--link);text-decoration:none}a:hover{text-decoration:underline}
 button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer}
-.wrap{max-width:1040px;margin:0 auto;padding:0 24px}
+.wrap{max-width:1000px;margin:0 auto;padding:0 24px}
 .mute{color:var(--mute)}.small{font-size:13.5px}.mono{font-family:var(--mono);font-size:13px}
 /* top bar */
-.bar{position:sticky;top:0;z-index:15;background:rgba(255,255,255,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
-.bar .wrap{display:flex;align-items:center;gap:22px;height:52px}
-.brand{display:flex;align-items:center;gap:9px;font-weight:700;color:var(--ink);letter-spacing:.08em;font-size:15px}
-.brand svg{width:22px;height:22px}
-.bar nav{display:flex;gap:18px;font-size:14px;flex:1;overflow-x:auto;white-space:nowrap}.bar nav a{color:var(--mute)}.bar nav a:hover{color:var(--ink);text-decoration:none}
+.bar{position:sticky;top:0;z-index:15;background:rgba(255,255,255,.95);backdrop-filter:blur(6px);border-bottom:1px solid var(--line)}
+.bar .wrap{display:flex;align-items:center;gap:24px;height:50px}
+.brand{display:flex;align-items:center;gap:8px;font-weight:700;color:var(--ink);letter-spacing:.06em;font-size:14px}.brand:hover{text-decoration:none}
+.brand svg{width:20px;height:20px}
+.bar nav{display:flex;gap:20px;font-size:14px;flex:1;overflow-x:auto;white-space:nowrap}.bar nav a{color:var(--mute)}.bar nav a:hover{color:var(--ink);text-decoration:none}
 .status{display:inline-flex;align-items:center;gap:7px;font-size:12.5px;color:var(--mute);white-space:nowrap}
 .dot{width:8px;height:8px;border-radius:50%;background:#c4c7cc}.dot.ok{background:var(--good)}.dot.warn{background:#d4a72c}
 @media(max-width:760px){.bar nav{display:none}}
-/* header */
-header{text-align:center;padding:64px 0 38px;position:relative}
-header::before{content:"";position:absolute;inset:0 -50vw;z-index:-1;background:radial-gradient(60% 70% at 50% 0%,rgba(37,125,224,.09),transparent 70%),radial-gradient(#dfe5ee 1px,transparent 1px) 0 0/22px 22px;-webkit-mask-image:linear-gradient(#000 40%,transparent);mask-image:linear-gradient(#000 40%,transparent)}
-.venue{display:inline-flex;gap:8px;align-items:center;font-size:13px;color:var(--ink);background:#fff;border:1px solid var(--line);border-radius:999px;padding:4px 12px;margin-bottom:16px}
-.venue b{color:var(--s2)}
-.qa{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;max-width:940px;margin:26px auto 0}
-.qa a{display:block;border:1px solid var(--line);border-radius:12px;padding:16px 18px;color:var(--body);background:#fff;transition:border-color .15s,box-shadow .15s}
-.qa a:hover{text-decoration:none;border-color:#bcd5f5;box-shadow:0 6px 18px rgba(16,35,61,.07)}
-.qa .n{font-family:var(--mono);font-size:12px;color:var(--s1)}.qa b{display:block;color:var(--ink);margin:4px 0}.qa p{margin:0;font-size:14.5px}
-@media(max-width:820px){.qa{grid-template-columns:1fr}}
-.kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;max-width:940px;margin:22px auto 0}
-.kpis>div{border:1px solid var(--line);border-radius:12px;padding:16px 18px}
-.kpis .v{font-size:28px;font-weight:700;color:var(--ink);letter-spacing:-.01em;font-variant-numeric:tabular-nums}
-.kpis p{margin:4px 0 0;font-size:14px}
-@media(max-width:820px){.kpis{grid-template-columns:1fr}}
-.calc{display:grid;grid-template-columns:repeat(6,1fr);gap:10px;margin-bottom:10px}
-.calc label{font-size:12.5px;color:var(--mute)}.calc input{margin-top:3px}
-@media(max-width:760px){.calc{grid-template-columns:repeat(3,1fr)}}
-.thm{border-left:3px solid var(--ink);background:var(--soft);padding:12px 18px;border-radius:0 10px 10px 0;max-width:860px;margin:0 auto 18px;font-size:15.5px}
-.thm .formula{margin:8px 0 4px;font-size:17px}
-input[type=range]{width:220px;accent-color:var(--s1)}
-.readout{font-size:14px;color:var(--body);margin-top:6px;min-height:22px}
-.logo{width:68px;height:68px;margin:0 auto 18px;display:block}
-.eyebrow{font-size:12.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--mute);margin-bottom:10px}
-h1{font-size:clamp(30px,4.2vw,46px);line-height:1.13;color:var(--ink);font-weight:700;margin:0 auto 14px;letter-spacing:-.015em;max-width:900px}
-.sub{font-size:19px;color:var(--mute);margin:0 auto 24px;max-width:760px}
-.authors{font-size:17px;line-height:1.75}.authors span{display:inline-block;white-space:nowrap;margin:0 9px;color:var(--link)}
-.aff{color:var(--mute);margin-top:2px}
-.links{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:24px}
-.links a,.links button{display:inline-flex;align-items:center;gap:7px;background:var(--ink);color:#fff;border:0;border-radius:999px;padding:8px 17px;font-size:14.5px;text-decoration:none}
-.links a:hover,.links button:hover{background:#000;text-decoration:none}.links svg{width:15px;height:15px;fill:currentColor}
-/* hero numbers */
-.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:0;border:1px solid var(--line);border-radius:14px;overflow:hidden;margin:6px 0 0}
-.tile{padding:22px 24px}.tile+.tile{border-left:1px solid var(--line)}
-.tile .k{font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--mute)}
-.tile .v{font-size:clamp(30px,3.6vw,44px);white-space:nowrap;font-weight:700;color:var(--ink);letter-spacing:-.02em;line-height:1.1;margin:8px 0 6px;font-variant-numeric:tabular-nums}
-.tile .v small{font-size:20px;color:var(--mute);font-weight:500}
-.tile p{margin:0;font-size:14.5px;color:var(--body)}
-@media(max-width:820px){.tiles{grid-template-columns:1fr}.tile+.tile{border-left:0;border-top:1px solid var(--line)}}
+/* title block */
+header{text-align:center;padding:54px 0 10px}
+h1{font-size:clamp(28px,3.8vw,40px);line-height:1.2;color:var(--ink);font-weight:700;margin:0 auto 18px;letter-spacing:-.01em;max-width:860px}
+.authors{font-size:17.5px;line-height:1.8}.authors span{display:inline-block;white-space:nowrap;margin:0 10px;color:var(--link)}
+.authors sup{color:var(--mute);font-size:11px;margin-left:1px}
+.aff{color:var(--mute);font-size:15.5px}
+.venue{color:var(--mute);font-size:14.5px;margin-top:6px}
+.links{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:22px auto 0;max-width:820px}
+.links a{display:inline-flex;align-items:center;gap:8px;background:#363636;color:#fff;border-radius:999px;padding:7px 16px 7px 13px;font-size:14.5px;line-height:1.3}
+.links a:hover{background:#111;text-decoration:none}
+.links svg,.links img{width:17px;height:17px;flex:none}.links svg{fill:currentColor}
+.links img{border-radius:3px;background:#fff}
+/* teaser */
+.teaser{margin:38px 0 0}.teaser img{width:100%;height:auto;display:block;border:1px solid var(--line);border-radius:6px}
 /* sections */
-section{padding:46px 0;border-top:1px solid var(--line)}
-.part{font-size:12.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--s1);font-weight:600;text-align:center;margin-bottom:6px}
-h2{font-size:28px;color:var(--ink);font-weight:700;text-align:center;margin:0 0 14px;letter-spacing:-.01em}
-h3{font-size:18px;color:var(--ink);font-weight:600;margin:30px 0 8px}
-.prose{max-width:820px;margin:0 auto;text-align:justify;hyphens:auto}.prose p{margin:0 0 14px}
-.lead{max-width:820px;margin:0 auto 18px;text-align:center;color:var(--mute);font-size:16.5px}
-.tldr{background:var(--soft);border-left:3px solid var(--s1);padding:14px 18px;border-radius:0 10px 10px 0;max-width:860px;margin:0 auto 22px}
-.figure{margin:26px auto;max-width:940px}.caption{font-size:14px;color:var(--mute);margin-top:10px;text-align:left;max-width:900px}.caption b{color:var(--ink)}
-.take{max-width:860px;margin:18px auto 0;border:1px solid var(--line);border-radius:12px;padding:14px 18px;font-size:15.5px}
-.take b{color:var(--ink)}
+section{padding:40px 0 30px}
+.abstract{background:var(--soft);border-top:1px solid var(--line);border-bottom:1px solid var(--line);margin-top:34px}
+h2{font-size:24px;color:var(--ink);font-weight:700;text-align:center;margin:0 0 18px;letter-spacing:-.005em}
+h2 .num{color:var(--mute);font-weight:500;margin-right:10px}
+.src{display:block;text-align:center;font-size:13px;color:var(--mute);margin:-12px 0 20px}
+.src a{color:var(--mute);text-decoration:underline;text-decoration-color:#d1d5db;text-underline-offset:3px}
+h3{font-size:17px;color:var(--ink);font-weight:600;margin:30px 0 10px}
+.prose{max-width:780px;margin:0 auto;font-family:var(--serif);font-size:18px;line-height:1.65;text-align:justify;hyphens:auto;color:var(--body)}
+.prose p{margin:0 0 14px}.prose b{color:var(--ink)}
+.figure{margin:28px auto;max-width:940px}
+.caption{font-family:var(--serif);font-size:15.5px;line-height:1.5;color:#374151;margin:10px auto 0;max-width:900px}.caption b{color:var(--ink);font-family:var(--sans);font-size:14px}
+.finding{max-width:780px;margin:16px auto 0;font-family:var(--serif);font-size:18px;line-height:1.6}.finding b:first-child{font-family:var(--sans);font-size:15px;text-transform:uppercase;letter-spacing:.06em;color:var(--ink);margin-right:6px}
+/* key results */
+table.kr{max-width:900px;margin:0 auto}
+table.kr td{padding:12px 10px;vertical-align:top;border-bottom:1px solid var(--line);text-align:left}
+table.kr td.v{font-size:22px;font-weight:700;color:var(--ink);white-space:nowrap;text-align:right;font-variant-numeric:tabular-nums}
+table.kr td.v small{font-size:13px;color:var(--mute);font-weight:500}
+table.kr td.p{font-size:12.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--mute);white-space:nowrap;padding-top:17px}
+table.kr td.d{font-family:var(--serif);font-size:16.5px}
+@media(max-width:700px){table.kr td.p{display:none}}
 /* charts */
-.chart-box{border:1px solid var(--line);border-radius:12px;padding:16px 18px 12px;background:#fff}
 .chart-box svg{display:block;width:100%;height:auto;overflow:visible}
-.ctl{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin:0 0 12px;font-size:14px}
+.ctl{display:flex;gap:14px;flex-wrap:wrap;align-items:center;margin:0 0 10px;font-size:14px}
 .ctl select{width:auto;padding:4px 8px;max-width:340px}
 .legend{display:flex;gap:18px;flex-wrap:wrap;font-size:13px;color:var(--mute);margin:2px 0 8px}
 .legend i{display:inline-block;width:14px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px}
 .legend i.ln{height:2px;vertical-align:3px}.legend i.dt{width:9px;height:9px;border-radius:50%}
-#tip{position:fixed;z-index:30;pointer-events:none;background:#fff;border:1px solid var(--line);border-radius:8px;box-shadow:0 6px 20px rgba(16,35,61,.12);padding:8px 10px;font-size:12.5px;line-height:1.5;color:var(--body);display:none;max-width:280px}
+#tip{position:fixed;z-index:30;pointer-events:none;background:#fff;border:1px solid var(--line);border-radius:8px;box-shadow:0 6px 20px rgba(17,24,39,.12);padding:8px 10px;font-size:12.5px;line-height:1.5;color:var(--body);display:none;max-width:280px}
 #tip b{color:var(--ink)}
 .ax{font:11.5px var(--sans);fill:var(--mute)}.axl{font:12px var(--sans);fill:var(--body)}.lab{font:12px var(--sans);fill:var(--ink);font-weight:600}
-.grid{stroke:#eef0f3;stroke-width:1}.base{stroke:#98a2b3;stroke-width:1}
+.grid{stroke:#eef0f3;stroke-width:1}.base{stroke:#9ca3af;stroke-width:1}
 .hit{fill:transparent;cursor:crosshair}
-/* overview diagram */
 .ov text{font-family:var(--sans)}
-/* method */
-.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;max-width:900px;margin:0 auto}
-.steps div{border:1px solid var(--line);border-radius:12px;padding:16px 18px}.steps b{display:block;color:var(--ink);margin-bottom:4px}
-.steps .n{font-family:var(--mono);font-size:12px;color:var(--s1)}
-@media(max-width:760px){.steps{grid-template-columns:1fr}}
+.thm{max-width:780px;margin:6px auto 18px;font-family:var(--serif);font-size:17.5px;line-height:1.6;border-left:2px solid var(--ink);padding:2px 0 2px 18px}
+.thm .formula{margin:10px 0 6px}
+.calc{display:grid;grid-template-columns:repeat(6,1fr);gap:10px;margin-bottom:10px}
+.calc label{font-size:12.5px;color:var(--mute)}.calc input{margin-top:3px}
+@media(max-width:760px){.calc{grid-template-columns:repeat(3,1fr)}}
+input[type=range]{width:220px;accent-color:var(--s1)}
+.readout{font-size:14.5px;color:var(--body);margin-top:6px;min-height:22px}
 /* demo */
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:0;max-width:900px;margin:0 auto 22px;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.steps div{padding:14px 18px;font-size:14.5px}.steps div+div{border-left:1px solid var(--line)}.steps b{display:block;color:var(--ink);margin-bottom:2px}
+.steps .n{font-family:var(--mono);font-size:12px;color:var(--mute)}
+@media(max-width:760px){.steps{grid-template-columns:1fr}.steps div+div{border-left:0;border-top:1px solid var(--line)}}
 .demo{display:grid;grid-template-columns:340px 1fr;gap:24px;align-items:start}
 @media(max-width:900px){.demo{grid-template-columns:1fr}}
-.box{border:1px solid var(--line);border-radius:12px;padding:18px}
+.box{border:1px solid var(--line);border-radius:10px;padding:18px}
 label.f{display:block;font-size:13px;color:var(--mute);margin:14px 0 6px}
 .pills{display:flex;flex-wrap:wrap;gap:6px}
 .pill{border:1px solid var(--line);background:#fff;border-radius:999px;padding:4px 11px;font-size:13px;color:var(--body)}
-.pill:hover{border-color:#98a2b3}.pill.on{background:var(--ink);border-color:var(--ink);color:#fff}
+.pill:hover{border-color:#9ca3af}.pill.on{background:var(--ink);border-color:var(--ink);color:#fff}
 textarea,input[type=number],input:not([type]),select{width:100%;border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:#fff;outline:none;font-size:14.5px}
 textarea:focus,input:focus,select:focus{border-color:var(--s1);box-shadow:0 0 0 3px rgba(37,125,224,.14)}
 #q{font-size:16px}#doc{min-height:150px;font-size:13.5px;line-height:1.55;resize:vertical}
 .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:16px}
 .btn{border:0;border-radius:8px;padding:9px 18px;background:var(--ink);color:#fff;font-size:15px}
 .btn:hover{background:#000}.btn:disabled{opacity:.55;cursor:wait}
-.btn.ghost{background:#fff;color:var(--body);border:1px solid var(--line)}.btn.ghost:hover{border-color:#98a2b3}
+.btn.ghost{background:#fff;color:var(--body);border:1px solid var(--line)}.btn.ghost:hover{border-color:#9ca3af}
 .link{background:none;border:0;color:var(--link);padding:0;font-size:14px}
 .up{background:none;border:0;color:var(--link);font-size:13px;padding:0;float:right}
 .err{color:var(--bad);font-size:14px;margin-top:10px}
 .settings{display:none;grid-template-columns:1fr 1fr;gap:4px 12px;margin-top:8px}.settings.on{display:grid}
 .settings label.f{margin:8px 0 4px}.settings .w{grid-column:1/-1}.settings .note{grid-column:1/-1;font-size:12.5px;color:var(--mute)}
-.idle{border:1px dashed var(--line);border-radius:12px;padding:48px 24px;text-align:center;color:var(--mute)}
+.idle{border:1px dashed var(--line);border-radius:10px;padding:48px 24px;text-align:center;color:var(--mute)}
 #out{display:none}#out.on{display:block}
 .lanes{display:grid;grid-template-columns:1fr 1fr;gap:14px}@media(max-width:640px){.lanes{grid-template-columns:1fr}}
-.lane{border:1px solid var(--line);border-radius:12px;padding:16px 18px;display:flex;flex-direction:column;gap:10px;min-height:300px}
-.lane.chk{border-color:#bcd5f5;background:#fbfdff}
+.lane{border:1px solid var(--line);border-radius:10px;padding:16px 18px;display:flex;flex-direction:column;gap:10px;min-height:300px}
+.lane.chk{border-color:#c7d7ee}
 .lane .hd{display:flex;justify-content:space-between;font-size:12.5px;text-transform:uppercase;letter-spacing:.06em;color:var(--mute)}
-.lane.chk .hd span:first-child{color:var(--s1);font-weight:600}
+.lane.chk .hd span:first-child{color:var(--ink);font-weight:600}
 .st{font-size:19px;font-weight:600;color:var(--ink)}.st.good{color:var(--good)}.st.bad{color:var(--bad)}.st.warn{color:var(--warn)}
 .answer{font-family:var(--serif);font-size:17px;line-height:1.6;flex:1;color:var(--ink)}
 .answer.empty{color:var(--mute);font-family:var(--sans);font-size:14.5px}.answer.scanning{opacity:.55}
@@ -136,13 +125,13 @@ mark.mid{text-decoration:underline dotted var(--warn);text-underline-offset:4px}
 .stats{display:flex;gap:16px;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:8px;font-size:12.5px;color:var(--mute)}
 .stats b{font-family:var(--mono);font-weight:500;color:var(--ink);margin-left:4px}
 .hint{font-size:13px;color:var(--mute)}
-.verdict{margin-top:14px;border:1px solid var(--line);border-radius:12px;padding:14px 18px;background:var(--soft)}
+.verdict{margin-top:14px;border:1px solid var(--line);border-radius:10px;padding:14px 18px;background:var(--soft)}
 .verdict p{margin:0}.verdict .flag{color:var(--bad);font-weight:600}
 .judges{display:flex;gap:22px;flex-wrap:wrap;margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
 .judge{display:flex;gap:5px;align-items:center;flex-wrap:wrap;font-size:13px}
 .judge button{border:1px solid var(--line);background:#fff;border-radius:6px;padding:2px 9px;font-size:13px}
 .judge button.on{background:var(--ink);border-color:var(--ink);color:#fff}
-.why{display:none;margin-top:14px;border:1px solid #bcd5f5;border-radius:12px;padding:14px 18px}.why.on{display:block}
+.why{display:none;margin-top:14px;border:1px solid #c7d7ee;border-radius:10px;padding:14px 18px}.why.on{display:block}
 .why q{font-family:var(--serif);font-size:16px;color:var(--ink)}
 .ev{display:grid;grid-template-columns:120px 1fr;gap:12px;align-items:center;padding:7px 0;border-top:1px solid var(--line);font-size:14px}
 .meter{height:6px;border-radius:3px;background:var(--line);overflow:hidden}.meter i{display:block;height:100%;background:var(--good)}.meter.low i{background:var(--bad)}
@@ -154,11 +143,10 @@ table{border-collapse:collapse;width:100%;font-size:14.5px;font-variant-numeric:
 table.bk{border-top:2px solid var(--ink);border-bottom:2px solid var(--ink)}
 table.bk th{border-bottom:1px solid var(--ink);font-weight:600;color:var(--ink)}
 th,td{padding:7px 10px;text-align:right}th:first-child,td:first-child{text-align:left}
-tr.def td{background:#eef4fc;font-weight:600}
-.key{font-size:18px;text-align:center;color:var(--ink);margin:0 auto 16px;max-width:820px}
-/* interval chart */
+tr.def td{background:#f1f5fb;font-weight:600}
+.key{font-family:var(--serif);font-size:18px;text-align:center;color:var(--ink);margin:0 auto 16px;max-width:780px}
 .ichart{position:relative;height:118px;margin:6px 10px 34px;border-bottom:1px solid var(--ink)}
-.band{position:absolute;height:14px;border-radius:2px}.band.nest{top:22px;background:#d0d5dd}.band.proj{top:52px;background:var(--s1)}
+.band{position:absolute;height:14px;border-radius:2px}.band.nest{top:22px;background:#d1d5db}.band.proj{top:52px;background:var(--s1)}
 .pin{position:absolute;top:6px;bottom:0;width:2px;background:var(--s2)}.pin span{position:absolute;top:-4px;left:6px;font-size:12px;color:var(--ink);white-space:nowrap}
 .tick{position:absolute;bottom:-22px;font-size:12px;color:var(--mute);transform:translateX(-50%)}
 .formula{font-family:var(--serif);font-size:18px;text-align:center;color:var(--ink);margin:12px 0}
@@ -166,115 +154,127 @@ tr.def td{background:#eef4fc;font-weight:600}
 .audit label{font-size:13px;color:var(--mute)}.audit input{width:120px;margin-top:4px}
 .dec{font-size:18px;font-weight:600;text-align:center;margin-top:14px}.dec.safe{color:var(--good)}.dec.unsafe{color:var(--bad)}
 /* papers */
-.papers{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}@media(max-width:860px){.papers{grid-template-columns:1fr}}
-.paper{display:flex;flex-direction:column;gap:14px;border:1px solid var(--line);border-radius:14px;padding:18px;background:#fff}
-.paper>a{display:block;background:var(--soft);border-radius:10px;padding:18px 0;text-align:center}
-.paper img{width:62%;border:1px solid var(--line);border-radius:4px;box-shadow:0 4px 14px rgba(16,35,61,.1);background:#fff;aspect-ratio:8.5/11;object-fit:cover}
-.paper .tag{font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--s1);font-weight:600}
-.paper h4{margin:6px 0 8px;font-size:16.5px;line-height:1.35;color:var(--ink)}
-.paper p{margin:0 0 10px;font-size:14px}
-ul.lim{max-width:820px;margin:0 auto;padding-left:20px}ul.lim li{margin-bottom:8px}
-pre.bib{background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:14px 16px;font:12.5px/1.55 var(--mono);overflow:auto;max-width:900px;margin:0 auto 14px;white-space:pre}
-footer{border-top:1px solid var(--line);padding:26px 0 40px;text-align:center;font-size:13px;color:var(--mute)}
+.papers{display:grid;grid-template-columns:repeat(3,1fr);gap:28px}@media(max-width:860px){.papers{grid-template-columns:1fr}}
+.paper img{width:100%;border:1px solid var(--line);box-shadow:0 2px 10px rgba(17,24,39,.08);background:#fff;aspect-ratio:8.5/11;object-fit:cover;display:block}
+.paper .tag{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--mute);margin-top:14px}
+.paper h4{margin:6px 0 8px;font-family:var(--serif);font-size:17.5px;line-height:1.35;color:var(--ink);font-weight:600}
+.paper p{margin:0 0 10px;font-size:14px;color:var(--mute)}
+.paper .pl{display:flex;gap:14px;font-size:14px}
+ul.lim{max-width:780px;margin:0 auto;padding-left:20px;font-family:var(--serif);font-size:17px}ul.lim li{margin-bottom:8px}
+pre.bib{background:var(--soft);border:1px solid var(--line);border-radius:6px;padding:14px 16px;font:12.5px/1.55 var(--mono);overflow:auto;max-width:900px;margin:0 auto 14px;white-space:pre}
+footer{border-top:1px solid var(--line);padding:26px 0 40px;text-align:center;font-size:13.5px;color:var(--mute)}
+footer .ic{display:flex;gap:18px;justify-content:center;margin-bottom:12px}footer .ic a{color:var(--ink);display:inline-flex;align-items:center;gap:6px}
+footer .ic svg,footer .ic img{width:18px;height:18px}footer svg{fill:currentColor}
 #drawer{position:fixed;top:0;right:0;bottom:0;width:min(920px,96vw);z-index:40;background:#fff;border-left:1px solid var(--line);box-shadow:-12px 0 30px rgba(0,0,0,.08);transform:translateX(102%);transition:transform .25s ease;padding:24px;overflow:auto}
 #drawer.on{transform:none}#scrim{position:fixed;inset:0;z-index:39;background:rgba(0,0,0,.25);display:none}#scrim.on{display:block}
 #hist{font-size:13px}#hist th,#hist td{text-align:left;border-bottom:1px solid var(--line);vertical-align:top}
+#histBtn{background:none;border:0;color:var(--mute);font-size:13.5px;padding:0;margin-top:14px}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
 </style>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
-  <symbol id="logo" viewBox="0 0 32 32"><path d="M5 4h22l-8.6 10.6a2.2 2.2 0 0 0 0 2.8L27 28H5l8.6-10.6a2.2 2.2 0 0 0 0-2.8Z" fill="#10233d"/><circle cx="16" cy="16" r="3.4" fill="#f47230"/></symbol>
-  <symbol id="i-pdf" viewBox="0 0 24 24"><path d="M6 2h9l5 5v15H6zM14 3v5h5"/></symbol>
-  <symbol id="i-code" viewBox="0 0 24 24"><path d="M8.6 16.6 4 12l4.6-4.6L10 8.8 6.8 12l3.2 3.2zm6.8 0L20 12l-4.6-4.6L14 8.8l3.2 3.2-3.2 3.2z"/></symbol>
-  <symbol id="i-data" viewBox="0 0 24 24"><path d="M12 3c4.4 0 8 1.3 8 3v12c0 1.7-3.6 3-8 3s-8-1.3-8-3V6c0-1.7 3.6-3 8-3zm0 2c-3.6 0-6 .9-6 1.5S8.4 8 12 8s6-.9 6-1.5S15.6 5 12 5zm6 4.3C16.6 10 14.4 10.4 12 10.4S7.4 10 6 9.3V12c0 .6 2.4 1.5 6 1.5s6-.9 6-1.5zm0 5.6c-1.4.7-3.6 1.1-6 1.1s-4.6-.4-6-1.1V18c0 .6 2.4 1.5 6 1.5s6-.9 6-1.5z"/></symbol>
+  <symbol id="logo" viewBox="0 0 32 32"><path d="M5 4h22l-8.6 10.6a2.2 2.2 0 0 0 0 2.8L27 28H5l8.6-10.6a2.2 2.2 0 0 0 0-2.8Z" fill="#111827"/><circle cx="16" cy="16" r="3.4" fill="#f47230"/></symbol>
+  <symbol id="i-pdf" viewBox="0 0 24 24"><path d="M6 2h8l6 6v14H6V2zm7 1.5V9h5.5L13 3.5zM8.5 13v5h1.2v-1.6h.7c1 0 1.7-.6 1.7-1.7s-.7-1.7-1.7-1.7H8.5zm1.2 1h.6c.4 0 .6.3.6.7s-.2.7-.6.7h-.6V14zm3 -1v5h1.6c1.4 0 2.2-.9 2.2-2.5s-.8-2.5-2.2-2.5h-1.6zm1.2 1h.4c.7 0 1 .5 1 1.5s-.3 1.5-1 1.5h-.4v-3z"/></symbol>
+  <symbol id="i-gh" viewBox="0 0 16 16"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></symbol>
   <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4v16l13-8z"/></symbol>
 </defs></svg>
 
 <div class="bar"><div class="wrap">
-  <a class="brand" href="#top" style="text-decoration:none"><svg><use href="#logo"/></svg>CHOKE</a>
-  <nav><a href="#overview">Overview</a><a href="#chokebench">ChokeBench</a><a href="#loop">Loop risk</a><a href="#audit">Audit</a><a href="#demo">Live demo</a><a href="#papers">Papers</a><a href="#bibtex">Cite</a></nav>
+  <a class="brand" href="#top"><svg><use href="#logo"/></svg>CHOKE</a>
+  <nav><a href="#abstract">Abstract</a><a href="#chokebench">ChokeBench</a><a href="#loop">Loop risk</a><a href="#audit">Auditing</a><a href="#demo">Live demo</a><a href="#papers">Papers</a><a href="#bibtex">BibTeX</a></nav>
   <span class="status"><span class="dot" id="dot"></span><span id="statusText">connecting…</span></span>
 </div></div>
 
 <div class="wrap" id="top">
 <header>
-  <svg class="logo" aria-hidden="true"><use href="#logo"/></svg>
-  <div class="venue">Research project · <b>3 papers</b> · ChokeBench · live system</div>
-  <h1>Choke Points and Risk Control in LLM Generate–Verify–Retry Loops</h1>
-  <p class="sub">Where is a reasoning failure actually decided, and what risk does a retry loop really deliver?</p>
-  <div class="authors"><span>Harsh Dubey</span><span>Harshit Saini</span><span>Prashant Jain</span><span>Himanshu Kumar</span><span>Gaurav Kaushal</span><span>Rohit Chaudhary</span></div>
-  <div class="aff">Dept. of CSE (AI&amp;ML), KIET Group of Institutions, Ghaziabad, India</div>
+  <h1>Choke Points and Risk Control in<br>LLM Generate–Verify–Retry Loops</h1>
+  <div class="authors"><span>Harsh Dubey<sup>1</sup></span><span>Harshit Saini<sup>1</sup></span><span>Prashant Jain<sup>1</sup></span><span>Himanshu Kumar<sup>1</sup></span><span>Gaurav Kaushal<sup>1</sup></span><span>Rohit Chaudhary<sup>1</sup></span></div>
+  <div class="aff"><sup>1</sup>Department of CSE (AI&amp;ML), KIET Group of Institutions, Ghaziabad, India</div>
+  <div class="venue">Three papers · ChokeBench dataset · Live system · Paper III under review at CICTN 2027</div>
   <div class="links">
     <a href="/papers/1.pdf" target="_blank" rel="noopener"><svg><use href="#i-pdf"/></svg>Paper I</a>
     <a href="/papers/2.pdf" target="_blank" rel="noopener"><svg><use href="#i-pdf"/></svg>Paper II</a>
     <a href="/papers/3.pdf" target="_blank" rel="noopener"><svg><use href="#i-pdf"/></svg>Paper III</a>
-    <a href="https://huggingface.co/datasets/Harsharhs/ChokeBench" target="_blank" rel="noopener"><svg><use href="#i-data"/></svg>ChokeBench</a>
-    <a href="https://github.com/HarshDubey23/early-failure-detection-cot" target="_blank" rel="noopener"><svg><use href="#i-code"/></svg>Code</a>
+    <a href="https://github.com/HarshDubey23/early-failure-detection-cot" target="_blank" rel="noopener"><svg viewBox="0 0 16 16"><use href="#i-gh"/></svg>Code</a>
+    <a href="https://huggingface.co/datasets/Harsharhs/ChokeBench" target="_blank" rel="noopener"><img src="https://huggingface.co/front/assets/huggingface_logo-noborder.svg" alt="">ChokeBench</a>
+    <a href="https://hub.xerj.org/corpus/harshdubey23--early-failure-detection-cot" target="_blank" rel="noopener"><img src="https://hub.xerj.org/favicon.png" alt="">XERJ Corpus</a>
     <a href="#demo"><svg><use href="#i-play"/></svg>Live demo</a>
-    <button id="histBtn">Run history</button>
   </div>
+  <button id="histBtn" type="button">Run history</button>
 </header>
 
-<div class="tiles" id="tiles">
-  <div class="tile"><div class="k">ChokeBench · Paper I</div><div class="v" id="t1">—</div><p id="t1p">of choke points found by the best PRM localiser.</p></div>
-  <div class="tile"><div class="k">Restart is hard to beat</div><div class="v" id="t2">—</div><p id="t2p">gain over a plain restart.</p></div>
-  <div class="tile"><div class="k">RAGTruth · Paper II</div><div class="v" id="t3">—</div><p id="t3p">hallucinated answers shipped.</p></div>
+<div class="teaser">
+  <img src="/teaser.png" alt="Five panels summarising the findings of Paper I" loading="eager">
+  <div class="caption"><b>Figure 1.</b> Errors are not choke points, and restart is hard to beat. Panels: (1) early-warning signals mostly read question difficulty; (2) where failures are decided, measured by resampling; (3) verifiers find human-labelled errors more often than choke points; (4) no practical restart point beats starting over; (5) in RAG, the measured gain depends on who grades it. From the project repository.</div>
 </div>
-<p class="small mute" style="text-align:center;margin-top:8px">Headline numbers and Figures 2–8 are computed from the released data or exact formulas when the page loads. Numbers quoted from a paper name their table.</p>
+</div>
+
+<section class="abstract" id="abstract"><div class="wrap">
+  <h2>Abstract</h2>
+  <div class="prose">
+    <p>Deployed language-model systems generate an answer, check it, and retry until a checker accepts. We study both halves of this loop and the audit that should follow it.</p>
+    <p><b>Paper I</b> asks where a failed reasoning trace is actually decided. Resampling the generator 64 times from every step of 469 failed traces, it finds that the step where success collapses, the <i>choke point</i>, is the human-labelled first error only about half the time. Restarting from scratch is hard to beat. <b>Paper II</b> shows that retries answer harder questions, so a threshold calibrated on first answers does not control the loop. The loop itself must be calibrated. <b>Paper III</b> asks what an audit can certify once the retry cap is raised. It derives the sharp interval for the delivered risk from first-pass labels and coverage, and shows when no amount of first-pass labelling can decide.</p>
+    <p>The CHOKE system runs this loop live. All figures below are computed from the released data when the page loads.</p>
+  </div>
+</div></section>
+
+<div class="wrap">
+<section id="results-summary">
+  <h2>Key results</h2>
+  <table class="kr">
+    <tr><td class="p">Paper I</td><td class="v" id="t1">—</td><td class="d" id="t1p">Share of choke points found by the best PRM localiser.</td></tr>
+    <tr><td class="p">Paper I</td><td class="v" id="t2">—</td><td class="d" id="t2p">Best gain over a plain restart.</td></tr>
+    <tr><td class="p">Paper II</td><td class="v" id="t3">—</td><td class="d" id="t3p">Hallucinated answers shipped.</td></tr>
+    <tr><td class="p">Paper III</td><td class="v">±20.34 → ±9.32 <small>pp</small></td><td class="d">Width of the paired risk-difference hull before and after exact matching (Paper III, §IV-I).</td></tr>
+  </table>
+</section>
 
 <section id="overview">
-  <h2>Overview</h2>
-  <div class="tldr"><b>TL;DR.</b> LLM systems generate an answer, check it, and retry until a checker accepts. We study both
-    halves of that loop. <b>Paper I</b> asks where to restart from. It resamples the generator 64 times from every step of
-    469 failed traces and finds that the step where success collapses (the <i>choke point</i>) is the human-labelled
-    error only about half the time, and that restarting from scratch is hard to beat. <b>Paper II</b> asks what risk the
-    loop delivers. Retries answer different questions, so a threshold calibrated on first answers does not control the
-    loop. You must calibrate the loop itself. <b>Paper III</b> asks what an audit can certify once the retry cap is raised. It gives the sharp interval for the delivered risk from first-pass labels and coverage, and shows when no amount of first-pass labelling can decide. The CHOKE system implements the loop live.</div>
+  <h2><span class="num">1</span>The loop</h2>
   <div class="figure">
-    <div class="chart-box"><svg class="ov" viewBox="0 0 940 300" role="img" aria-labelledby="ovT"><title id="ovT">The generate–verify–retry loop and where each paper studies it</title>
-      <defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#98a2b3"/></marker></defs>
-      <g font-size="13" transform="translate(0 52)">
-        <rect x="10" y="88" width="150" height="62" rx="10" fill="#f6f8fb" stroke="#e4e7ec"/><text x="85" y="114" text-anchor="middle" fill="#10233d" font-weight="600">Question + source</text><text x="85" y="134" text-anchor="middle" fill="#667085" font-size="12">prompt, document</text>
-        <rect x="215" y="88" width="160" height="62" rx="10" fill="#fff" stroke="#10233d" stroke-width="1.5"/><text x="295" y="114" text-anchor="middle" fill="#10233d" font-weight="600">Generate</text><text x="295" y="134" text-anchor="middle" fill="#667085" font-size="12">step 1 … step n</text>
-        <rect x="430" y="88" width="160" height="62" rx="10" fill="#fff" stroke="#10233d" stroke-width="1.5"/><text x="510" y="114" text-anchor="middle" fill="#10233d" font-weight="600">Verify</text><text x="510" y="134" text-anchor="middle" fill="#667085" font-size="12">detector · PRM · judge</text>
-        <rect x="650" y="40" width="130" height="52" rx="10" fill="#f3fbf6" stroke="#b6dfc8"/><text x="715" y="71" text-anchor="middle" fill="#1a7f4b" font-weight="600">Ship answer</text>
-        <rect x="650" y="148" width="130" height="52" rx="10" fill="#fef6f5" stroke="#f3c5c0"/><text x="715" y="172" text-anchor="middle" fill="#b42318" font-weight="600">Abstain</text><text x="715" y="189" text-anchor="middle" fill="#667085" font-size="11.5">after K attempts</text>
-        <line x1="160" y1="119" x2="213" y2="119" stroke="#98a2b3" stroke-width="1.5" marker-end="url(#ah)"/>
-        <line x1="375" y1="119" x2="428" y2="119" stroke="#98a2b3" stroke-width="1.5" marker-end="url(#ah)"/>
-        <path d="M590 108 L648 70" stroke="#98a2b3" stroke-width="1.5" fill="none" marker-end="url(#ah)"/><text x="604" y="80" fill="#667085" font-size="11.5">pass</text>
-        <path d="M590 130 L648 170" stroke="#98a2b3" stroke-width="1.5" fill="none" marker-end="url(#ah)"/><text x="588" y="182" fill="#667085" font-size="11.5">reject ×K</text>
-        <path d="M510 150 C510 225 295 225 295 152" stroke="#98a2b3" stroke-width="1.5" fill="none" marker-end="url(#ah)"/><text x="402" y="222" text-anchor="middle" fill="#667085" font-size="11.5">reject → retry (restart, or resample from a step)</text>
-        <rect x="215" y="14" width="160" height="50" rx="8" fill="#fff4ee" stroke="#f9c4a8"/><text x="295" y="35" text-anchor="middle" fill="#10233d" font-weight="600" font-size="12.5">Paper I · ChokeBench</text><text x="295" y="53" text-anchor="middle" fill="#667085" font-size="11.5">which step decides failure?</text>
-        <line x1="295" y1="64" x2="295" y2="86" stroke="#f47230" stroke-width="1.5" stroke-dasharray="3 3"/>
-        <rect x="430" y="14" width="160" height="50" rx="8" fill="#eef4fc" stroke="#bcd5f5"/><text x="510" y="35" text-anchor="middle" fill="#10233d" font-weight="600" font-size="12.5">Paper II · Loop risk</text><text x="510" y="53" text-anchor="middle" fill="#667085" font-size="11.5">what risk is delivered?</text>
-        <line x1="510" y1="64" x2="510" y2="86" stroke="#257de0" stroke-width="1.5" stroke-dasharray="3 3"/>
-        <rect x="810" y="88" width="120" height="62" rx="10" fill="#10233d"/><text x="870" y="114" text-anchor="middle" fill="#fff" font-weight="700" letter-spacing="1">CHOKE</text><text x="870" y="134" text-anchor="middle" fill="#c9d4e3" font-size="11.5">live system</text>
-        <line x1="782" y1="119" x2="808" y2="119" stroke="#10233d" stroke-width="1" stroke-dasharray="2 3"/>
+    <div class="chart-box"><svg class="ov" viewBox="0 0 940 260" role="img" aria-labelledby="ovT"><title id="ovT">The generate–verify–retry loop and where each paper studies it</title>
+      <defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#6b7280"/></marker></defs>
+      <g font-size="13" fill="none">
+        <rect x="10" y="98" width="150" height="58" rx="6" stroke="#d1d5db" fill="#fff"/>
+        <rect x="215" y="98" width="160" height="58" rx="6" stroke="#111827" stroke-width="1.5" fill="#fff"/>
+        <rect x="430" y="98" width="160" height="58" rx="6" stroke="#111827" stroke-width="1.5" fill="#fff"/>
+        <rect x="650" y="52" width="130" height="48" rx="6" stroke="#d1d5db" fill="#fff"/>
+        <rect x="650" y="156" width="130" height="48" rx="6" stroke="#d1d5db" fill="#fff"/>
+        <rect x="810" y="98" width="120" height="58" rx="6" fill="#111827"/>
+        <line x1="160" y1="127" x2="213" y2="127" stroke="#6b7280" stroke-width="1.3" marker-end="url(#ah)"/>
+        <line x1="375" y1="127" x2="428" y2="127" stroke="#6b7280" stroke-width="1.3" marker-end="url(#ah)"/>
+        <path d="M590 116 L648 80" stroke="#6b7280" stroke-width="1.3" marker-end="url(#ah)"/>
+        <path d="M590 138 L648 176" stroke="#6b7280" stroke-width="1.3" marker-end="url(#ah)"/>
+        <path d="M510 156 C510 236 295 236 295 158" stroke="#6b7280" stroke-width="1.3" marker-end="url(#ah)"/>
+        <line x1="782" y1="127" x2="808" y2="127" stroke="#111827" stroke-dasharray="2 3"/>
+        <line x1="295" y1="48" x2="295" y2="96" stroke="#9ca3af" stroke-dasharray="3 3"/>
+        <line x1="510" y1="48" x2="510" y2="96" stroke="#9ca3af" stroke-dasharray="3 3"/>
+        <line x1="715" y1="20" x2="715" y2="50" stroke="#9ca3af" stroke-dasharray="3 3"/>
       </g>
-      <g font-size="13"><rect x="632" y="8" width="166" height="50" rx="8" fill="#e9f8f4" stroke="#9fdccb"/><text x="715" y="29" text-anchor="middle" fill="#10233d" font-weight="600" font-size="12.5">Paper III · Audit</text><text x="715" y="47" text-anchor="middle" fill="#667085" font-size="11.5">can labels certify R(K)?</text>
-      <line x1="715" y1="58" x2="715" y2="90" stroke="#00b894" stroke-width="1.5" stroke-dasharray="3 3"/></g></svg></div>
-    <div class="caption"><b>Figure 1.</b> The generate–verify–retry loop. Paper I studies where a failed reasoning trace is decided, and so whether resampling from a step beats a restart. Paper II studies the risk of the answers the loop delivers. Paper III studies what labels on delivered answers can certify when the cap is raised. CHOKE runs this loop live on retrieval-grounded questions.</div>
-  </div>
-  <div class="qa">
-    <a href="#chokebench"><span class="n">Paper I</span><b>Where is failure decided?</b><p>Not where humans mark the first error. Restart is a strong default.</p></a>
-    <a href="#loop"><span class="n">Paper II</span><b>What risk does the loop ship?</b><p>More than first answers suggest. Calibrate the loop, not the answer.</p></a>
-    <a href="#audit"><span class="n">Paper III</span><b>Can an audit certify it?</b><p>Only within sharp bounds. Some questions first-pass labels can never settle.</p></a>
+      <g font-size="13" fill="#111827" text-anchor="middle">
+        <text x="85" y="123" font-weight="600">Question + source</text><text x="85" y="142" fill="#6b7280" font-size="12">prompt, document</text>
+        <text x="295" y="123" font-weight="600">Generate</text><text x="295" y="142" fill="#6b7280" font-size="12">step 1 … step n</text>
+        <text x="510" y="123" font-weight="600">Verify</text><text x="510" y="142" fill="#6b7280" font-size="12">detector · PRM · judge</text>
+        <text x="715" y="81" font-weight="600">Ship answer</text>
+        <text x="715" y="178" font-weight="600">Abstain</text><text x="715" y="195" fill="#6b7280" font-size="11.5">after K attempts</text>
+        <text x="870" y="123" fill="#fff" font-weight="700" letter-spacing="1">CHOKE</text><text x="870" y="142" fill="#d1d5db" font-size="11.5">live system</text>
+        <text x="612" y="92" fill="#6b7280" font-size="11.5">pass</text><text x="606" y="190" fill="#6b7280" font-size="11.5">reject ×K</text>
+        <text x="402" y="232" fill="#6b7280" font-size="11.5">reject → retry (restart, or resample from a step)</text>
+        <text x="295" y="26" font-weight="600" font-size="12.5">Paper I</text><text x="295" y="42" fill="#6b7280" font-size="11.5">which step decides failure?</text>
+        <text x="510" y="26" font-weight="600" font-size="12.5">Paper II</text><text x="510" y="42" fill="#6b7280" font-size="11.5">what risk is delivered?</text>
+        <text x="715" y="12" font-weight="600" font-size="12.5">Paper III · can an audit certify R(K)?</text>
+      </g></svg></div>
+    <div class="caption"><b>Figure 2.</b> The generate–verify–retry loop. Paper I studies where a failed reasoning trace is decided, and so whether resampling from a step beats a restart. Paper II studies the risk of the answers the loop delivers. Paper III studies what labels on delivered answers can certify when the cap is raised. CHOKE runs the loop live on retrieval-grounded questions.</div>
   </div>
 </section>
 
 <section id="chokebench">
-  <div class="part">Part I · Paper I · ChokeBench</div>
-  <h2>Errors are not choke points</h2>
-  <p class="lead">ProcessBench asks a verifier to find the human-labelled first error. ChokeBench asks a different question: at which step does the generator's own chance of success collapse? That step is the right place to restart from.</p>
+  <h2><span class="num">2</span>Errors are not choke points</h2>
+  <span class="src">Paper I · data: <a href="https://huggingface.co/datasets/Harsharhs/ChokeBench" target="_blank" rel="noopener">ChokeBench on Hugging Face</a></span>
   <div class="prose">
-    <p>For every failed trace we resample the generator 64 times from every prefix and record the success rate
-      <i>v<sub>k</sub></i> of the continuations after keeping <i>k</i> steps. The trace failed, so <i>v<sub>n</sub></i> = 0. The
-      <b>choke point</b> is the step where <i>v</i> drops the most. A Jeffreys posterior on every <i>v<sub>k</sub></i> keeps
-      sampling noise from being counted as a miss. The data cover 469 ProcessBench traces on four generators
-      (Qwen2.5-1.5B, Qwen2-1.5B, Qwen2.5-Math-7B and Llama-3.1-8B), with Qwen2.5-Math-PRM-7B scores for every step.</p>
+    <p>ProcessBench asks a verifier to find the human-labelled first error. ChokeBench asks a different question: at which step does the generator's own chance of success collapse? That step is the right place to restart from. For every failed trace we resample the generator 64 times from every prefix and record the success rate <i>v<sub>k</sub></i> after keeping <i>k</i> steps. The trace failed, so <i>v<sub>n</sub></i> = 0. The <b>choke point</b> is the step where <i>v</i> drops the most. A Jeffreys posterior on every <i>v<sub>k</sub></i> keeps sampling noise from counting as a miss. The data cover 469 ProcessBench traces on four generators (Qwen2.5-1.5B, Qwen2-1.5B, Qwen2.5-Math-7B, Llama-3.1-8B), with Qwen2.5-Math-PRM-7B scores for every step.</p>
   </div>
-
   <div class="figure">
     <div class="chart-box">
       <div class="ctl">
@@ -286,41 +286,38 @@ footer{border-top:1px solid var(--line);padding:26px 0 40px;text-align:center;fo
       <div class="legend"><span><i class="ln" style="background:var(--s1)"></i>success rate of continuations, v<sub>k</sub></span><span><i style="background:rgba(37,125,224,.16)"></i>95% Jeffreys interval</span><span><i class="ln" style="background:var(--s3)"></i>PRM score after step</span><span><i style="background:rgba(244,114,48,.22)"></i>human first error</span><span><i style="background:rgba(37,125,224,.22)"></i>choke point</span></div>
       <svg id="cbChart" viewBox="0 0 900 320" role="img" aria-label="Success rate by prefix for the selected trace"></svg>
     </div>
-    <div class="caption"><b>Figure 2.</b> One failed trace from ChokeBench (real data). The x-axis counts the steps kept from the original trace. The blue line is the share of 64 fresh continuations that reach the right answer from that point. The shaded columns mark the step labelled as the first error by humans and the step where success collapses. <span id="cbStat"></span></div>
+    <div class="caption"><b>Figure 3.</b> One failed trace from ChokeBench (real data, interactive). The x-axis counts the steps kept from the original trace; the blue line is the share of 64 fresh continuations that reach the right answer from that point. Shaded columns mark the human-labelled first error and the step where success collapses. Hover for details. <span id="cbStat"></span></div>
   </div>
-
   <div class="figure">
     <div class="chart-box">
       <div class="legend"><span><i class="dt" style="background:var(--s2)"></i>finds the human first error</span><span><i class="dt" style="background:var(--s1)"></i>finds the choke point (posterior, 95% CI)</span></div>
       <svg id="locChart" viewBox="0 0 900 360" role="img" aria-label="Localiser accuracy"></svg>
     </div>
-    <div class="caption"><b>Figure 3.</b> How often each step localiser names the human first error versus the choke point. Paper protocol on the pooled open traces (n = <span class="nOpen">230</span>), with 95% trace-bootstrap intervals. Process reward models are good at the ProcessBench target and much weaker at finding where failure is decided.</div>
+    <div class="caption"><b>Figure 4.</b> How often each step localiser names the human first error versus the choke point, on the pooled open traces (n = <span class="nOpen">230</span>) with 95% trace-bootstrap intervals. Process reward models are good at the ProcessBench target and much weaker at finding where failure is decided.</div>
   </div>
-
   <div class="figure">
     <div class="chart-box">
-      <div class="legend"><span><i class="dt" style="background:var(--s1)"></i>gain in success per attempt vs restarting from scratch (95% CI)</span><span><i class="ln" style="background:#667085"></i>restart = 0</span></div>
+      <div class="legend"><span><i class="dt" style="background:var(--s1)"></i>gain in success per attempt vs restarting from scratch (95% CI)</span><span><i class="ln" style="background:#6b7280"></i>restart = 0</span></div>
       <svg id="gainChart" viewBox="0 0 900 380" role="img" aria-label="Gain versus restart"></svg>
     </div>
-    <div class="caption"><b>Figure 4.</b> What a localiser is worth: success when resampling from the step before the named step, minus a plain restart, per attempt. Every practical localiser loses to restart. <span id="oracleNote"></span></div>
+    <div class="caption"><b>Figure 5.</b> What a localiser is worth: success when resampling from the step before the named step, minus a plain restart, per attempt. Every practical localiser loses to restart. <span id="oracleNote"></span></div>
   </div>
-  <div class="take"><b>Takeaway.</b> A human-labelled error is not where failure is decided. Even an oracle that names the choke point for free barely beats a restart, so in this setting <b>restart is the right default</b>.</div>
+  <p class="finding"><b>Finding.</b> A human-labelled error is not where failure is decided. Even an oracle that names the choke point for free barely beats a restart, so in this setting restart is the right default.</p>
 </section>
 
 <section id="loop">
-  <div class="part">Part II · Paper II · CHOKE</div>
-  <h2>Calibrate the loop, not the answer</h2>
-  <p class="lead">A checker threshold is usually calibrated on first answers. Inside a retry loop, the answers accepted on retries come from harder questions and are wrong more often. We call this <i>retry inflation</i>.</p>
+  <h2><span class="num">3</span>Calibrate the loop, not the answer</h2>
+  <span class="src">Paper II · data: RAGTruth archive, ProcessBench</span>
+  <div class="prose"><p>A checker threshold is usually calibrated on first answers. Inside a retry loop, the answers accepted on retries come from harder questions and are wrong more often. We call this <i>retry inflation</i>.</p></div>
   <div class="figure">
     <div class="chart-box">
       <div class="legend"><span><i class="dt" style="background:var(--s1)"></i>error rate among accepted first answers</span><span><i class="dt" style="background:var(--s2)"></i>error rate among answers accepted on a retry</span></div>
       <svg id="inflChart" viewBox="0 0 900 260" role="img" aria-label="Retry inflation"></svg>
     </div>
-    <div class="caption"><b>Figure 5.</b> Retry inflation, measured. In every setting the error rate is higher among answers accepted on a retry than among accepted first answers (95% intervals shown). A threshold set on first answers therefore underestimates the loop's risk.</div>
+    <div class="caption"><b>Figure 6.</b> Retry inflation, measured. In every setting the error rate is higher among answers accepted on a retry than among accepted first answers (95% intervals shown). A threshold set on first answers therefore underestimates the loop's risk.</div>
   </div>
-
   <div id="results">
-    <h3 style="text-align:center">Table 1 · CHOKE on RAGTruth (exact archive replay)</h3>
+    <h3 style="text-align:center">Table 1. CHOKE on RAGTruth (exact archive replay)</h3>
     <p class="key" id="evHead">&nbsp;</p>
     <div class="ctl" style="justify-content:center">
       <label>Verifier <select id="aDet"><option value="lettucedetect">LettuceDetect</option><option value="minicheck">MiniCheck</option></select></label>
@@ -328,21 +325,18 @@ footer{border-top:1px solid var(--line);padding:26px 0 40px;text-align:center;fo
     </div>
     <div class="figure"><table class="bk" id="resTable"></table><div class="caption" id="resCap"></div></div>
   </div>
-
   <div class="prose">
-    <p>Let C<sub>1</sub>, R<sub>1</sub> be the coverage and risk of first answers, and C<sub>K</sub> the coverage of the loop
-      with cap K. Retries reach questions the first pass rejected, which have their own risk L:</p>
+    <p>Let C<sub>1</sub>, R<sub>1</sub> be the coverage and risk of first answers and C<sub>K</sub> the coverage of the loop with cap K. Retries reach questions the first pass rejected, which have their own risk L:</p>
     <p class="formula">R<sub>K</sub> = (C<sub>1</sub>/C<sub>K</sub>)·R<sub>1</sub> + (1 − C<sub>1</sub>/C<sub>K</sub>)·L</p>
-    <p>L is never observed on first answers, so R<sub>K</sub> is only <i>partially identified</i>. Figure 6 shows how wide
-      that gap is.</p>
+    <p>L is never observed on first answers, so R<sub>K</sub> is only <i>partially identified</i>. Figure 7 shows how wide that gap is.</p>
   </div>
   <div class="figure" id="theory">
     <div class="ichart" id="chart"></div>
-    <div class="legend"><span><i style="background:#d0d5dd"></i>nesting only</span><span><i style="background:var(--s1)"></i>+ fixed pool, uniform order (LP projection)</span><span><i style="background:var(--s2);width:3px"></i>realised loop risk</span></div>
+    <div class="legend"><span><i style="background:#d1d5db"></i>nesting only</span><span><i style="background:var(--s1)"></i>+ fixed pool, uniform order (LP projection)</span><span><i style="background:var(--s2);width:3px"></i>realised loop risk</span></div>
     <div class="caption" id="chartCap"></div>
   </div>
   <h3 style="text-align:center">Exact audit of delivered answers</h3>
-  <p class="lead small">An exact one-sided binomial test with a Clopper–Pearson interval, for labels on the answers the loop actually delivered.</p>
+  <p class="small mute" style="text-align:center">An exact one-sided binomial test with a Clopper–Pearson interval, for labels on the answers the loop actually delivered.</p>
   <div class="audit">
     <label>Errors<input id="uE" type="number" value="30"></label>
     <label>Delivered answers<input id="uN" type="number" value="256"></label>
@@ -353,21 +347,21 @@ footer{border-top:1px solid var(--line);padding:26px 0 40px;text-align:center;fo
 </section>
 
 <section id="audit">
-  <div class="part">Part III · Paper III · Auditing</div>
-  <h2>Auditing language models that retry</h2>
-  <p class="lead">Raising the retry cap from j to K changes which requests receive answers. The newly answered ones were never seen by a first-pass audit. So what can first-pass labels, plus logged coverage, say about the delivered risk R(K)?</p>
+  <h2><span class="num">4</span>Auditing language models that retry</h2>
+  <span class="src">Paper III · under review at CICTN 2027</span>
+  <div class="prose"><p>Raising the retry cap from j to K changes which requests receive answers, and the newly answered ones were never seen by a first-pass audit. What can first-pass labels, together with logged coverage, say about the delivered risk R(K)?</p></div>
   <div class="figure">
     <div class="chart-box">
       <div class="ctl"><label>Retry cap k <input type="range" id="toyK" min="1" max="8" value="4"></label><b id="toyKv" class="mono"></b></div>
-      <div class="legend"><span><i class="ln" style="background:var(--s2)"></i>errors on requests that rarely pass</span><span><i class="ln" style="background:var(--s1)"></i>errors on requests that usually pass</span><span><i class="ln" style="background:#667085"></i>20% release limit</span></div>
+      <div class="legend"><span><i class="ln" style="background:var(--s2)"></i>errors on requests that rarely pass</span><span><i class="ln" style="background:var(--s1)"></i>errors on requests that usually pass</span><span><i class="ln" style="background:#6b7280"></i>20% release limit</span></div>
       <svg id="toyChart" viewBox="0 0 900 300" role="img" aria-label="Delivered risk by retry cap in two worlds"></svg>
       <div class="readout" id="toyOut"></div>
     </div>
-    <div class="caption"><b>Figure 7.</b> Paper III's motivating example, computed exactly. There are two request groups, weighted 90% and 10%, whose candidates pass the gate with probability 0.1 and 0.9 per attempt. 30% of one group's eligible answers are wrong. Both worlds give R(1) = 15% and the same coverage at every cap, so first-pass labels cannot tell them apart. Yet at higher caps they land on opposite sides of a 20% limit.</div>
+    <div class="caption"><b>Figure 8.</b> Paper III's motivating example, computed exactly. Two request groups (weights 90% and 10%) pass the gate with probability 0.1 and 0.9 per attempt, and 30% of one group's eligible answers are wrong. Both worlds give R(1) = 15% and identical coverage at every cap, so first-pass labels cannot tell them apart. At higher caps they fall on opposite sides of a 20% limit.</div>
   </div>
-  <div class="thm"><b>Theorem 1 (sharp bounds).</b> Assume fixed candidate pools of at least K candidates in uniformly random order. Let r = R(j), u = C(K)/C(j) and b = K/j. Then the sharp interval for R(K) is
-    <div class="formula">L = max(r, u − b(1 − r)) / u,&nbsp;&nbsp;&nbsp;U = min(br, u − (1 − r)) / u</div>
-    <span class="small mute">It depends only on r, u and b, so it can be computed without knowing the pool sizes.</span></div>
+  <div class="thm"><b>Theorem 1</b> (sharp bounds). For fixed candidate pools of at least K candidates in uniformly random order, let r = R(j), u = C(K)/C(j) and b = K/j. The sharp interval for R(K) is
+    <div class="formula">L = max(r, u − b(1 − r)) / u,&nbsp;&nbsp;&nbsp;U = min(br, u − (1 − r)) / u.</div>
+    It depends only on r, u and b, so it can be computed without knowing the pool sizes.</div>
   <div class="figure">
     <div class="chart-box">
       <div class="calc">
@@ -378,32 +372,28 @@ footer{border-top:1px solid var(--line);padding:26px 0 40px;text-align:center;fo
         <label>K<input id="tK" type="number" min="2" value="3"></label>
         <label>Limit ε<input id="te" type="number" step="0.01" min="0" max="1" value="0.2"></label>
       </div>
-      <div class="legend"><span><i style="background:var(--s3)"></i>sharp interval [L, U]</span><span><i class="ln" style="background:#667085"></i>limit ε</span><span id="tRealLeg"><i class="dt" style="background:var(--s2)"></i>realised R(K) in the archive</span></div>
+      <div class="legend"><span><i style="background:var(--s3)"></i>sharp interval [L, U]</span><span><i class="ln" style="background:#6b7280"></i>limit ε</span><span id="tRealLeg"><i class="dt" style="background:var(--s2)"></i>realised R(K) in the archive</span></div>
       <svg id="thmChart" viewBox="0 0 900 96" role="img" aria-label="Sharp interval for R(K)"></svg>
       <div class="readout" id="thmOut"></div>
       <button class="link" id="tLoad" type="button">Reset to the RAGTruth archive (LettuceDetect, budget 0.2)</button>
     </div>
-    <div class="caption"><b>Figure 8.</b> Theorem 1 as a calculator. The defaults are the archived RAGTruth policy behind Table 1. Its interval equals the nesting band of Figure 6. Edit any field to try your own setting. These are identification bounds, before any sampling error.</div>
+    <div class="caption"><b>Figure 9.</b> Theorem 1 as a calculator. Defaults are the archived RAGTruth policy behind Table 1, whose interval equals the nesting band of Figure 7. Edit any field to try another setting. These are identification bounds, before sampling error.</div>
   </div>
   <div class="figure">
-    <div class="chart-box">
-      <svg id="t2Chart" viewBox="0 0 900 250" role="img" aria-label="Correct-decision probability by audit design"></svg>
-    </div>
-    <div class="caption"><b>Figure 9.</b> Probability that an audit reaches the correct decision at a 20% limit with 256 new label draws, by audit design. Values are as reported in Paper III, Table II (replay probabilities). Auditing the delivered answers directly beats transferring first-pass labels by almost 38 points.</div>
+    <div class="chart-box"><svg id="t2Chart" viewBox="0 0 900 250" role="img" aria-label="Correct-decision probability by audit design"></svg></div>
+    <div class="caption"><b>Figure 10.</b> Probability that an audit reaches the correct decision at a 20% limit with 256 new label draws, by design. Values as reported in Paper III, Table II (replay probabilities). Auditing delivered answers directly beats transferring first-pass labels by almost 38 points.</div>
   </div>
-  <div class="kpis">
-    <div><div class="v">±20.34 → ±9.32 pp</div><p>Width of the paired risk-difference hull before and after exact matching (Paper III, §IV-I).</p></div>
-    <div><div class="v">29 / 36</div><p>RAGTruth settings whose interval lies below 20% with known pool weights, against 24 without them (§IV-A).</p></div>
-    <div><div class="v">18 / 40</div><p>identical answers that passed the gate under restart but failed under feedback. All 18 were correct (§IV-H).</p></div>
-  </div>
-  <div class="take"><b>Takeaway.</b> A first-pass audit does not certify a loop with a higher cap. Under uniform ordering, logging coverage at extra caps sharpens the bounds. Under adaptive retries, later correctness stays unidentified however much coverage is logged, so <b>label what the loop actually delivers</b>.</div>
+  <table class="kr" style="margin-top:8px">
+    <tr><td class="p">§IV-A</td><td class="v">29 / 36</td><td class="d">RAGTruth settings whose interval lies below 20% with known pool weights, against 24 without them.</td></tr>
+    <tr><td class="p">§IV-H</td><td class="v">18 / 40</td><td class="d">Identical answers that passed the gate under restart but failed under feedback. All 18 were correct.</td></tr>
+  </table>
+  <p class="finding"><b>Finding.</b> A first-pass audit does not certify a loop with a higher cap. Under uniform ordering, logging coverage at extra caps sharpens the bounds. Under adaptive retries, later correctness stays unidentified however much coverage is logged, so label what the loop actually delivers.</p>
 </section>
 
 <section id="demo">
-  <div class="part">Live system</div>
-  <h2>CHOKE, live</h2>
-  <p class="lead">Real model calls and real verifier inference. Nothing is pre-recorded. Both sides receive the same first answer. After a run, click any sentence to see the source sentences that support it.</p>
-  <div class="steps" style="margin-bottom:22px">
+  <h2><span class="num">5</span>CHOKE, live</h2>
+  <div class="prose" style="margin-bottom:22px"><p>Real model calls and real verifier inference; nothing is pre-recorded. Both arms receive the same first answer. After a run, click any sentence to see the source sentences that support it.</p></div>
+  <div class="steps">
     <div><span class="n">1 · generate</span><b>One shared first answer</b>Same prompt, same settings, same answer for both arms.</div>
     <div><span class="n">2 · verify</span><b>Sentence-level check</b>LettuceDetect scores every sentence. The answer passes only if all are below τ and coverage is complete.</div>
     <div><span class="n">3 · restart or abstain</span><b>Regenerate, then withhold</b>Fresh regeneration without feedback, up to a cap. If nothing passes, CHOKE abstains.</div>
@@ -454,27 +444,25 @@ footer{border-top:1px solid var(--line);padding:26px 0 40px;text-align:center;fo
     </div>
   </div>
 </section>
-
 <section id="papers">
-  <h2>Papers</h2>
+  <h2><span class="num">6</span>Papers</h2>
   <div class="papers">
     <div class="paper"><a href="/papers/1.pdf" target="_blank" rel="noopener"><img src="/papers/1.png" alt="First page of Paper I" loading="lazy"></a>
-      <div><div class="tag">Paper I · Preprint 2026</div><h4>Errors Are Not Choke Points: Counterfactual Localisation of LLM Reasoning Failures, and Why Restart Is Hard to Beat</h4>
-        <p class="mute">Introduces ChokeBench, which localises failures by counterfactual resampling, and shows that restarting is a strong default.</p>
-        <a href="/papers/1.pdf" target="_blank" rel="noopener">PDF</a> · <a href="https://huggingface.co/datasets/Harsharhs/ChokeBench" target="_blank" rel="noopener">Dataset</a> · <a href="#bib1">BibTeX</a></div></div>
+      <div class="tag">Paper I · Preprint 2026</div><h4>Errors Are Not Choke Points: Counterfactual Localisation of LLM Reasoning Failures, and Why Restart Is Hard to Beat</h4>
+      <p>Introduces ChokeBench, which localises failures by counterfactual resampling, and shows that restarting is a strong default.</p>
+      <div class="pl"><a href="/papers/1.pdf" target="_blank" rel="noopener">PDF</a><a href="https://huggingface.co/datasets/Harsharhs/ChokeBench" target="_blank" rel="noopener">Dataset</a><a href="#bib1">BibTeX</a></div></div>
     <div class="paper"><a href="/papers/2.pdf" target="_blank" rel="noopener"><img src="/papers/2.png" alt="First page of Paper II" loading="lazy"></a>
-      <div><div class="tag">Paper II · Preprint 2026</div><h4>Calibrate the Loop, Not the Answer: A Diagnostic Study of Risk Control in Generate–Verify–Retry Loops</h4>
-        <p class="mute">Covers retry inflation, the transfer identity and its bounds, loop-level calibration, and the CHOKE system.</p>
-        <a href="/papers/2.pdf" target="_blank" rel="noopener">PDF</a> · <a href="#demo">Live demo</a> · <a href="#bib2">BibTeX</a></div></div>
+      <div class="tag">Paper II · Preprint 2026</div><h4>Calibrate the Loop, Not the Answer: A Diagnostic Study of Risk Control in Generate–Verify–Retry Loops</h4>
+      <p>Covers retry inflation, the transfer identity and its bounds, loop-level calibration, and the CHOKE system.</p>
+      <div class="pl"><a href="/papers/2.pdf" target="_blank" rel="noopener">PDF</a><a href="#demo">Live demo</a><a href="#bib2">BibTeX</a></div></div>
     <div class="paper"><a href="/papers/3.pdf" target="_blank" rel="noopener"><img src="/papers/3.png" alt="First page of Paper III" loading="lazy"></a>
-      <div><div class="tag">Paper III · Submitted to CICTN 2027</div><h4>Auditing Language Models That Retry: Sharp Bounds and Paired Evidence for Delivered Risk</h4>
-        <p class="mute">Gives sharp bounds on higher-cap risk from first-pass labels and coverage, paired hulls for comparing policies, and fixed-wording controls.</p>
-        <a href="/papers/3.pdf" target="_blank" rel="noopener">PDF</a> · <a href="#audit">Figures</a> · <a href="#bib3">BibTeX</a></div></div>
+      <div class="tag">Paper III · Under review, CICTN 2027</div><h4>Auditing Language Models That Retry: Sharp Bounds and Paired Evidence for Delivered Risk</h4>
+      <p>Gives sharp bounds on higher-cap risk from first-pass labels and coverage, paired hulls for comparing policies, and fixed-wording controls.</p>
+      <div class="pl"><a href="/papers/3.pdf" target="_blank" rel="noopener">PDF</a><a href="#audit">Figures</a><a href="#bib3">BibTeX</a></div></div>
   </div>
 </section>
-
 <section id="limits">
-  <h2>Limitations</h2>
+  <h2><span class="num">7</span>Limitations</h2>
   <ul class="lim">
     <li>A pass means the verifier found no unsupported sentence. It is <b>not proof of correctness</b>. Derived facts such as arithmetic can be flagged even when right; the archive reports this as <i>right answers lost</i>.</li>
     <li>τ was calibrated on six archived generators. It does <b>not transfer</b> to the model in the live demo, to live traffic, to a changed threshold or to an adaptive policy.</li>
@@ -487,7 +475,7 @@ footer{border-top:1px solid var(--line);padding:26px 0 40px;text-align:center;fo
 </section>
 
 <section id="bibtex">
-  <h2>Cite</h2>
+  <h2>BibTeX</h2>
   <pre class="bib" id="bib1">@misc{dubey2026chokepoints,
   title  = {Errors Are Not Choke Points: Counterfactual Localisation of {LLM}
             Reasoning Failures, and Why Restart Is Hard to Beat},
@@ -512,7 +500,12 @@ footer{border-top:1px solid var(--line);padding:26px 0 40px;text-align:center;fo
 }</pre>
 </section>
 </div>
-<footer><svg style="width:18px;height:18px;vertical-align:-4px;margin-right:6px"><use href="#logo"/></svg>CHOKE · KIET Group of Institutions · MIT License · Data: <a href="https://huggingface.co/datasets/Harsharhs/ChokeBench">ChokeBench</a>, ProcessBench, RAGTruth · Verifiers: <a href="https://huggingface.co/KRLabsOrg/lettucedect-base-modernbert-en-v1">LettuceDetect</a>, <a href="https://huggingface.co/lytang/MiniCheck-RoBERTa-Large">MiniCheck</a></footer>
+</div>
+<footer><div class="ic">
+  <a href="https://github.com/HarshDubey23/early-failure-detection-cot" target="_blank" rel="noopener"><svg viewBox="0 0 16 16"><use href="#i-gh"/></svg>GitHub</a>
+  <a href="https://huggingface.co/datasets/Harsharhs/ChokeBench" target="_blank" rel="noopener"><img src="https://huggingface.co/front/assets/huggingface_logo-noborder.svg" alt="">ChokeBench</a>
+  <a href="https://hub.xerj.org/corpus/harshdubey23--early-failure-detection-cot" target="_blank" rel="noopener"><img src="https://hub.xerj.org/favicon.png" alt="">XERJ Corpus</a></div>
+CHOKE · KIET Group of Institutions · MIT License · Data: ChokeBench, ProcessBench, RAGTruth · Verifiers: <a href="https://huggingface.co/KRLabsOrg/lettucedect-base-modernbert-en-v1">LettuceDetect</a>, <a href="https://huggingface.co/lytang/MiniCheck-RoBERTa-Large">MiniCheck</a></footer>
 
 <div id="tip" role="tooltip"></div>
 <div id="scrim"></div>
@@ -587,8 +580,8 @@ async function loadChokeBench(){try{CB=await api("/api/chokebench")}catch(e){$("
  hbar($("#gainChart"),gl,{lo:-.5,hi:.1,ticks:[-.5,-.4,-.3,-.2,-.1,0,.1],fmt:v=>(+v>=0?"+":"")+(+v).toFixed(2),ref:0,refLabel:"restart",dots:[{k:"gain",c:C.s1,label:"gain per attempt",lo:"gain_lo",hi:"gain_hi"}]});
  const or=CB.localisers.find(r=>r.key==="oracle_decisive_split"),pd=CB.localisers.find(r=>r.key==="prm_largest_drop"),hu=CB.localisers.find(r=>r.key==="human_first_error");
  if(or)$("#oracleNote").textContent=`Even the oracle gains only ${sg(or.gain)} per attempt (${sg(or.gain_b4_free)} at a 4× budget when localisation is free).`;
- if(pd){$("#t1").textContent=pd.acc_decisive.toFixed(2);$("#t1p").innerHTML=`of choke points found by the best PRM localiser, against ${pd.acc_human.toFixed(2)} of human first errors. The human label itself is the choke point ${pct(hu.acc_decisive)} of the time.`}
- if(or){$("#t2").innerHTML=`${sg(or.gain_b4_free)}`;$("#t2p").textContent=`at most, over a plain restart at a 4× budget, even for an oracle that names the choke point for free.`}}
+ if(pd){$("#t1").textContent=pd.acc_decisive.toFixed(2);$("#t1p").innerHTML=`Share of choke points found by the best PRM localiser, which finds ${pd.acc_human.toFixed(2)} of human-labelled errors. The human label is itself the choke point ${pct(hu.acc_decisive)} of the time.`}
+ if(or){$("#t2").innerHTML=`${sg(or.gain_b4_free)}`;$("#t2p").textContent=`Largest gain of any localiser over a plain restart at a 4× budget, reached only by an oracle that names the choke point for free.`}}
 $("#cbGen").onchange=()=>{cbOptions();cbDraw()};$("#cbTrace").onchange=cbDraw;$("#cbPrm").onchange=cbDraw;
 $("#cbRand").onclick=()=>{const o=$("#cbTrace").options;$("#cbTrace").selectedIndex=Math.floor(Math.random()*o.length);cbDraw()};
 
@@ -756,7 +749,7 @@ async function loadEvidence(){const det=$("#aDet").value,cap=$("#aCap").value,bu
  const r0=rs[0],m0=r0.metrics,def=rs[buds.indexOf("0.2")]||rs[0],md=def.metrics,cut=1-md.choke_delivered_halluc/md.baseline_halluc;
  $("#evHead").textContent=cut>0?`At the default budget, CHOKE ships ${Math.round(100*cut)}% fewer hallucinated answers (${pct(md.baseline_halluc)} → ${pct(md.choke_delivered_halluc)}) while answering ${pct(md.choke_coverage)} of questions.`:"At this setting CHOKE ships no fewer hallucinated answers.";
  if(det==="lettucedetect"&&cap==="3"){$("#t3").innerHTML=`${(100*md.baseline_halluc).toFixed(1)}<small>%</small> → ${(100*md.choke_delivered_halluc).toFixed(1)}<small>%</small>`;
-  $("#t3p").textContent=`hallucinated answers shipped on RAGTruth with CHOKE, while ${pct(md.choke_coverage)} of questions are still answered (${(+md.generator_calls).toFixed(2)} model calls per question).`}
+  $("#t3p").textContent=`Hallucinated answers shipped on RAGTruth without → with CHOKE (budget 0.2), while ${pct(md.choke_coverage)} of questions are still answered at ${(+md.generator_calls).toFixed(2)} model calls per question.`}
  $("#resTable").innerHTML=`<tr><th>Policy</th><th>τ</th><th>Hallucinated &amp; shipped ↓</th><th>Answered ↑</th><th>Calls / question</th><th>Wrong → fixed</th><th>Right → lost</th></tr>
  <tr><td>No verification (ship first answer)</td><td>—</td><td>${pct(m0.baseline_halluc)}</td><td>100.0%</td><td>1.00</td><td>—</td><td>—</td></tr>`+
   rs.map((r,i)=>{const m=r.metrics;return `<tr class="${buds[i]==="0.2"?"def":""}"><td>CHOKE, budget ${buds[i]}${buds[i]==="0.2"?" (default)":""}</td><td>${r.threshold}</td><td>${pct(m.choke_delivered_halluc)}${ci(r,"choke_delivered_halluc")}</td><td>${pct(m.choke_coverage)}</td><td>${(+m.generator_calls).toFixed(2)}</td><td>${pct(m.recovery)}</td><td>${pct(m.corruption)}</td></tr>`}).join("");
@@ -766,7 +759,7 @@ async function loadEvidence(){const det=$("#aDet").value,cap=$("#aCap").value,bu
  $("#chart").innerHTML=`<div class="band nest" style="left:${x(T.nesting_bounds[0])};width:calc(${x(T.nesting_bounds[1])} - ${x(T.nesting_bounds[0])})"></div>
   <div class="band proj" style="left:${x(T.projection_bounds[0])};width:calc(${x(T.projection_bounds[1])} - ${x(T.projection_bounds[0])})"></div>
   <div class="pin" style="left:${x(T.RK)}"><span>R<sub>K</sub> = ${pct(T.RK)}</span></div>`+[0,.1,.2,.3,.4,.5,.6].filter(v=>v<=mx).map(v=>`<span class="tick" style="left:${x(v)}">${Math.round(v*100)}%</span>`).join("");
- $("#chartCap").innerHTML=`<b>Figure 6.</b> Identification intervals for the loop's risk at budget 0.2 (τ ${def.threshold}), up to ${cap} attempts, given only first-answer quantities. Nesting alone allows ${pct(T.nesting_bounds[0])}–${pct(T.nesting_bounds[1])}; adding a fixed pool and uniform sample order narrows this to ${pct(T.projection_bounds[0])}–${pct(T.projection_bounds[1])}. These are identification intervals, not confidence intervals.`;
+ $("#chartCap").innerHTML=`<b>Figure 7.</b> Identification intervals for the loop's risk at budget 0.2 (τ ${def.threshold}), up to ${cap} attempts, given only first-answer quantities. Nesting alone allows ${pct(T.nesting_bounds[0])}–${pct(T.nesting_bounds[1])}; adding a fixed pool and uniform sample order narrows this to ${pct(T.projection_bounds[0])}–${pct(T.projection_bounds[1])}. These are identification intervals, not confidence intervals.`;
  if(!EV){EV=await api("/api/evidence");const viol=Object.entries(EV.calibration).filter(([b,v])=>v.heldout_violation_rate>EV.delta);
   if(viol.length)$("#violLine").innerHTML=`At budget ${viol.map(v=>v[0]).join(", ")}, the held-out violation rate (${viol.map(v=>pct(v[1].heldout_violation_rate)).join(", ")}) exceeds δ = ${pct(EV.delta)}, so no confidence claim is made at that setting.`;
   $("#arts").innerHTML=`<tr><th>file</th><th>sha256</th><th>last commit</th></tr>`+EV.artifacts.map(a=>`<tr><td><code>${esc(a.path)}</code></td><td class="mono" style="word-break:break-all">${esc(a.sha256)}</td><td class="mono">${esc(a.last_commit||"—")}</td></tr>`).join("");

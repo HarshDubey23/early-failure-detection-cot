@@ -196,6 +196,11 @@ def paper():
     return paper_n("2")
 
 
+@app.get("/teaser.png")
+def teaser():
+    return FileResponse(ROOT / "results" / "figures" / "fig0_story.png", media_type="image/png")
+
+
 @app.get("/papers/{n}.pdf")
 def paper_n(n: str):
     f = PAPERS.get(n)

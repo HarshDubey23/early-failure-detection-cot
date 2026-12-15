@@ -10,6 +10,7 @@ not live certificates; certificate-required requests abstain before any model ca
 """
 from __future__ import annotations
 
+import contextlib
 import functools
 import json
 import os
@@ -29,6 +30,7 @@ from fastapi import FastAPI, Request
 from fastapi.responses import HTMLResponse, JSONResponse, StreamingResponse
 
 from . import risk
+from . import demo_api
 from .guard import Guard, Verification, valid_score
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -52,31 +54,14 @@ _trace_lock = threading.Lock()
 FIRST_SCORES: list = []     # first-attempt verifier scores of live traffic: label-free drift signal
 ADAPTED: dict = {}          # budget -> first-attempt threshold re-fitted to live traffic
 DRIFT: dict = {}
-_det = None
-_lock = threading.Lock()
 
 
 def detector():
-    global _det
-    with _lock:
-        if _det is None:
-            from src.recovery.engine import LettuceDetector
-            _det = LettuceDetector(DETECTOR, device="cpu", batch_size=1)
-    return _det
+    # one shared, warmed LettuceDetect instance for the proxy and the live demo
+    return demo_api.S.verifiers.get("lettucedetect").det
 
 
-NOT_IN_SOURCE = re.compile(
-    r"(does not|doesn't|do not|don't) (contain|include|provide|mention|give|say|specify|state)|"
-    r"(not|isn't|is not) (mentioned|provided|specified|stated|included|given)|no information|"
-    r"(cannot|can't|unable to) (be )?(determine|answer|find|verify)", re.I)
-
-
-def says_not_in_source(sentence: str) -> bool:
-    """A sentence that only says 'the source doesn't say this' makes no claim, so it cannot hallucinate.
-    Judged per sentence and only for short ones without a contrast, so claims next to it are still checked."""
-    s = re.sub(r"^\W*(i['’]?m sorry|sorry|unfortunately)\W*(but\s+)?", "", sentence.strip().lower())
-    return (bool(NOT_IN_SOURCE.search(s)) and len(s.split()) <= 30
-            and not any(w in s for w in (" but ", "however", " although ", " though ")))
+from .compare import NOT_IN_SOURCE, says_not_in_source  # noqa: E402,F401 - kept importable here
 
 
 def verify(prompt: str, answer: str) -> Verification | None:
@@ -188,16 +173,22 @@ def record(source: str, result, t0: float, question: str = "") -> dict:
     return tr
 
 
-app = FastAPI(title="choke")
+@contextlib.asynccontextmanager
+async def lifespan(_app):
+    demo_api.startup()      # provider availability checks and verifier warmup, in the background
+    yield
 
 
-@app.on_event("startup")
-def warm() -> None:
-    # load the detector before the first request instead of during it
-    threading.Thread(target=detector, daemon=True).start()
+app = FastAPI(title="choke", lifespan=lifespan)
+app.include_router(demo_api.router)
 
 
 @app.get("/", response_class=HTMLResponse)
+def dashboard():
+    return (Path(__file__).parent / "web" / "dashboard.html").read_text(encoding="utf-8")
+
+
+@app.get("/console", response_class=HTMLResponse)
 def console():
     return (Path(__file__).parent / "web" / "index.html").read_text(encoding="utf-8")
 

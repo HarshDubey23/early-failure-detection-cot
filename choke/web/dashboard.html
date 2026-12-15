@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CHOKE · live reliability comparison</title>
+<style>
+:root{--bg:#f7f7f4;--panel:#fff;--ink:#1d1f21;--mute:#61676e;--line:#dfe1dc;--accent:#0b6e4f;--base:#7a5c00;
+--bad:#b3261e;--badbg:#fde7e5;--warn:#8a5a00;--warnbg:#fff3d6;--okbg:#e3f4ec;--chip:#eef0ec;--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+@media (prefers-color-scheme:dark){:root{--bg:#141618;--panel:#1c1f22;--ink:#e8eaed;--mute:#9aa0a6;--line:#30343a;--accent:#4cc38a;
+--base:#e0b44c;--bad:#ff8a80;--badbg:#3a1d1b;--warn:#f0c060;--warnbg:#3a2f14;--okbg:#16301f;--chip:#262a2e}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+header{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;padding:12px 20px;border-bottom:1px solid var(--line);background:var(--panel);position:sticky;top:0;z-index:5}
+h1{font-size:18px;margin:0}h1 small{color:var(--mute);font-weight:400}
+h2{font-size:16px;margin:0 0 8px}h3{font-size:14px;margin:12px 0 6px}
+nav{display:flex;gap:4px;flex-wrap:wrap}nav button{background:none;border:1px solid transparent;border-radius:6px;padding:6px 12px;color:var(--mute);cursor:pointer;font:inherit}
+nav button.on{border-color:var(--line);color:var(--ink);background:var(--bg)}
+.chips{display:flex;gap:6px;flex-wrap:wrap}.chip{background:var(--chip);border-radius:999px;padding:2px 10px;font-size:12px;color:var(--mute)}
+.chip.ok{background:var(--okbg);color:var(--accent)}.chip.bad{background:var(--badbg);color:var(--bad)}.chip.warn{background:var(--warnbg);color:var(--warn)}
+main{padding:16px 20px;max-width:1500px;margin:0 auto}section.tab{display:none}section.tab.on{display:block}
+.grid{display:grid;grid-template-columns:minmax(300px,380px) 1fr;gap:16px}@media (max-width:900px){.grid{grid-template-columns:1fr}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px}
+label{display:block;font-size:12px;color:var(--mute);margin:8px 0 2px}
+input,select,textarea{width:100%;font:inherit;padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink)}
+textarea{resize:vertical}.row{display:grid;grid-template-columns:1fr 1fr;gap:8px}.row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+button.primary{background:var(--accent);color:#fff;border:0;border-radius:6px;padding:8px 16px;font:inherit;font-weight:600;cursor:pointer}
+button.ghost{background:none;border:1px solid var(--line);border-radius:6px;padding:6px 12px;font:inherit;color:var(--ink);cursor:pointer}
+button:disabled{opacity:.5;cursor:not-allowed}
+.duo{display:grid;grid-template-columns:1fr 1fr;gap:16px}@media (max-width:700px){.duo{grid-template-columns:1fr}}
+.panel h2{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.panel.baseline{border-top:4px solid var(--base)}.panel.choke{border-top:4px solid var(--accent)}
+.sub{color:var(--mute);font-size:12px}.answer{min-height:70px;padding:10px;background:var(--bg);border-radius:6px;white-space:pre-wrap;margin:8px 0}
+.status{font-size:12px;font-weight:600;padding:2px 8px;border-radius:999px;white-space:nowrap}
+.s-pass{background:var(--okbg);color:var(--accent)}.s-abst{background:var(--warnbg);color:var(--warn)}.s-err{background:var(--badbg);color:var(--bad)}.s-plain{background:var(--chip);color:var(--mute)}
+.metrics{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--mute)}.metrics b{color:var(--ink);font-family:var(--mono)}
+mark.hi{background:var(--badbg);color:inherit;border-bottom:2px solid var(--bad);padding:0 1px}mark.mid{background:var(--warnbg);color:inherit;padding:0 1px}
+.note{font-size:12px;color:var(--mute);border-left:3px solid var(--line);padding:4px 8px;margin:8px 0}
+.note.warn{border-color:var(--warn);color:var(--warn)}
+table{border-collapse:collapse;width:100%;font-size:13px}th,td{border-bottom:1px solid var(--line);padding:5px 6px;text-align:left;vertical-align:top}
+th{color:var(--mute);font-weight:600}td.num{font-family:var(--mono);text-align:right}
+.tl{font-size:13px;max-height:520px;overflow:auto}.ev{display:grid;grid-template-columns:70px 80px 1fr;gap:8px;padding:5px 0;border-bottom:1px dashed var(--line)}
+.ev .t{font-family:var(--mono);color:var(--mute)}.lane{font-size:11px;font-weight:600;text-transform:uppercase}
+.lane.shared{color:var(--mute)}.lane.baseline{color:var(--base)}.lane.choke{color:var(--accent)}
+.ev pre{margin:4px 0 0;white-space:pre-wrap;font:12px/1.4 var(--mono);background:var(--bg);padding:6px;border-radius:4px}
+.labels{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:6px}.labels button{font-size:12px;padding:3px 8px}
+.labels button.on{background:var(--ink);color:var(--panel)}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;font-size:13px}.kv span:nth-child(odd){color:var(--mute)}
+.err{color:var(--bad);font-size:13px}.spacer{height:12px}a{color:var(--accent)}
+</style>
+</head>
+<body>
+<header>
+  <h1>CHOKE <small>· same model, same prompt, same first answer: baseline vs verify-and-restart</small></h1>
+  <nav id="nav">
+    <button data-tab="compare" class="on">Live comparison</button><button data-tab="history">History</button>
+    <button data-tab="bench">Benchmark</button><button data-tab="theory">Theory</button><button data-tab="evidence">Evidence</button>
+  </nav>
+  <div class="chips" id="health"><span class="chip">checking…</span></div>
+</header>
+<main>
+<section class="tab on" id="tab-compare">
+ <div class="grid">
+  <div class="card">
+   <label for="curated">Curated question (inputs only)</label>
+   <select id="curated"><option value="">— write your own —</option></select>
+   <label for="doc">Document</label><textarea id="doc" rows="7" placeholder="Paste the source document"></textarea>
+   <label for="q">Question</label><textarea id="q" rows="2"></textarea>
+   <label for="ref">Independent reference answer (never sent to the model; used for your label)</label><textarea id="ref" rows="2"></textarea>
+   <h3>Generator</h3>
+   <div class="row"><div><label for="prov">Provider</label><select id="prov"></select></div>
+   <div><label for="model">Model</label><input id="model" list="models"><datalist id="models"></datalist></div></div>
+   <div class="row3"><div><label for="temp">Temperature</label><input id="temp" type="number" step="0.1" min="0" max="2" value="0.7"></div>
+   <div><label for="maxtok">Max tokens</label><input id="maxtok" type="number" min="16" max="8192" value="1024"></div>
+   <div><label for="seed">Seed</label><input id="seed" type="number" placeholder="none"></div></div>
+   <label for="pstyle">Generator prompt</label><select id="pstyle"><option value="grounded">grounded (system + document)</option><option value="ragtruth">RAGTruth QA instruction</option></select>
+   <h3>Verifier gate</h3>
+   <div class="row"><div><label for="budget">Archived bar (budget)</label><select id="budget"></select></div>
+   <div><label for="tau">Custom threshold</label><input id="tau" type="number" step="0.01" min="0.01" max="1" placeholder="use bar"></div></div>
+   <div class="row3"><div><label for="cap">Attempt cap</label><input id="cap" type="number" min="1" max="6" value="3"></div>
+   <div><label for="gto">Gen timeout s</label><input id="gto" type="number" min="1" max="600" value="120"></div>
+   <div><label for="vto">Verify timeout s</label><input id="vto" type="number" min="1" max="600" value="120"></div></div>
+   <label><input type="checkbox" id="mc" style="width:auto"> Also score with MiniCheck (comparison only, not the gate)</label>
+   <div id="tauNote" class="note"></div>
+   <div class="spacer"></div>
+   <button class="primary" id="run">Run comparison</button> <button class="ghost" id="cancel" disabled>Cancel</button>
+   <div id="formErr" class="err"></div>
+  </div>
+  <div>
+   <div class="duo">
+    <div class="card panel baseline"><h2>Baseline <span id="bStatus" class="status s-plain">idle</span></h2>
+     <div class="sub">Delivers the shared first answer unchanged.</div>
+     <div class="answer" id="bText"></div><div class="metrics" id="bMetrics"></div>
+     <div class="sub" id="bPost"></div>
+     <div class="labels" data-arm="baseline"><span class="sub">Your label:</span></div></div>
+    <div class="card panel choke"><h2>CHOKE <span id="cStatus" class="status s-plain">idle</span></h2>
+     <div class="sub">Verifies the same first answer; restarts from the same prompt if the gate rejects it; abstains at the cap.</div>
+     <div class="answer" id="cText"></div><div class="metrics" id="cMetrics"></div>
+     <div class="sub" id="cGate"></div>
+     <div class="labels" data-arm="choke"><span class="sub">Your label:</span></div></div>
+   </div>
+   <div class="note">A passed gate means the verifier found no sentence at or above the threshold. It is not a factual guarantee and not a statistical certificate for this generator. Highlighted sentences: <mark class="hi">at/above threshold</mark> <mark class="mid">above half the threshold</mark>.</div>
+   <div class="card"><h2>Execution timeline <span class="chips"><button class="ghost" id="dl" disabled>Download trace JSON</button></span></h2>
+    <div class="sub" id="runId"></div><div class="tl" id="tl"></div></div>
+  </div>
+ </div>
+</section>
+
+<section class="tab" id="tab-history"><div class="card">
+ <h2>Execution history (SQLite) <span><a href="/api/runs.csv">CSV</a> · <a href="/api/runs.json">JSON</a></span></h2>
+ <div class="sub">Every run is stored, including failed, cancelled and unsuccessful comparisons.</div>
+ <div style="overflow:auto"><table id="hist"></table></div></div>
+</section>
+
+<section class="tab" id="tab-bench">
+ <div class="card"><h2>Archived replay · RAGTruth (no new generation)</h2>
+  <div class="sub">Committed score tables of real RAGTruth responses from six archive generators with human hallucination labels. Exact over all uniformly random candidate orders.</div>
+  <div class="row3"><div><label for="aDet">Verifier scores</label><select id="aDet"><option value="lettucedetect">LettuceDetect</option><option value="minicheck">MiniCheck</option></select></div>
+  <div><label for="aBud">Archived bar</label><select id="aBud"></select></div><div><label for="aCap">Cap K</label><input id="aCap" type="number" min="1" max="6" value="3"></div></div>
+  <div class="spacer"></div><button class="primary" id="aRun">Replay</button>
+  <div id="aOut"></div></div>
+ <div class="spacer"></div>
+ <div class="card"><h2>Live generation batch · curated questions</h2>
+  <div class="sub">Runs every curated question through the live A/B engine with the settings of the comparison tab. Hallucination metrics use only your labels (History or the comparison tab).</div>
+  <div class="spacer"></div><button class="primary" id="lRun">Start batch</button> <button class="ghost" id="lCancel" disabled>Cancel batch</button>
+  <div id="lOut"></div></div>
+</section>
+
+<section class="tab" id="tab-theory">
+ <div class="card"><h2>Risk transfer: first answers → capped retry loop</h2>
+  <p>Fixed pool of candidates per source, uniformly random order, the same bar at every attempt (first acceptance). Then
+  <code>R<sub>K</sub> = mix·R<sub>1</sub> + (1−mix)·L</code>, with <code>mix = C<sub>1</sub>/C<sub>K</sub></code> and L the risk of deliveries the first attempt would not have made.</p>
+  <ul class="sub"><li><b>Identification intervals</b> (no sampling error): nesting-only bounds take L ∈ [0,1]; finite-pool projection bounds (linear programme) also use pool sizes and K.</li>
+  <li><b>Paired-policy identification</b>: labelling the capped policy's own deliveries on the same sources point-identifies R<sub>K</sub>.</li>
+  <li><b>Statistical decisions</b>: exact one-sided binomial audit on independently drawn labelled deliveries of a fixed policy.</li></ul></div>
+ <div class="spacer"></div>
+ <div class="duo">
+  <div class="card"><h3>Nesting-only bounds</h3>
+   <div class="row3"><div><label for="nC1">C<sub>1</sub></label><input id="nC1" type="number" step="0.01" value="0.73"></div>
+   <div><label for="nR1">R<sub>1</sub></label><input id="nR1" type="number" step="0.01" value="0.16"></div>
+   <div><label for="nCK">C<sub>K</sub></label><input id="nCK" type="number" step="0.01" value="0.95"></div></div>
+   <div class="spacer"></div><button class="ghost" id="nRun">Compute</button><div id="nOut"></div></div>
+  <div class="card"><h3>Exact binomial audit</h3>
+   <div class="row3"><div><label for="uE">Wrong deliveries</label><input id="uE" type="number" value="30"></div>
+   <div><label for="uN">Labelled deliveries n</label><input id="uN" type="number" value="256"></div>
+   <div><label for="uT">Risk target</label><input id="uT" type="number" step="0.01" value="0.2"></div></div>
+   <div class="spacer"></div><button class="ghost" id="uRun">Decide</button><div id="uOut"></div></div>
+ </div>
+ <div class="spacer"></div>
+ <div class="card"><h3>Paired-policy identification from your labelled live runs</h3><button class="ghost" id="pRun">Compute</button><div id="pOut"></div></div>
+</section>
+
+<section class="tab" id="tab-evidence"><div class="card" id="evOut">Loading…</div></section>
+</main>
+<script>
+const $=s=>document.querySelector(s), esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const f3=x=>x==null?"—":(+x).toFixed(3), pct=x=>x==null?"—":(100*x).toFixed(1)+"%";
+let CFG=null, CUR=[], HEALTH=null, runId=null, ctrl=null, tau=null, batchId=null;
+document.querySelectorAll("#nav button").forEach(b=>b.onclick=()=>{document.querySelectorAll("#nav button").forEach(x=>x.classList.toggle("on",x===b));
+ document.querySelectorAll("section.tab").forEach(s=>s.classList.toggle("on",s.id==="tab-"+b.dataset.tab));
+ if(b.dataset.tab==="history")loadHist(); if(b.dataset.tab==="evidence")loadEvidence();});
+async function api(path,opt){const r=await fetch(path,opt);if(!r.ok){let m=r.status+"";try{m=(await r.json()).detail||m}catch(e){}throw new Error(m)}return r.json()}
+
+async function loadHealth(){try{HEALTH=await api("/api/health")}catch(e){$("#health").innerHTML=`<span class="chip bad">server unreachable</span>`;return}
+ const v=HEALTH.verifiers.lettucedetect.state;
+ $("#health").innerHTML=HEALTH.providers.map(p=>`<span class="chip ${p.status==="ok"?"ok":p.status==="unchecked"?"":"bad"}" title="${esc(p.detail)}">${esc(p.name)}: ${esc(p.status)}</span>`).join("")+
+  `<span class="chip ${v==="ready"?"ok":v.startsWith("error")?"bad":"warn"}">LettuceDetect: ${esc(v)}</span>`;
+ const sel=$("#prov"), cur=sel.value; sel.innerHTML=HEALTH.providers.map(p=>`<option value="${esc(p.name)}">${esc(p.name)}${p.status==="ok"?"":" ("+esc(p.status)+")"}</option>`).join("");
+ if(cur)sel.value=cur; else{const ok=HEALTH.providers.find(p=>p.status==="ok");if(ok)sel.value=ok.name}
+ fillModels(); if(v==="loading"||v==="not_loaded"||HEALTH.providers.some(p=>p.status==="unchecked"))setTimeout(loadHealth,2500)}
+function fillModels(){const p=HEALTH.providers.find(x=>x.name===$("#prov").value);if(!p)return;
+ $("#models").innerHTML=p.available.map(m=>`<option value="${esc(m)}">`).join(""); if(!$("#model").value||!p.available.includes($("#model").value))$("#model").value=p.default_model}
+$("#prov").onchange=()=>{$("#model").value="";fillModels()};
+
+async function init(){CFG=await api("/api/config");CUR=(await api("/api/curated")).items;
+ const opts=Object.entries(CFG.budgets).map(([b,x])=>`<option value="${b}">${b} → τ=${x.threshold}</option>`).join("");
+ $("#budget").innerHTML=opts;$("#aBud").innerHTML=opts;$("#budget").value="0.2";$("#aBud").value="0.2";
+ $("#curated").innerHTML+=CUR.map(c=>`<option value="${esc(c.id)}">${esc(c.id)} · ${esc(c.challenge)}</option>`).join("");
+ tauNote();loadHealth()}
+$("#curated").onchange=()=>{const c=CUR.find(x=>x.id===$("#curated").value);if(!c)return;$("#doc").value=c.document;$("#q").value=c.question;$("#ref").value=c.reference};
+function tauNote(){const t=$("#tau").value, b=CFG.budgets[$("#budget").value];
+ $("#tauNote").className="note warn";
+ $("#tauNote").innerHTML=t?`Custom threshold τ=${esc(t)}: no calibration evidence exists for it.`:
+ `τ=${b.threshold} from app/car.json, calibrated on six archived RAGTruth generators (archive delivered risk ${pct(b.archive_delivered_risk)}, held-out ${pct(b.heldout_delivered_risk)}, held-out violation rate ${pct(b.heldout_violation_rate)} vs δ=${CFG.delta}). It does not transfer to this model, live traffic or a changed threshold.`}
+$("#budget").onchange=tauNote;$("#tau").oninput=tauNote;
+
+function config(){const c={provider:$("#prov").value,model:$("#model").value.trim(),temperature:+$("#temp").value,max_tokens:+$("#maxtok").value,
+ cap:+$("#cap").value,budget:$("#budget").value,minicheck:$("#mc").checked,gen_timeout:+$("#gto").value,verify_timeout:+$("#vto").value,prompt_style:$("#pstyle").value};
+ if($("#seed").value!=="")c.seed=+$("#seed").value; if($("#tau").value!=="")c.threshold=+$("#tau").value; return c}
+
+const ST={released_gate_passed:["gate passed · released","s-pass"],abstained:["abstained","s-abst"],inference_error:["inference error","s-err"],
+ choke_failed:["inference error","s-err"],delivered_unchecked:["delivered · unchecked","s-plain"],delivered_refusal:["delivered a refusal","s-abst"],
+ delivered_empty:["delivered empty","s-err"],delivered_truncated:["delivered truncated","s-err"],cancelled:["cancelled","s-err"],running:["running…","s-plain"]};
+function setStatus(el,s){const [t,c]=ST[s]||[s,"s-plain"];el.textContent=t;el.className="status "+c}
+function highlight(text,sents,t){if(!sents||!sents.length||t==null)return esc(text);let out="",i=0;
+ for(const s of sents){if(s.start==null)continue;out+=esc(text.slice(i,s.start));const seg=esc(text.slice(s.start,s.end));
+  out+=s.risk==null?seg:s.risk>=t?`<mark class="hi" title="risk ${f3(s.risk)}">${seg}</mark>`:s.risk>=t/2?`<mark class="mid" title="risk ${f3(s.risk)}">${seg}</mark>`:`<span title="risk ${f3(s.risk)}">${seg}</span>`;i=s.end}
+ return out+esc(text.slice(i))}
+function tok(p,c){return c==null?"—":((p||0)+c)}
+
+function resetView(){["#bText","#cText","#bMetrics","#cMetrics","#bPost","#cGate","#tl","#formErr"].forEach(s=>$(s).innerHTML="");
+ setStatus($("#bStatus"),"running");setStatus($("#cStatus"),"running");document.querySelectorAll(".labels button").forEach(b=>b.remove())}
+function addEv(e){const d=[];const p=(k,v)=>d.push(`${k} <b>${esc(v)}</b>`);
+ if(e.model)p("model",e.model);if(e.served_model&&e.served_model!==e.model)p("served",e.served_model);if(e.attempt)p("attempt",e.attempt);
+ if(e.score!=null)p("score",f3(e.score));if(e.threshold!=null&&typeof e.threshold!=="object")p("τ",e.threshold);
+ if(e.completion_tokens!=null)p("tokens",`${e.prompt_tokens}+${e.completion_tokens}`);if(e.latency_ms!=null)p("latency",e.latency_ms+" ms");
+ if(e.finish_reason)p("finish",e.finish_reason);if(e.reason)p("reason",e.reason);if(e.status)p("status",e.status);
+ if(e.complete===false)p("coverage","incomplete: "+(e.incomplete_reason||""));if(e.error)p("error",e.error);if(e.message)p("error",e.message);
+ if(e.wall_ms!=null)p("wall",e.wall_ms+" ms");if(e.verifier)p("verifier",e.model_id||e.verifier);
+ const body=e.type==="generation_completed"?`<pre>${esc(e.text)||"(empty)"}</pre>`:e.type==="verification_completed"&&e.sentences?`<pre>${e.sentences.map(s=>f3(s.risk)+"  "+esc(s.text)).join("\n")}</pre>`:
+  e.type==="comparison_verifier"&&e.sentences?`<pre>MiniCheck (not used for the gate)\n${e.sentences.map(s=>f3(s.risk)+"  "+esc(s.text)).join("\n")}</pre>`:"";
+ $("#tl").insertAdjacentHTML("beforeend",`<div class="ev"><span class="t">${e.t_ms??""} ms</span><span class="lane ${e.lane}">${esc(e.lane)}</span><div><b>${esc(e.type.replaceAll("_"," "))}</b> <span class="sub">${esc(e.ts||"")}</span><div class="metrics">${d.join(" ")}</div>${body}</div></div>`);
+ $("#tl").scrollTop=$("#tl").scrollHeight}
+
+let firstVer=null;
+function onEvent(e){if(e.type==="run_created"){runId=e.run_id;$("#runId").textContent="run "+runId;$("#dl").disabled=false;return}
+ addEv(e);
+ if(e.type==="run_started")tau=e.threshold.threshold;
+ if(e.type==="baseline_released"){setStatus($("#bStatus"),e.status);$("#bText").textContent=e.text??"";
+  $("#bMetrics").innerHTML=`<span>tokens <b>${tok(e.tokens.prompt,e.tokens.completion)}</b></span><span>latency <b>${e.latency_ms??"—"} ms</b></span><span>calls <b>1</b></span>`}
+ if(e.type==="verification_completed"&&e.attempt===1){firstVer=e;if(e.sentences)$("#bText").innerHTML=highlight($("#bText").textContent,e.sentences,tau);
+  $("#bPost").textContent=`Post-hoc LettuceDetect score of this answer: ${f3(e.score)} (shown for comparison; the baseline does not use it).`}
+ if(e.type==="verification_completed")window._lastVer=e;
+ if(e.type==="choke_released"){setStatus($("#cStatus"),e.status);const v=window._lastVer;$("#cText").innerHTML=highlight(e.text,v&&v.sentences,tau);
+  $("#cGate").textContent=`Released at attempt ${e.attempt}: max sentence risk ${f3(v&&v.score)} < τ=${tau}.`;cMetrics(e)}
+ if(e.type==="abstained"||e.type==="choke_failed"){setStatus($("#cStatus"),e.status);$("#cText").textContent="No answer delivered.";
+  $("#cGate").textContent="Reasons per attempt: "+e.reasons.join(", ");cMetrics(e)}
+ if(e.type==="cancelled"){setStatus($("#cStatus"),"cancelled");if(!e.baseline_released)setStatus($("#bStatus"),"cancelled")}
+ if(e.type==="error"){$("#formErr").textContent=e.message;setStatus($("#cStatus"),"inference_error")}}
+function cMetrics(e){$("#cMetrics").innerHTML=`<span>tokens <b>${tok(e.prompt_tokens,e.completion_tokens)}</b></span><span>wall <b>${e.wall_ms} ms</b></span><span>generation <b>${e.generation_ms} ms</b></span><span>verifier <b>${e.verifier_ms} ms</b></span><span>calls <b>${e.attempts_used}</b></span>`;
+ labelButtons()}
+function labelButtons(){document.querySelectorAll(".labels").forEach(box=>{box.querySelectorAll("button").forEach(b=>b.remove());
+ for(const l of ["correct","incorrect","unsupported","non_answer"]){const b=document.createElement("button");b.className="ghost";b.textContent=l;b.dataset.l=l;
+  b.onclick=async()=>{box.querySelectorAll("button").forEach(x=>x.classList.toggle("on",x===b));await saveLabels()};box.appendChild(b)}})}
+async function saveLabels(){const g=a=>{const b=document.querySelector(`.labels[data-arm=${a}] button.on`);return b?b.dataset.l:null};
+ try{await api(`/api/runs/${runId}/label`,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({baseline:g("baseline"),choke:g("choke")})})}catch(e){$("#formErr").textContent=e.message}}
+
+$("#run").onclick=async()=>{resetView();runId=null;firstVer=null;$("#run").disabled=true;$("#cancel").disabled=false;ctrl=new AbortController();
+ try{const r=await fetch("/api/compare",{method:"POST",headers:{"content-type":"application/json"},signal:ctrl.signal,
+   body:JSON.stringify({document:$("#doc").value,question:$("#q").value,reference:$("#ref").value,curated_id:$("#curated").value||null,config:config()})});
+  if(!r.ok){let m=r.status;try{m=(await r.json()).detail}catch(e){}throw new Error(m)}
+  const rd=r.body.getReader(),dec=new TextDecoder();let buf="";
+  for(;;){const {value,done}=await rd.read();if(done)break;buf+=dec.decode(value,{stream:true});let i;
+   while((i=buf.indexOf("\n\n"))>=0){const chunk=buf.slice(0,i);buf=buf.slice(i+2);if(chunk.startsWith("data: "))onEvent(JSON.parse(chunk.slice(6)))}}}
+ catch(e){if(e.name!=="AbortError"){$("#formErr").textContent=e.message;setStatus($("#bStatus"),"inference_error");setStatus($("#cStatus"),"inference_error")}}
+ finally{$("#run").disabled=false;$("#cancel").disabled=true}};
+$("#cancel").onclick=async()=>{if(runId)try{await api(`/api/runs/${runId}/cancel`,{method:"POST"})}catch(e){} };
+$("#dl").onclick=()=>{if(runId)location.href=`/api/runs/${runId}/trace.json`};
+
+async function loadHist(){const rs=await api("/api/runs?limit=300");
+ $("#hist").innerHTML=`<tr><th>time</th><th>run</th><th>model</th><th>question</th><th>baseline</th><th>CHOKE</th><th>calls</th><th>first score</th><th>tokens B/C</th><th>ms B/C</th><th>labels B/C</th><th></th></tr>`+
+ rs.map(r=>`<tr><td>${esc(r.created_at.slice(0,19).replace("T"," "))}</td><td>${esc(r.id)}${r.batch_id?"<br><span class=sub>batch "+esc(r.batch_id)+"</span>":""}</td><td>${esc(r.provider)}/${esc(r.model)}</td><td>${esc((r.question||"").slice(0,80))}</td>
+ <td>${esc(r.baseline_status||r.status)}</td><td>${esc(r.choke_status||r.status)}</td><td class=num>${r.attempts_used??"—"}</td><td class=num>${f3(r.first_score)}</td>
+ <td class=num>${r.baseline_tokens??"—"}/${r.choke_tokens??"—"}</td><td class=num>${r.baseline_ms??"—"}/${r.choke_ms??"—"}</td>
+ <td>${esc(r.label_baseline||"—")}/${esc(r.label_choke||"—")}</td><td><a href="/api/runs/${esc(r.id)}/trace.json">trace</a></td></tr>`).join("")}
+
+$("#aRun").onclick=async()=>{$("#aOut").innerHTML="<p class=sub>Computing…</p>";try{
+ const r=await api(`/api/benchmark/archive?detector=${$("#aDet").value}&budget=${$("#aBud").value}&cap=${$("#aCap").value}`);
+ const m=r.metrics,ci=r.bootstrap_95ci_over_sources,row=(k,n,f)=>`<tr><td>${n}</td><td class=num>${f(m[k])}</td><td class=num>${ci[k]?f(ci[k][0])+" – "+f(ci[k][1]):"—"}</td></tr>`;
+ $("#aOut").innerHTML=`<p class=sub>${esc(r.source_file)} · ${r.n_sources} sources · ${r.n_candidates} candidates · τ=${r.threshold} · K=${r.cap} · generators: ${esc(r.generators.join(", "))}</p>
+ <table><tr><th>metric</th><th>value</th><th>95% bootstrap CI over sources (statistical)</th></tr>
+ ${row("baseline_halluc","Baseline delivered hallucination",pct)}${row("choke_delivered_halluc","CHOKE delivered hallucination",pct)}
+ ${row("choke_coverage","CHOKE coverage",pct)}${row("choke_abstention","CHOKE abstention",pct)}${row("recovery","Recovery (baseline wrong → CHOKE correct)",pct)}
+ ${row("corruption","Corruption (baseline correct → CHOKE wrong)",pct)}${row("correct_withheld","Correct baseline answers withheld (abstained)",pct)}${row("generator_calls","Generator calls per question",f3)}</table>
+ <p class=sub>Tokens: ${esc(r.not_measured.tokens)}. Latency: ${esc(r.not_measured.latency)}.</p>
+ <h3>Transfer theorem on this archive (identification intervals, no sampling error)</h3>
+ <div class=kv><span>R<sub>1</sub> first-answer risk</span><b>${pct(r.theory.R1)}</b><span>R<sub>K</sub> capped risk (exact)</span><b>${pct(r.theory.RK)}</b>
+ <span>C<sub>1</sub> / C<sub>K</sub></span><b>${pct(r.theory.C1)} / ${pct(r.theory.CK)}</b><span>late-delivery risk L</span><b>${pct(r.theory.late)}</b>
+ <span>nesting-only bounds on R<sub>K</sub></span><b>${pct(r.theory.nesting_bounds[0])} – ${pct(r.theory.nesting_bounds[1])}</b>
+ <span>finite-pool projection bounds</span><b>${pct(r.theory.projection_bounds[0])} – ${pct(r.theory.projection_bounds[1])}</b></div>
+ <h3>Assumption checks</h3><table>${r.assumptions.map(a=>`<tr><td>${a.ok?"✓":"✗"}</td><td>${esc(a.check)}</td><td class=sub>${esc(a.detail)}</td></tr>`).join("")}</table>
+ ${r.notes.map(n=>`<div class=note>${esc(n)}</div>`).join("")}`}catch(e){$("#aOut").innerHTML=`<p class=err>${esc(e.message)}</p>`}};
+
+$("#lRun").onclick=async()=>{try{const r=await api("/api/benchmark/live",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({config:config()})});
+ batchId=r.batch_id;$("#lCancel").disabled=false;$("#lRun").disabled=true;pollBatch()}catch(e){$("#lOut").innerHTML=`<p class=err>${esc(e.message)}</p>`}};
+$("#lCancel").onclick=()=>api(`/api/batches/${batchId}/cancel`,{method:"POST"}).catch(()=>{});
+async function pollBatch(){const b=await api(`/api/batches/${batchId}`);const s=b.summary;
+ $("#lOut").innerHTML=`<p>batch ${esc(b.id)} · <b>${esc(b.status)}</b> · ${s.completed}/${b.config.ids.length} completed · ${s.human_labelled} labelled</p>
+ <table><tr><th>metric</th><th>value</th></tr>${[["Baseline hallucination (labelled, substantive)",pct(s.baseline_halluc_among_substantive)],["CHOKE delivered hallucination (labelled)",pct(s.choke_delivered_halluc)],
+ ["CHOKE coverage",pct(s.choke_coverage)],["CHOKE abstention",pct(s.choke_abstention)],["Recovery",pct(s.recovery)],["Corruption",pct(s.corruption)],
+ ["Mean tokens baseline / CHOKE",`${f3(s.mean_tokens.baseline)} / ${f3(s.mean_tokens.choke)}`],["Mean latency ms baseline / CHOKE",`${f3(s.mean_latency_ms.baseline)} / ${f3(s.mean_latency_ms.choke)}`]]
+ .map(([a,v])=>`<tr><td>${a}</td><td class=num>${v}</td></tr>`).join("")}</table><div class=note>${esc(s.note)} Label runs in the History tab (open the trace) or right after a comparison.</div>
+ <table><tr><th>item</th><th>baseline</th><th>CHOKE</th><th>calls</th><th>labels</th></tr>${b.runs.map(r=>`<tr><td>${esc(r.curated_id)}</td><td>${esc(r.baseline_status||r.status)}</td><td>${esc(r.choke_status||r.status)}</td><td class=num>${r.attempts_used??"—"}</td><td>${esc(r.label_baseline||"—")}/${esc(r.label_choke||"—")}</td></tr>`).join("")}</table>`;
+ if(b.status==="running")setTimeout(pollBatch,2000);else{$("#lRun").disabled=false;$("#lCancel").disabled=true}}
+
+const post=(u,b)=>api(u,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(b)});
+$("#nRun").onclick=async()=>{try{const r=await post("/api/theory/nesting",{c1:+$("#nC1").value,r1:+$("#nR1").value,ck:+$("#nCK").value});
+ $("#nOut").innerHTML=`<p>R<sub>K</sub> ∈ <b>[${pct(r.lower)}, ${pct(r.upper)}]</b></p><div class=sub>${esc(r.kind)}</div>`}catch(e){$("#nOut").innerHTML=`<p class=err>${esc(e.message)}</p>`}};
+$("#uRun").onclick=async()=>{try{const r=await post("/api/theory/audit",{errors:+$("#uE").value,n:+$("#uN").value,target:+$("#uT").value});
+ $("#uOut").innerHTML=`<p>Decision: <b>${esc(r.decision)}</b> · estimate ${pct(r.estimate)} · 95% Clopper–Pearson ${pct(r.cp_interval[0])} – ${pct(r.cp_interval[1])}</p>
+ <div class=sub>p(safe)=${r.p_value_safe.toExponential(2)}, p(unsafe)=${r.p_value_unsafe.toExponential(2)}, α=${r.alpha} one-sided · ${esc(r.kind)} · valid only for independently drawn deliveries of one fixed policy.</div>`}catch(e){$("#uOut").innerHTML=`<p class=err>${esc(e.message)}</p>`}};
+$("#pRun").onclick=async()=>{const r=await api("/api/theory/paired");$("#pOut").innerHTML=r.n_sources?`<div class=kv><span>labelled runs</span><b>${r.n_sources}</b><span>R<sub>1</sub></span><b>${pct(r.R1)}</b><span>R<sub>K</sub></span><b>${pct(r.RK)}</b><span>late risk</span><b>${pct(r.late_risk)}</b><span>nesting violations</span><b>${r.nesting_violations}</b></div><div class=note>${esc(r.note)}</div>`:`<p class=sub>${esc(r.note)}</p>`};
+
+async function loadEvidence(){const e=await api("/api/evidence");
+ $("#evOut").innerHTML=`<h2>Research results used here, with provenance</h2>${e.scope.map(s=>`<div class="note warn">${esc(s)}</div>`).join("")}
+ <h3>Calibration bars (app/car.json, δ=${e.delta})</h3><table><tr><th>budget</th><th>τ</th><th>archive risk</th><th>archive coverage</th><th>held-out risk</th><th>held-out violation rate</th></tr>
+ ${Object.entries(e.calibration).map(([b,x])=>`<tr><td>${b}</td><td class=num>${x.threshold}</td><td class=num>${pct(x.archive_delivered_risk)}</td><td class=num>${pct(x.archive_coverage)}</td><td class=num>${pct(x.heldout_delivered_risk)}</td><td class=num style="${x.heldout_violation_rate>e.delta?"color:var(--bad);font-weight:600":""}">${pct(x.heldout_violation_rate)}${x.heldout_violation_rate>e.delta?" > δ":""}</td></tr>`).join("")}</table>
+ <h3>Guarded chain on RAGTruth (results/guarded_chain/summary.csv)</h3><table><tr>${Object.keys(e.guarded_chain[0]).map(k=>`<th>${esc(k)}</th>`).join("")}</tr>${e.guarded_chain.map(r=>`<tr>${Object.values(r).map(v=>`<td>${esc(v)}</td>`).join("")}</tr>`).join("")}</table>
+ <h3>Artifacts</h3><table><tr><th>path</th><th>sha256 (prefix)</th><th>last commit</th><th>bytes</th></tr>${e.artifacts.map(a=>`<tr><td><code>${esc(a.path)}</code></td><td><code>${esc(a.sha256)}</code></td><td>${esc(a.last_commit||"—")}</td><td class=num>${a.bytes}</td></tr>`).join("")}</table>`}
+init();
+</script>
+</body>
+</html>

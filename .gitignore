@@ -48,3 +48,4 @@ results/recovery/human_eval*/KEY*.csv
 *.fdb_latexmk
 *.toc
 *.out
+var/

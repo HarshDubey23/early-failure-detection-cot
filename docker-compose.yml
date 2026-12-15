@@ -1,0 +1,16 @@
+# CHOKE + local Ollama. Groq is optional: export GROQ_API_KEY in your shell before `docker compose up`.
+services:
+  ollama:
+    image: ollama/ollama
+    volumes: [ollama:/root/.ollama]
+    ports: ["11434:11434"]
+  choke:
+    build: .
+    depends_on: [ollama]
+    environment:
+      OLLAMA_BASE_URL: http://ollama:11434/v1
+      OLLAMA_MODEL: llama3.2:3b
+      GROQ_API_KEY: ${GROQ_API_KEY:-}
+    ports: ["8787:8787"]
+    volumes: [choke-data:/data]
+volumes: {ollama: {}, choke-data: {}}

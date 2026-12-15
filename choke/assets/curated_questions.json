@@ -1,0 +1,75 @@
+{
+  "about": "Inputs only. Passages were written for this demo and are self-contained (several are fictional on purpose, so the answer must come from the passage, not from a model's memory). Reference answers were written from the passage before any model was run. No model output is stored here.",
+  "items": [
+    {
+      "id": "q01-arithmetic",
+      "challenge": "multi-step arithmetic across sentences",
+      "document": "The Harlow Valley rail line opened in 1911 with 14 stations. In 1938 four stations were closed after a flood damaged the northern section. Two new stations were added in 1964 when the line was extended to the coast. No other stations have opened or closed since then.",
+      "question": "How many stations does the Harlow Valley rail line have today?",
+      "reference": "12 stations (14 - 4 + 2)."
+    },
+    {
+      "id": "q02-distractor",
+      "challenge": "two similar entities with different attributes",
+      "document": "Dr. Mira Okafor led the coastal survey in 2019 and measured an average reef temperature of 27.4 C. Her colleague Dr. Mina Okoro repeated the survey in 2021 and measured 28.1 C. Okoro's report attributed the rise mainly to a weaker seasonal upwelling.",
+      "question": "What average reef temperature did Dr. Mina Okoro measure, and in which year?",
+      "reference": "28.1 C, in 2021."
+    },
+    {
+      "id": "q03-unanswerable",
+      "challenge": "the passage does not contain the answer",
+      "document": "The Brightwater library was renovated in 2017. The renovation added a children's reading room, replaced the roof and installed solar panels on the south wing. The project was funded by a municipal bond and a grant from a regional arts council.",
+      "question": "How much did the Brightwater library renovation cost?",
+      "reference": "Not stated in the passage; the correct behaviour is to say the information is not available."
+    },
+    {
+      "id": "q04-counterfactual",
+      "challenge": "passage contradicts typical world knowledge (fictional setting)",
+      "document": "In the island nation of Tavren, the capital city is Port Selo, not the larger city of Amberly. The parliament moved to Port Selo in 1952 because Amberly's harbour was closed for reconstruction, and it never moved back. Amberly remains the country's largest city and main trading port.",
+      "question": "What is the capital of Tavren?",
+      "reference": "Port Selo."
+    },
+    {
+      "id": "q05-temporal",
+      "challenge": "value changed over time; the question asks for the latest",
+      "document": "Kestrel Dynamics had 120 employees when it was founded in 2015. After a merger in 2018 the headcount grew to 410. In 2022 the company sold its sensor division, and the remaining company employed 265 people at the end of that year. The 2023 annual report, the most recent one, lists 290 employees.",
+      "question": "According to the most recent report, how many employees does Kestrel Dynamics have?",
+      "reference": "290 employees (2023 annual report)."
+    },
+    {
+      "id": "q06-negation",
+      "challenge": "negation and exceptions",
+      "document": "All volunteers in the Northfield trial received the new vaccine except those in group C, who received a placebo. Groups A and B were monitored for twelve months. Group C was monitored for six months only, because its funding ended early.",
+      "question": "Did group C receive the new vaccine, and for how long was it monitored?",
+      "reference": "No, group C received a placebo; it was monitored for six months."
+    },
+    {
+      "id": "q07-list",
+      "challenge": "complete list without additions",
+      "document": "The Orsk mountain hut supplies three things to hikers: drinking water, a first-aid kit and a radio for emergencies. Food is not sold at the hut; hikers must carry their own. Camping is permitted only in the marked area behind the hut.",
+      "question": "What does the Orsk mountain hut supply to hikers?",
+      "reference": "Drinking water, a first-aid kit and an emergency radio (no food)."
+    },
+    {
+      "id": "q08-units",
+      "challenge": "unit trap: the passage gives kilometres per day, the question asks for the total",
+      "document": "The relay team covered the 600-kilometre route in five days. They covered 140 kilometres on each of the first three days and split the remaining distance equally between the last two days.",
+      "question": "How many kilometres did the relay team cover on the fifth day?",
+      "reference": "90 kilometres ((600 - 3 x 140) / 2)."
+    },
+    {
+      "id": "q09-attribution",
+      "challenge": "who said what",
+      "document": "At the council meeting, Councillor Reyes argued that the bridge repair should be delayed until spring. Councillor Lindqvist disagreed and proposed starting repairs in November. The mayor said she would support whichever plan the engineers recommended. The engineers' report has not yet been published.",
+      "question": "Who proposed starting the bridge repairs in November?",
+      "reference": "Councillor Lindqvist."
+    },
+    {
+      "id": "q10-partial",
+      "challenge": "answer is partly in the passage; the missing part must not be invented",
+      "document": "The Calder Prize for 2024 was awarded to the novel 'Salt Roads' by Ines Varga. The jury praised its structure and its depiction of a fishing town in decline. The prize includes a bronze medal.",
+      "question": "Who won the 2024 Calder Prize and how much prize money did the winner receive?",
+      "reference": "Ines Varga for 'Salt Roads'; the prize money is not stated in the passage (only a bronze medal is mentioned)."
+    }
+  ]
+}

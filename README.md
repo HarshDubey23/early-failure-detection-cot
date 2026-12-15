@@ -18,6 +18,14 @@ This is a protocol for deciding **what to label and what one can claim**, not a 
 
 The live Choke proxy and the legacy Grounded Answer demo are experimental. The archive's model pool, source population and sampling rule are not the live application's. Passing the configured verifier means only that its score met the current cutoff. It does not state a population error guarantee or certify an individual answer. See [runtime certification errata and migration](research/loop-calibration/runtime-certification.md).
 
+## Live demo: baseline vs CHOKE on one shared first answer
+
+`python -m choke.server` (or `start_choke.ps1` on Windows) opens a dashboard at http://127.0.0.1:8787. It runs the same LLM
+(Groq or local Ollama) once and shares the first answer between two arms. The baseline delivers that answer unchanged.
+CHOKE verifies it with LettuceDetect, restarts on rejection and abstains at the cap. Events stream live, runs are stored
+in SQLite, and the dashboard also shows an exact archived RAGTruth replay, the sharp finite-cap transfer bounds and exact
+binomial audits. Setup, offline use and tests are in [docs/LIVE_DEMO.md](docs/LIVE_DEMO.md).
+
 ## Reproduce the evidence that is actually shipped
 
 | Check | Command | What it reproduces |

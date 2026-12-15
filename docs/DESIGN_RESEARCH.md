@@ -32,7 +32,7 @@ Sources: KR Labs (LettuceDetect authors), Patronus Lynx, LettuceDetect paper.
 
 ## Decisions for CHOKE
 
-1. Dark teal-black ground. Soft celadon (#8fd4b0) means verified, soft coral (#ef8a6f) means unsupported, amber means working.
+1. Dark teal-black ground. Aqua (#4fe3c1) means verified, coral (#ff7f66) means unsupported, amber means working.
 2. Real readiness loader: the counter follows actual startup steps (server, providers, verifier), never a fake timer.
 3. Glyph-scramble headline and line reveals on scroll. Ambient dot-field canvas that pulses on reject and release
    events. Marquee of real archive numbers. Magnetic primary button. `prefers-reduced-motion` turns all of it off.

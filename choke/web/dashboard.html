@@ -670,14 +670,14 @@ async function init(){loadChokeBench();toy();table2();
  $("#kbd").textContent=/Mac|iPhone/.test(navigator.platform)?"⌘↵ to run":"Ctrl+↵ to run";tauNote();loadHealth();loadEvidence()}
 function pick(id){const c=CUR.find(x=>x.id===id);$$(".pill").forEach(b=>b.classList.toggle("on",b.dataset.id===id));$("#q").value=c.question;$("#doc").value=c.document;$("#ref").value=c.reference;$("#q").dataset.curated=id;docN()}
 function docN(){const n=$("#doc").value.length;$("#docN").textContent=n?`· ${n.toLocaleString()} chars`:""}
-$("#doc").oninput=docN;$("#q").oninput=()=>{delete $("#q").dataset.curated;$$(".pill").forEach(b=>b.classList.remove("on"))};
+$("#doc").oninput=docN;const unpick=()=>{delete $("#q").dataset.curated;$("#ref").value="";$$(".pill").forEach(b=>b.classList.remove("on"))};$("#q").oninput=unpick;
 $("#toggleSettings").onclick=()=>{$("#settings").classList.toggle("on");$("#toggleSettings").textContent=$("#settings").classList.contains("on")?"Hide settings":"Settings"};
 function tauNote(){const b=CFG.budgets[$("#budget").value],t=$("#tau").value;$("#tauNote").textContent=t?`Custom τ ${t}: no calibration evidence exists for it.`:
  `τ ${b.threshold} was calibrated on six archived RAGTruth generators (held-out risk ${pct(b.heldout_delivered_risk)}, violation rate ${pct(b.heldout_violation_rate)} vs δ ${CFG.delta}). It is not calibrated for the live model.`}
 $("#budget").onchange=tauNote;$("#tau").oninput=tauNote;
 $("#upBtn").onclick=()=>$("#file").click();
 $("#file").onchange=async()=>{const f=$("#file").files[0];if(!f)return;$("#formErr").textContent="";$("#docN").textContent="· reading…";
- try{const r=await api("/api/extract",{method:"POST",headers:{"content-type":f.type||"application/octet-stream"},body:await f.arrayBuffer()});$("#doc").value=r.text;docN();
+ try{const r=await api("/api/extract",{method:"POST",headers:{"content-type":f.type||"application/octet-stream"},body:await f.arrayBuffer()});$("#doc").value=r.text;unpick();docN();
   if(r.truncated)$("#formErr").textContent=`Only the first 30,000 of ${r.chars.toLocaleString()} characters were kept.`}
  catch(e){$("#formErr").textContent=e.message;docN()}finally{$("#file").value=""}};
 function config(){const c={provider:$("#prov").value,model:$("#model").value.trim(),temperature:+$("#temp").value,cap:+$("#cap").value,budget:$("#budget").value,minicheck:$("#mc").checked,prompt_style:$("#pstyle").value};

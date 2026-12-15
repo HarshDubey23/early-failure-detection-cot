@@ -170,6 +170,39 @@ footer .ic svg,footer .ic img{width:18px;height:18px}footer svg{fill:currentColo
 #hist{font-size:13px}#hist th,#hist td{text-align:left;border-bottom:1px solid var(--line);vertical-align:top}
 #histBtn{background:none;border:0;color:var(--mute);font-size:13.5px;padding:0;margin-top:14px}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+
+/* ---------- 7-minute visual story ---------- */
+#story{padding:8px 0 10px}
+.scene{display:grid;grid-template-columns:1.25fr 1fr;gap:44px;align-items:center;padding:46px 0;border-top:1px solid var(--line)}
+.scene:first-of-type{border-top:0}
+.scene.flip .vis{order:2}
+.scene .k{font:600 12px var(--mono);letter-spacing:.12em;color:var(--s2);text-transform:uppercase}
+.scene h3{font-size:clamp(24px,2.7vw,32px);line-height:1.2;margin:8px 0 12px;font-weight:700;letter-spacing:-.01em}
+.scene .say{font-size:17px;line-height:1.55;color:var(--body);margin:0 0 14px}
+.scene .big{font-size:clamp(40px,5vw,60px);font-weight:800;color:var(--ink);line-height:1;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.scene .big small{font-size:.38em;font-weight:600;color:var(--mute);letter-spacing:0}
+.scene .more{font-size:14px;color:var(--link)}
+.scene .src2{font-size:12.5px;color:var(--mute);margin-top:10px}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:26px}
+.pair .t{font:600 13px var(--sans);letter-spacing:.06em;text-transform:uppercase;color:var(--mute);margin-bottom:8px}
+.pair .n{font-size:30px;font-weight:800;color:var(--ink);margin-top:8px;font-variant-numeric:tabular-nums}
+.pair .n small{font-size:14px;font-weight:500;color:var(--mute)}
+svg.ia circle{transition:fill .35s ease}
+.ia-key{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;color:var(--mute);margin-top:10px}
+.ia-key i{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+.bars2 .brow{margin:14px 0}.bars2 .blbl{font-size:14px;color:var(--body);margin-bottom:6px}
+.bars2 .btrack{display:flex;flex-direction:column;gap:6px}
+.bars2 .b{height:26px;border-radius:0 4px 4px 0;display:flex;align-items:center;justify-content:flex-end;padding-right:8px;color:#fff;font:700 13px var(--sans);width:0;transition:width 1s ease}
+.bars2 .b.f{background:var(--s1)}.bars2 .b.r{background:var(--s2)}
+.flow text{font:600 16px var(--sans);fill:var(--ink)}.flow .sub{font:13.5px var(--sans);fill:var(--mute)}
+.scene.wide{grid-template-columns:1fr 1.5fr}
+.flow rect.node{fill:#fff;stroke:var(--line);stroke-width:1.5}.flow .ok{stroke:var(--good)}.flow .no{stroke:var(--bad)}
+.go{display:inline-flex;align-items:center;gap:8px;background:var(--ink);color:#fff;border-radius:10px;padding:13px 22px;font-size:16px;font-weight:600}
+.go:hover{text-decoration:none;opacity:.9}.go svg{width:16px;height:16px;fill:#fff}
+.readmore{border:0;background:none;color:var(--link);font-size:14px;padding:0;cursor:pointer}
+.prose.folded p:not(:first-child){display:none}
+@media (max-width:820px){.scene{grid-template-columns:1fr;gap:20px;padding:34px 0}.scene.flip .vis{order:0}}
+@media (prefers-reduced-motion:reduce){svg.ia circle,.bars2 .b{transition:none}.flow animateMotion{display:none}}
 </style>
 </head>
 <body>
@@ -182,7 +215,7 @@ footer .ic svg,footer .ic img{width:18px;height:18px}footer svg{fill:currentColo
 
 <div class="bar"><div class="wrap">
   <a class="brand" href="#top"><svg><use href="#logo"/></svg>CHOKE</a>
-  <nav><a href="#abstract">Abstract</a><a href="#chokebench">ChokeBench</a><a href="#loop">Loop risk</a><a href="#audit">Auditing</a><a href="#demo">Live demo</a><a href="#papers">Papers</a><a href="#bibtex">BibTeX</a></nav>
+  <nav><a href="#story">Overview</a><a href="#abstract">Abstract</a><a href="#chokebench">ChokeBench</a><a href="#loop">Loop risk</a><a href="#audit">Auditing</a><a href="#demo">Live demo</a><a href="#papers">Papers</a><a href="#bibtex">BibTeX</a></nav>
   <span class="status"><span class="dot" id="dot"></span><span id="statusText">connecting…</span></span>
 </div></div>
 
@@ -203,6 +236,85 @@ footer .ic svg,footer .ic img{width:18px;height:18px}footer svg{fill:currentColo
   </div>
   <button id="histBtn" type="button">Run history</button>
 </header>
+
+<section id="story" aria-label="The work in seven minutes">
+  <div class="scene">
+    <div class="vis"><svg class="ia" id="iaBase" viewBox="0 0 330 330" role="img" aria-label="100 answers, hallucinated ones in red"></svg>
+      <div class="ia-key"><span><i style="background:var(--bad)"></i>contains something the document does not say</span><span><i style="background:#cbd5e1"></i>faithful</span></div></div>
+    <div><div class="k">1 · The problem</div>
+      <h3>AI answers from your document, and sometimes makes things up.</h3>
+      <div class="big" id="sBase">—<small> of answers</small></div>
+      <p class="say">Out of every 100 answers that six real AI models gave about documents, this many contained a claim the document does not support. People checked every answer by hand.</p>
+      <div class="src2">RAGTruth: 2,675 answers, human labels.</div></div>
+  </div>
+
+  <div class="scene flip wide">
+    <div class="vis"><svg class="flow" viewBox="0 0 560 300" role="img" aria-label="CHOKE loop: generate, check every sentence, ship or try again, withhold after three tries">
+      <defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#9ca3af"/></marker></defs>
+      <rect class="node" x="10" y="110" width="120" height="70" rx="10"/><text x="70" y="142" text-anchor="middle">AI writes</text><text class="sub" x="70" y="162" text-anchor="middle">an answer</text>
+      <rect class="node" x="200" y="110" width="140" height="70" rx="10"/><text x="270" y="142" text-anchor="middle">Checker reads</text><text class="sub" x="270" y="162" text-anchor="middle">every sentence</text>
+      <rect class="node ok" x="410" y="30" width="140" height="62" rx="10"/><text x="480" y="58" text-anchor="middle" style="fill:var(--good)">✓ Ship it</text><text class="sub" x="480" y="77" text-anchor="middle">all sentences pass</text>
+      <rect class="node no" x="410" y="200" width="140" height="62" rx="10"/><text x="480" y="228" text-anchor="middle" style="fill:var(--bad)">✕ Withhold</text><text class="sub" x="480" y="247" text-anchor="middle">after 3 failed tries</text>
+      <path d="M130 145H196" stroke="#9ca3af" stroke-width="2" marker-end="url(#ar)" fill="none"/>
+      <path d="M340 130L406 70" stroke="#9ca3af" stroke-width="2" marker-end="url(#ar)" fill="none"/>
+      <path d="M340 160L406 222" stroke="#9ca3af" stroke-width="2" marker-end="url(#ar)" fill="none"/>
+      <path id="retryPath" d="M270 180C270 260 70 260 70 184" stroke="var(--s2)" stroke-width="2" stroke-dasharray="5 5" marker-end="url(#ar)" fill="none"/>
+      <text class="sub" x="170" y="262" text-anchor="middle" style="fill:var(--s2)">sentence fails → try again</text>
+      <circle r="7" fill="var(--s2)"><animateMotion dur="4s" repeatCount="indefinite" path="M70 145H270C270 260 70 260 70 184"/></circle>
+    </svg></div>
+    <div><div class="k">2 · Our system: CHOKE</div>
+      <h3>Check every sentence before the user sees it.</h3>
+      <p class="say">A checker model scores each sentence against the document. If any sentence fails, CHOKE asks the AI again. If three tries fail, it says “could not verify” instead of guessing.</p>
+      <a class="more" href="#overview">How the loop works ↓</a></div>
+  </div>
+
+  <div class="scene">
+    <div class="vis pair">
+      <div><div class="t">Without CHOKE</div><svg class="ia" id="iaB2" viewBox="0 0 330 330" role="img" aria-label="Without CHOKE"></svg><div class="n" id="sB2">—</div></div>
+      <div><div class="t" style="color:var(--ink)">With CHOKE</div><svg class="ia" id="iaC" viewBox="0 0 330 330" role="img" aria-label="With CHOKE"></svg><div class="n" id="sC">—</div></div>
+      <div class="ia-key" style="grid-column:1/-1"><span><i style="background:var(--bad)"></i>made-up answer shipped</span><span><i style="background:#cbd5e1"></i>faithful answer shipped</span><span><i style="background:#fff;border:1.5px solid #9ca3af"></i>withheld (“could not verify”)</span></div>
+    </div>
+    <div><div class="k">3 · The result</div>
+      <h3 id="sHead">Half as many made-up answers reach the user.</h3>
+      <p class="say" id="sSay">Same 100 questions, same AI. CHOKE still answers almost all of them.</p>
+      <a class="more" href="#loop">Full table ↓</a></div>
+  </div>
+
+  <div class="scene flip">
+    <div class="vis bars2" id="sInfl"></div>
+    <div><div class="k">4 · The surprise (Paper II)</div>
+      <h3>An answer that passes on a retry is more likely to be wrong.</h3>
+      <p class="say">Retries happen on the hard questions. So the usual way of setting the checker, on first answers only, under-states the risk. We calibrate the checker for the whole loop instead.</p>
+      <a class="more" href="#loop">Measured in 3 settings ↓</a></div>
+  </div>
+
+  <div class="scene">
+    <div class="vis"><svg class="ia" id="iaHum" viewBox="0 0 330 330" role="img" aria-label="How often the human-marked mistake is where failure is decided"></svg>
+      <div class="ia-key"><span><i style="background:var(--s1)"></i>human-marked mistake = real failure point</span><span><i style="background:#cbd5e1"></i>failure was decided elsewhere</span></div></div>
+    <div><div class="k">5 · Where reasoning fails (Paper I)</div>
+      <h3 id="sHumH">Is the visible mistake where the answer was lost?</h3>
+      <div class="big" id="sHum">—</div>
+      <p class="say">We re-ran 469 failed maths solutions 64 times from every step to find the step where success collapses. Even knowing the exact step for free, fixing from there beats simply starting over by only <b id="sGain">—</b>.</p>
+      <a class="more" href="#chokebench">Explore ChokeBench ↓</a></div>
+  </div>
+
+  <div class="scene flip">
+    <div class="vis bars2">
+      <div class="brow"><div class="blbl">Before: plausible range of the risk change</div><div class="btrack"><div class="b r" data-w="100">±20.34 pp</div></div></div>
+      <div class="brow"><div class="blbl">After exact matching of requests</div><div class="btrack"><div class="b f" data-w="45.8">±9.32 pp</div></div></div>
+    </div>
+    <div><div class="k">6 · Can we prove it is safe? (Paper III)</div>
+      <h3>Only with the right data, and we show exactly when.</h3>
+      <p class="say">Adding retries changes which questions get answered, so old safety tests stop applying. Paper III gives the exact bounds, and a matching design that cuts the uncertainty by more than half.</p>
+      <a class="more" href="#audit">The theorem ↓</a></div>
+  </div>
+
+  <div class="scene" style="grid-template-columns:1fr;text-align:center">
+    <div><div class="k">7 · See it live</div>
+      <h3>Same AI, same question: with and without CHOKE.</h3>
+      <a class="go" href="#demo"><svg viewBox="0 0 24 24"><use href="#i-play"/></svg>Run the live demo</a></div>
+  </div>
+</section>
 
 <div class="teaser">
   <img src="/teaser.png" alt="Five panels summarising the findings of Paper I" loading="eager">
@@ -594,6 +706,7 @@ async function loadChokeBench(){try{CB=await api("/api/chokebench")}catch(e){$("
  const or=CB.localisers.find(r=>r.key==="oracle_decisive_split"),pd=CB.localisers.find(r=>r.key==="prm_largest_drop"),hu=CB.localisers.find(r=>r.key==="human_first_error");
  if(or)$("#oracleNote").textContent=`Even the oracle gains only ${sg(or.gain)} per attempt (${sg(or.gain_b4_free)} at a 4× budget when localisation is free).`;
  if(pd){$("#t1").textContent=pd.acc_decisive.toFixed(2);$("#t1p").innerHTML=`Share of choke points found by the best PRM localiser, which finds ${pd.acc_human.toFixed(2)} of human-labelled errors. The human label is itself the choke point ${pct(hu.acc_decisive)} of the time.`}
+ storyChoke(hu,or);
  if(or){$("#t2").innerHTML=`${sg(or.gain_b4_free)}`;$("#t2p").textContent=`Largest gain of any localiser over a plain restart at a 4× budget, reached only by an oracle that names the choke point for free.`}}
 $("#cbGen").onchange=()=>{cbOptions();cbDraw()};$("#cbTrace").onchange=cbDraw;$("#cbPrm").onchange=cbDraw;
 $("#cbRand").onclick=()=>{const o=$("#cbTrace").options;$("#cbTrace").selectedIndex=Math.floor(Math.random()*o.length);cbDraw()};
@@ -767,6 +880,7 @@ async function loadEvidence(){const det=$("#aDet").value,cap=$("#aCap").value,bu
  const r0=rs[0],m0=r0.metrics,def=rs[buds.indexOf("0.2")]||rs[0],md=def.metrics,cut=1-md.choke_delivered_halluc/md.baseline_halluc;
  $("#evHead").textContent=cut>0?`At the default budget, CHOKE ships ${Math.round(100*cut)}% fewer hallucinated answers (${pct(md.baseline_halluc)} → ${pct(md.choke_delivered_halluc)}) while answering ${pct(md.choke_coverage)} of questions.`:"At this setting CHOKE ships no fewer hallucinated answers.";
  if(det==="lettucedetect"&&cap==="3"){$("#t3").innerHTML=`${(100*md.baseline_halluc).toFixed(1)}<small>%</small> → ${(100*md.choke_delivered_halluc).toFixed(1)}<small>%</small>`;
+  storyResult(md);
   $("#t3p").textContent=`Hallucinated answers shipped on RAGTruth without → with CHOKE (budget 0.2), while ${pct(md.choke_coverage)} of questions are still answered at ${(+md.generator_calls).toFixed(2)} model calls per question.`}
  $("#resTable").innerHTML=`<tr><th>Policy</th><th>τ</th><th>Hallucinated &amp; shipped ↓</th><th>Answered ↑</th><th>Calls / question</th><th>Wrong → fixed</th><th>Right → lost</th></tr>
  <tr><td>No verification (ship first answer)</td><td>—</td><td>${pct(m0.baseline_halluc)}</td><td>100.0%</td><td>1.00</td><td>—</td><td>—</td></tr>`+
@@ -782,7 +896,7 @@ async function loadEvidence(){const det=$("#aDet").value,cap=$("#aCap").value,bu
   if(viol.length)$("#violLine").innerHTML=`At budget ${viol.map(v=>v[0]).join(", ")}, the held-out violation rate (${viol.map(v=>pct(v[1].heldout_violation_rate)).join(", ")}) exceeds δ = ${pct(EV.delta)}, so no confidence claim is made at that setting.`;
   $("#arts").innerHTML=`<tr><th>file</th><th>sha256</th><th>last commit</th></tr>`+EV.artifacts.map(a=>`<tr><td><code>${esc(a.path)}</code></td><td class="mono" style="word-break:break-all">${esc(a.sha256)}</td><td class="mono">${esc(a.last_commit||"—")}</td></tr>`).join("");
   drawInflation(EV.inflation)}}
-function drawInflation(inf){const rows=[];
+function drawInflation(inf){storyInflation(inf);const rows=[];
  if(inf.document_qa)rows.push({name:"Document QA (RAGTruth)",...inf.document_qa});
  if(inf.reasoning)rows.push({name:"Maths reasoning",...inf.reasoning});
  Object.entries(inf.reasoning_prm||{}).forEach(([k,v])=>rows.push({name:`Maths, PRM weakest step ≥ ${k}`,...v}));
@@ -804,6 +918,34 @@ $("#lRun").onclick=async()=>{try{const r=await post("/api/benchmark/live",{confi
 $("#lCancel").onclick=()=>post(`/api/batches/${batchId}/cancel`,{}).catch(()=>{});
 async function poll(){const b=await api(`/api/batches/${batchId}`);$("#lOut").textContent=`${b.summary.completed} of ${b.config.ids.length} done · ${b.status}`;loadHist();
  if(b.status==="running")setTimeout(poll,2000);else{$("#lRun").disabled=false;$("#lCancel").hidden=true}}
+/* ---------- visual story ---------- */
+function iconArray(svg,cats){let o="",i=0;cats.forEach(c=>{for(let j=0;j<c.n&&i<100;j++,i++){const x=16+(i%10)*33,y=16+Math.floor(i/10)*33;
+ o+=`<circle cx="${x}" cy="${y}" r="12" data-f="${c.fill}" fill="#eef0f3" ${c.ring?'stroke="#9ca3af" stroke-width="1.5"':""}/>`}});svg.innerHTML=o;svg.dataset.ready=1;reveal(svg)}
+function paint(svg){[...svg.querySelectorAll("circle")].forEach((c,k)=>setTimeout(()=>c.setAttribute("fill",c.dataset.f),k*12))}
+function bars(el){el.querySelectorAll(".b").forEach(b=>b.style.width=b.dataset.w+"%")}
+const IO="IntersectionObserver" in window?new IntersectionObserver(es=>es.forEach(e=>{if(!e.isIntersecting)return;IO.unobserve(e.target);
+ e.target.tagName.toLowerCase()==="svg"?paint(e.target):bars(e.target)}),{threshold:.35}):null;
+function reveal(el){IO?IO.observe(el):(el.tagName.toLowerCase()==="svg"?paint(el):bars(el))}
+const RED="#b42318",OK="#cbd5e1";
+function storyResult(md){const b=Math.round(100*md.baseline_halluc),cov=Math.round(100*md.choke_coverage),c=Math.round(md.choke_coverage*md.choke_delivered_halluc*100);
+ iconArray($("#iaBase"),[{n:b,fill:RED},{n:100-b,fill:OK}]);iconArray($("#iaB2"),[{n:b,fill:RED},{n:100-b,fill:OK}]);
+ iconArray($("#iaC"),[{n:c,fill:RED},{n:cov-c,fill:OK},{n:100-cov,fill:"#fff",ring:1}]);
+ $("#sBase").innerHTML=`${b} <small>in 100</small>`;$("#sB2").innerHTML=`${b} <small>made up</small>`;$("#sC").innerHTML=`${c} <small>made up · ${100-cov} withheld</small>`;
+ const cut=1-md.choke_delivered_halluc/md.baseline_halluc;
+ $("#sHead").textContent=cut>=.45?"Half as many made-up answers reach the user.":`${Math.round(100*cut)}% fewer made-up answers reach the user.`;
+ $("#sSay").textContent=`Same 100 questions, same AI answers. Without CHOKE, ${b} made-up answers reach the user. With CHOKE, ${c} do, and ${cov} of the 100 questions still get an answer. Made-up share of shipped answers: ${pct(md.baseline_halluc)} → ${pct(md.choke_delivered_halluc)}.`}
+function storyInflation(inf){const rows=[["Answering from documents",inf.document_qa],["Solving maths problems",inf.reasoning]].filter(r=>r[1]);
+ const mx=Math.max(...rows.map(r=>r[1].retry));
+ $("#sInfl").innerHTML=`<div class="ia-key" style="margin:0 0 4px"><span><i style="background:var(--s1)"></i>passed on the first try, but wrong</span><span><i style="background:var(--s2)"></i>passed on a retry, but wrong</span></div>`+
+  rows.map(([n,v])=>`<div class="brow"><div class="blbl">${n}</div><div class="btrack"><div class="b f" data-w="${(100*v.first/mx).toFixed(1)}">${pct(v.first)}</div><div class="b r" data-w="${(100*v.retry/mx).toFixed(1)}">${pct(v.retry)}</div></div></div>`).join("");
+ reveal($("#sInfl"))}
+function storyChoke(hu,or){if(hu){const k=Math.round(100*hu.acc_decisive);iconArray($("#iaHum"),[{n:k,fill:"#257de0"},{n:100-k,fill:OK}]);$("#sHum").innerHTML=`${k} <small>in 100 times</small>`;$("#sHumH").textContent=k<45?"The visible mistake is usually not where the answer was lost.":k<=55?"The visible mistake is where the answer was lost only about half the time.":"The visible mistake is often, but not always, where the answer was lost."}
+ if(or)$("#sGain").textContent=`${or.gain_b4_free>=0?"+":""}${(100*or.gain_b4_free).toFixed(1)} percentage points of success (4× budget)`}
+function foldProse(){$$("section:not(#story) .prose").forEach(pr=>{if(pr.querySelectorAll("p").length<2)return;pr.classList.add("folded");
+ const b=document.createElement("button");b.className="readmore";b.type="button";b.textContent="Read more";
+ b.onclick=()=>{const f=pr.classList.toggle("folded");b.textContent=f?"Read more":"Show less"};pr.after(b)})}
+reveal($$("#story .bars2")[1]);foldProse();
+
 init();
 </script>
 </body>

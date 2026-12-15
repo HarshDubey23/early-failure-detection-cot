@@ -1,5 +1,5 @@
 ---
-title: CHOKE · Catch Hallucinations Before They Ship
+title: CHOKE · Choke Points and Loop Risk Control
 emoji: 🛡️
 colorFrom: green
 colorTo: blue
@@ -7,7 +7,9 @@ sdk: docker
 app_port: 7860
 pinned: true
 license: mit
-short_description: Verify-and-restart guard for RAG answers, live A/B
+short_description: Where LLM failures are decided; how to control loop risk
+datasets:
+  - Harsharhs/ChokeBench
 models:
   - KRLabsOrg/lettucedect-base-modernbert-en-v1
   - lytang/MiniCheck-RoBERTa-Large
@@ -19,7 +21,29 @@ tags:
   - conformal
 ---
 
-# CHOKE: Calibrate the Loop, Not the Answer
+# CHOKE: Choke Points and Risk Control in LLM Generate–Verify–Retry Loops
+
+This is the project page for two papers and one benchmark, with a live system.
+
+- **Paper I. Errors Are Not Choke Points.** The question is where a failed reasoning trace is actually decided.
+  - [ChokeBench](https://huggingface.co/datasets/Harsharhs/ChokeBench) resamples four generators 64 times from every
+    step of 469 failed ProcessBench traces.
+  - A PRM finds 73% of human first errors but only 45% of choke points.
+  - The human label is the choke point only about half the time.
+  - Even an oracle gains just +0.028 over a plain restart.
+- **Paper II. Calibrate the Loop, Not the Answer.** Retry loops accept harder questions on retries (*retry
+  inflation*), so a threshold calibrated on first answers does not control the loop's risk.
+
+The Space renders these from the released data:
+
+- an interactive ChokeBench trace explorer;
+- localiser and gain-versus-restart charts;
+- retry inflation;
+- the RAGTruth table and identification bounds;
+- an exact audit;
+- the live CHOKE system below.
+
+## The live system: CHOKE
 
 **An inference-time reliability layer for retrieval-grounded LLM answers.** The demo runs one model and one prompt,
 and both sides receive the same first answer.

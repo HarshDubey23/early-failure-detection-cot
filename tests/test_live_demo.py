@@ -386,6 +386,31 @@ def test_public_mode_drops_local_ollama(monkeypatch):
     assert "ollama" in default_providers()
 
 
+def test_chokebench_matches_released_scorer(client):
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("cbs", "scripts/chokebench_score.py")
+    cbs = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(cbs)
+    rows = cbs.load("results/chokebench/chokebench_v1.jsonl")
+    d = client.get("/api/chokebench").json()
+    assert d["n_open"] == len(rows) == len(d["traces"])
+    t = d["traces"][0]
+    assert t["trace_id"] == rows[0]["trace_id"] and abs(sum(t["choke_posterior"]) - 1) < 1e-6
+    assert all(lo <= v <= hi for v, lo, hi in zip(t["v"], t["v_lo"], t["v_hi"]))
+    # posterior mode agrees with the scorer's own posterior (same seed and draws for the first trace)
+    import numpy as np
+    assert t["choke_step"] == int(np.argmax(cbs.posterior_choke(rows[0], np.random.default_rng(0)))) + 1
+    loc = {r["key"]: r for r in d["localisers"]}
+    assert loc["first_step"]["gain"] == 0.0 and loc["human_first_error"]["acc_human"] == 1.0
+
+
+def test_paper_routes(client):
+    for n in ("1", "2"):
+        assert client.get(f"/papers/{n}.pdf").headers["content-type"] == "application/pdf"
+        assert client.get(f"/papers/{n}.png").content[:4] == b"\x89PNG"
+    assert client.get("/papers/9.pdf").status_code == 404
+
+
 def test_api_live_batch_records_every_item(client, monkeypatch):
     fake, _ = scripted(["It was completed in 1889."])
     monkeypatch.setattr(C, "generate", fake)

@@ -11,6 +11,7 @@ cp deploy/hf_space/Dockerfile deploy/hf_space/README.md requirements-demo.txt LI
 cp -R choke src app "$OUT/"
 cp scripts/download_verifiers.py scripts/73_score_minicheck.py "$OUT/scripts/"
 cp -R results/riskcontrol results/guarded_chain results/inflation results/car "$OUT/results/"
+mkdir -p "$OUT/results/chokebench"; cp results/chokebench/chokebench_v1.jsonl results/chokebench/summary.csv "$OUT/results/chokebench/"
 cp research/retry-label-budget/out/summary.json "$OUT/research/retry-label-budget/out/"
 cp paper/main.pdf "$OUT/paper/"; cp paper2/main.pdf "$OUT/paper2/"
 find "$OUT" -name __pycache__ -type d -prune -exec rm -rf {} +

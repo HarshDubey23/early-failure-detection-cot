@@ -188,12 +188,35 @@ def dashboard():
     return (Path(__file__).parent / "web" / "dashboard.html").read_text(encoding="utf-8")
 
 
+PAPERS = {"1": ROOT / "paper" / "main.pdf", "2": ROOT / "paper2" / "main.pdf"}
+
+
 @app.get("/paper.pdf")
 def paper():
-    f = ROOT / "paper2" / "main.pdf"
-    if not f.exists():
+    return paper_n("2")
+
+
+@app.get("/papers/{n}.pdf")
+def paper_n(n: str):
+    f = PAPERS.get(n)
+    if not f or not f.exists():
         return JSONResponse({"detail": "paper PDF not bundled"}, status_code=404)
-    return FileResponse(f, media_type="application/pdf", filename="calibrate_the_loop.pdf")
+    return FileResponse(f, media_type="application/pdf", filename=f"choke_paper{n}.pdf")
+
+
+@app.get("/papers/{n}.png")
+def paper_cover(n: str):
+    """First page of the paper as a PNG, rendered once from the bundled PDF."""
+    f = PAPERS.get(n)
+    if not f or not f.exists():
+        return JSONResponse({"detail": "paper PDF not bundled"}, status_code=404)
+    out = ROOT / "var" / f"paper{n}_cover.png"
+    if not out.exists() or out.stat().st_mtime < f.stat().st_mtime:
+        import fitz
+        out.parent.mkdir(parents=True, exist_ok=True)
+        with fitz.open(f) as pdf:
+            pdf[0].get_pixmap(dpi=110).save(out)
+    return FileResponse(out, media_type="image/png")
 
 
 @app.get("/console", response_class=HTMLResponse)

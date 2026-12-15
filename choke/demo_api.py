@@ -16,6 +16,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import JSONResponse, PlainTextResponse, StreamingResponse
 
 from . import benchmark as B
+from . import chokebench as CB
 from . import theory as T
 from .compare import CAL, MAX_CAP, RunConfig, run_comparison
 from .providers import check, default_providers
@@ -356,6 +357,14 @@ def live_all():
 
 # ---------- theory ----------
 
+@router.get("/chokebench")
+def chokebench():
+    """ChokeBench v1: open failed traces with per-prefix success rates, and the paper-protocol localiser table."""
+    tr = CB.traces()
+    return {"traces": tr, "localisers": CB.summary(), "n_open": len(tr),
+            "source": "results/chokebench (= huggingface.co/datasets/Harsharhs/ChokeBench)"}
+
+
 @router.post("/theory/audit")
 def theory_audit(body: dict):
     try:
@@ -399,7 +408,7 @@ def theory_paired(batch_id: str | None = None):
 
 # ---------- provenance ----------
 
-ARTIFACTS = ["app/car.json", "app/calibration.json", "results/riskcontrol/scores.csv",
+ARTIFACTS = ["results/chokebench/chokebench_v1.jsonl", "results/chokebench/summary.csv", "app/car.json", "app/calibration.json", "results/riskcontrol/scores.csv",
              "results/riskcontrol/scores_minicheck.csv", "results/guarded_chain/summary.csv",
              "results/inflation/summary.json", "results/car/summary.md",
              "research/retry-label-budget/out/summary.json", "paper2/main.pdf", "paper/main.pdf"]

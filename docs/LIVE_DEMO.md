@@ -86,26 +86,23 @@ LettuceDetect. Keys are read from the environment only, and no API response cont
 
 ## Dashboard
 
-One scrolling page, dark, with design notes in `docs/DESIGN_RESEARCH.md`. The loader follows real readiness (server,
-providers, LettuceDetect), and *Enter anyway* skips it.
+An academic project page (`choke/web/dashboard.html`). It has these sections:
 
-1. **Hero.**
-2. **How it works**, in three steps.
-3. **Live.** Pick one of ten examples, or paste a question and document. You can also upload `.txt`, `.md` or `.pdf`
-   (`POST /api/extract`, 10 MB, first 30,000 characters). Press *Run both* or ⌘/Ctrl+Enter.
-   * Left: the first answer, shipped unchecked. Right: CHOKE, with one pill per attempt. Flagged sentences get a wavy
-     underline.
-   * A plain-language verdict gives the extra calls, seconds and tokens the check cost. You label each side
-     right/wrong.
-   * **Click any sentence** to see which source sentences support it. This calls `POST /api/explain`, which runs real
-     MiniCheck inference: whole-document support plus the top three source sentences. It is evidence, not the gate.
-   * Settings and the full event trace (JSON download) are folded away.
-4. **Evidence.** The exact archived RAGTruth replay, with bootstrap CIs.
-5. **Theorem.** Identification bands and the actual loop risk, followed by the exact binomial audit.
-6. **Limits**, including the held-out δ violation, plus the source file hashes.
+* **Front matter.** Title and authors, with links to the paper PDF (`/paper.pdf`) and the code.
+* **TL;DR, abstract and method.**
+* **Live demo.**
+  * Choose one of ten examples, paste a question and document, or upload `.txt`, `.md` or `.pdf`.
+  * Press *Run both* or ⌘/Ctrl+Enter. Without CHOKE, the first answer ships unchecked. CHOKE shows one tag per
+    attempt.
+  * The verdict states the cost of checking, and you label each answer.
+  * Click a sentence to see the source sentences MiniCheck finds supporting it (`POST /api/explain`).
+  * Settings and the full event trace stay collapsed.
+* **Table 1.** The exact archive replay for every calibrated budget, with cluster-bootstrap CIs.
+* **Figure 1.** Identification intervals at the default budget, plus the exact binomial audit.
+* **Limitations, artifacts with checksums, and BibTeX.**
 
-*History* (nav) opens a drawer with every SQLite run, CSV/JSON export and *Run all 10 examples*. All motion stops
-under `prefers-reduced-motion`.
+*Run history* opens a drawer with every SQLite run, CSV/JSON export and *Run all 10 examples*. In public mode
+(`CHOKE_PUBLIC=1`) this drawer is hidden.
 
 ## Theory implemented (`choke/theory.py`)
 

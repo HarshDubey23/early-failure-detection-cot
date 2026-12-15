@@ -30,26 +30,17 @@ Sources: KR Labs (LettuceDetect authors), Patronus Lynx, LettuceDetect paper.
 * Use your own data: paste or **upload a file** (txt, md, pdf).
 * Give the result in **plain language**, plus the **cost** of the check (extra calls, tokens, seconds).
 
-## Decisions for CHOKE
+## Decision (revised): an academic project page
 
-1. Dark teal-black ground. Aqua (#4fe3c1) means verified, coral (#ff7f66) means unsupported, amber means working.
-2. Real readiness loader: the counter follows actual startup steps (server, providers, verifier), never a fake timer.
-3. Glyph-scramble headline and line reveals on scroll. Ambient dot-field canvas that pulses on reject and release
-   events. Marquee of real archive numbers. Magnetic primary button. `prefers-reduced-motion` turns all of it off.
-4. One page as a story:
-   1. Hero.
-   2. How it works (3 steps).
-   3. Live playground.
-   4. Evidence (archive).
-   5. Theory.
-   6. Limits.
+The animated dark design was replaced after review: it read as a marketing site, not research. The page now follows
+the standard academic project-page format (e.g. nerfies.github.io).
 
-   History opens in a drawer.
-5. Playground:
-   * Examples, question, document with file upload.
-   * Ctrl/Cmd+Enter to run.
-   * Two lanes with a scan animation while verifying.
-   * A plain-language verdict with the cost delta.
-   * **Click any sentence** to see its best-supporting source sentences, scored by MiniCheck (real inference). The
-     matching source sentence is highlighted.
-6. Every number shown is measured or computed from the archive. Every claim keeps its limit next to it.
+* **Header.** White page with a centred title, authors and affiliation, then link pills: Paper (served at
+  `/paper.pdf`), Code, Live demo, Results, BibTeX.
+* **Opening sections.** A TL;DR box, the abstract, and the method in three boxes.
+* **Live demo.** Two plain answer panels with attempt tags. Click a sentence to see its MiniCheck evidence.
+* **Table 1.** Booktabs-style table over every calibrated budget, with cluster-bootstrap CIs and a caption.
+* **Figure 1.** Identification intervals with a caption, followed by the audit form.
+* **Closing sections.** Limitations as a list, artifacts with checksums, and BibTeX.
+* **Style.** One blue accent; red and green only for rejected and passed. No loader, custom cursor, canvas or
+  marquee.

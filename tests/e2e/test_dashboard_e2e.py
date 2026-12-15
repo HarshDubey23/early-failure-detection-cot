@@ -76,7 +76,7 @@ def test_dashboard_runs_a_live_comparison(servers):
         page.click("#histBtn")
         expect(page.locator("#hist")).to_contain_text("Verified, then shipped.")
         page.click("#closeDrawer")
-        page.locator("#evidence").scroll_into_view_if_needed()
+        page.locator("#results").scroll_into_view_if_needed()
         expect(page.locator("#evHead")).to_contain_text("fewer", timeout=10_000)
         page.fill("#q", "")
         page.click("#run")

@@ -27,7 +27,7 @@ import httpx
 import numpy as np
 import pandas as pd
 from fastapi import FastAPI, Request
-from fastapi.responses import HTMLResponse, JSONResponse, StreamingResponse
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, StreamingResponse
 
 from . import risk
 from . import demo_api
@@ -186,6 +186,14 @@ app.include_router(demo_api.router)
 @app.get("/", response_class=HTMLResponse)
 def dashboard():
     return (Path(__file__).parent / "web" / "dashboard.html").read_text(encoding="utf-8")
+
+
+@app.get("/paper.pdf")
+def paper():
+    f = ROOT / "paper2" / "main.pdf"
+    if not f.exists():
+        return JSONResponse({"detail": "paper PDF not bundled"}, status_code=404)
+    return FileResponse(f, media_type="application/pdf", filename="calibrate_the_loop.pdf")
 
 
 @app.get("/console", response_class=HTMLResponse)

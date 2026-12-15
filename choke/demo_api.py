@@ -12,7 +12,7 @@ from dataclasses import fields
 from pathlib import Path
 
 import httpx
-from fastapi import APIRouter, HTTPException, Request
+from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import JSONResponse, PlainTextResponse, StreamingResponse
 
 from . import benchmark as B
@@ -27,6 +27,15 @@ CURATED = json.loads((Path(__file__).parent / "assets" / "curated_questions.json
 MAX_DOC_CHARS, MAX_Q_CHARS = 30000, 2000
 
 router = APIRouter(prefix="/api")
+# Public deployment (e.g. a Hugging Face Space): visitors cannot list other visitors' runs or start batches
+# that spend the provider budget, and at most MAX_ACTIVE comparisons run at once.
+PUBLIC = os.environ.get("CHOKE_PUBLIC") == "1"
+MAX_ACTIVE = int(os.environ.get("CHOKE_MAX_ACTIVE", "2"))
+
+
+def private_only():
+    if PUBLIC:
+        raise HTTPException(403, "disabled on the public demo: run CHOKE locally to see history and batches")
 
 
 class State:
@@ -39,6 +48,7 @@ class State:
         self.db_path = db
         self.cancels: dict[str, asyncio.Event] = {}
         self.batches: dict[str, asyncio.Task] = {}
+        self.active = 0
 
 
 S = State()
@@ -86,7 +96,7 @@ def config():
                             "heldout_violation_rate": x.get("heldout_violation_rate")}
                         for b, x in CAL["budgets"].items()},
             "delta": CAL["delta"], "max_cap": MAX_CAP, "defaults": RunConfig().__dict__,
-            "calibration_source": "app/car.json (scripts/74_car.py)"}
+            "calibration_source": "app/car.json (scripts/74_car.py)", "public": PUBLIC}
 
 
 @router.get("/curated")
@@ -157,13 +167,19 @@ async def _execute(cfg, doc, q, ref, rid, cancel, request: Request | None = None
 @router.post("/compare")
 async def compare(body: dict, request: Request):
     cfg, doc, q, ref = _parse(body)
+    if PUBLIC and S.active >= MAX_ACTIVE:
+        raise HTTPException(429, "the public demo is busy with other runs; try again in a few seconds")
     rid = S.store.create_run(cfg.__dict__, q, doc, ref, curated_id=body.get("curated_id"))
     cancel = S.cancels.setdefault(rid, asyncio.Event())
 
     async def sse():
-        yield f"data: {json.dumps({'type': 'run_created', 'run_id': rid})}\n\n"
-        async for e in _execute(cfg, doc, q, ref, rid, cancel, request):
-            yield f"data: {json.dumps(e, default=str)}\n\n"
+        S.active += 1
+        try:
+            yield f"data: {json.dumps({'type': 'run_created', 'run_id': rid})}\n\n"
+            async for e in _execute(cfg, doc, q, ref, rid, cancel, request):
+                yield f"data: {json.dumps(e, default=str)}\n\n"
+        finally:
+            S.active -= 1
 
     return StreamingResponse(sse(), media_type="text/event-stream",
                              headers={"Cache-Control": "no-store", "X-Run-Id": rid})
@@ -178,18 +194,18 @@ def cancel(rid: str):
     return {"cancelled": rid}
 
 
-@router.get("/runs")
+@router.get("/runs", dependencies=[Depends(private_only)])
 def runs(limit: int = 200, batch_id: str | None = None):
     return S.store.runs(max(1, min(limit, 1000)), batch_id)
 
 
-@router.get("/runs.csv", response_class=PlainTextResponse)
+@router.get("/runs.csv", response_class=PlainTextResponse, dependencies=[Depends(private_only)])
 def runs_csv(batch_id: str | None = None):
     return PlainTextResponse(S.store.runs_csv(batch_id), media_type="text/csv",
                              headers={"Content-Disposition": "attachment; filename=choke_runs.csv"})
 
 
-@router.get("/runs.json")
+@router.get("/runs.json", dependencies=[Depends(private_only)])
 def runs_json(batch_id: str | None = None):
     return JSONResponse(S.store.runs(100000, batch_id),
                         headers={"Content-Disposition": "attachment; filename=choke_runs.json"})
@@ -282,7 +298,7 @@ def archive(detector: str = "lettucedetect", budget: str | None = "0.2", thresho
     return out
 
 
-@router.post("/benchmark/live")
+@router.post("/benchmark/live", dependencies=[Depends(private_only)])
 async def start_live(body: dict):
     c = body.get("config") or {}
     ids = body.get("ids") or [x["id"] for x in CURATED["items"]]
@@ -314,17 +330,17 @@ async def start_live(body: dict):
     return {"batch_id": bid, "items": len(items)}
 
 
-@router.post("/batches/{bid}/cancel")
+@router.post("/batches/{bid}/cancel", dependencies=[Depends(private_only)])
 def cancel_batch(bid: str):
     return cancel(bid)
 
 
-@router.get("/batches")
+@router.get("/batches", dependencies=[Depends(private_only)])
 def batches():
     return S.store.batches()
 
 
-@router.get("/batches/{bid}")
+@router.get("/batches/{bid}", dependencies=[Depends(private_only)])
 def batch(bid: str):
     b = next((x for x in S.store.batches() if x["id"] == bid), None)
     if not b:

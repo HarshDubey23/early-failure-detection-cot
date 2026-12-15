@@ -361,7 +361,7 @@ async function init(){ld(15,"loading configuration");try{CFG=await api("/api/con
  $("#budget").innerHTML=Object.entries(CFG.budgets).map(([b,x])=>`<option value="${b}">budget ${b} · τ ${x.threshold}</option>`).join("");$("#budget").value="0.2";
  $("#examples").innerHTML=CUR.map(c=>`<button class="pill" data-id="${esc(c.id)}" title="${esc(c.challenge)}">${esc(SHORT[c.id]||c.id)}</button>`).join("");
  $$(".pill").forEach(b=>b.onclick=()=>pick(b.dataset.id));
- $("#kbd").textContent=/Mac|iPhone/.test(navigator.platform)?"⌘ ↵":"Ctrl ↵";tauNote();loadHealth();initEvidence()}
+ $("#kbd").textContent=/Mac|iPhone/.test(navigator.platform)?"⌘ ↵":"Ctrl ↵";if(CFG.public)$("#histBtn").remove();tauNote();loadHealth();initEvidence()}
 function pick(id){const c=CUR.find(x=>x.id===id);$$(".pill").forEach(b=>b.classList.toggle("on",b.dataset.id===id));$("#q").value=c.question;$("#doc").value=c.document;$("#ref").value=c.reference;$("#q").dataset.curated=id;docN()}
 function docN(){const n=$("#doc").value.length;$("#docN").textContent=n?`· ${n.toLocaleString()} chars`:""}
 $("#doc").oninput=docN;$("#q").oninput=()=>{delete $("#q").dataset.curated;$$(".pill").forEach(b=>b.classList.remove("on"))};

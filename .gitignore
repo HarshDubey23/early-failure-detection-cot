@@ -49,3 +49,6 @@ results/recovery/human_eval*/KEY*.csv
 *.toc
 *.out
 var/
+
+# Hugging Face Space build output (scripts/build_hf_space.sh)
+build/

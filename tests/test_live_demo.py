@@ -366,6 +366,26 @@ def test_api_extract_and_explain_validation(client):
     assert client.post("/api/explain", json={"document": "x"}).status_code == 422
 
 
+def test_public_mode_hides_history_and_limits_load(client, monkeypatch):
+    from choke import demo_api
+    monkeypatch.setattr(demo_api, "PUBLIC", True)
+    for path in ("/api/runs", "/api/runs.csv", "/api/runs.json", "/api/batches"):
+        assert client.get(path).status_code == 403
+    assert client.post("/api/benchmark/live", json={}).status_code == 403
+    assert client.get("/api/config").json()["public"] is True
+    monkeypatch.setattr(demo_api.S, "active", demo_api.MAX_ACTIVE)
+    body = {"document": "Paris is the capital of France.", "question": "Capital of France?", "config": {"provider": "test"}}
+    assert client.post("/api/compare", json=body).status_code == 429
+
+
+def test_public_mode_drops_local_ollama(monkeypatch):
+    from choke.providers import default_providers
+    monkeypatch.setenv("CHOKE_PUBLIC", "1")
+    assert set(default_providers()) == {"groq", "hf"}
+    monkeypatch.delenv("CHOKE_PUBLIC")
+    assert "ollama" in default_providers()
+
+
 def test_api_live_batch_records_every_item(client, monkeypatch):
     fake, _ = scripted(["It was completed in 1889."])
     monkeypatch.setattr(C, "generate", fake)

@@ -39,9 +39,12 @@ def default_providers() -> dict:
         Provider("groq", os.environ.get("GROQ_BASE_URL", "https://api.groq.com/openai/v1"),
                  "GROQ_API_KEY" if os.environ.get("GROQ_API_KEY") or not os.environ.get("LLM_API_KEY") else "LLM_API_KEY",
                  os.environ.get("GROQ_MODEL", "openai/gpt-oss-20b")),
-        Provider("ollama", os.environ.get("OLLAMA_BASE_URL", "http://127.0.0.1:11434/v1"), None,
-                 os.environ.get("OLLAMA_MODEL", "llama3.2:3b")),
+        Provider("hf", os.environ.get("HF_ROUTER_URL", "https://router.huggingface.co/v1"), "HF_TOKEN",
+                 os.environ.get("HF_MODEL", "openai/gpt-oss-20b")),
     ]
+    if os.environ.get("CHOKE_PUBLIC") != "1":   # a public deployment has no local Ollama
+        ps.append(Provider("ollama", os.environ.get("OLLAMA_BASE_URL", "http://127.0.0.1:11434/v1"), None,
+                           os.environ.get("OLLAMA_MODEL", "llama3.2:3b")))
     if os.environ.get("CUSTOM_LLM_BASE_URL"):
         ps.append(Provider("custom", os.environ["CUSTOM_LLM_BASE_URL"], "CUSTOM_LLM_API_KEY",
                            os.environ.get("CUSTOM_LLM_MODEL", "")))

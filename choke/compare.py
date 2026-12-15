@@ -2,8 +2,18 @@
 
 Both arms use the same provider, model, prompt, document and generation settings. Attempt 1 is generated once:
 the baseline delivers it unchanged; CHOKE verifies it with LettuceDetect and, if the gate rejects it, restarts
-generation from the same prompt (restart-first: no feedback, no partial-answer repair, no backtracking) up to the
-attempt cap, then abstains. Passing the gate means "the verifier found no sentence above the threshold"; it is not
+generation up to the attempt cap, then abstains. Two retry strategies:
+- "restart" (default; the calibrated policy of the papers): regenerate from the same prompt, no feedback.
+- "repair" (optional): the retry prompt tells the model what failed (the sentences the verifier flagged, a wrong
+  calculation, or a refusal); written-out calculations are checked exactly (choke/arith.py) and a wrong one is
+  rejected; an answer saying part of the question is not in the document is released as partial, never as a full
+  answer. A correct calculation never overrides the verifier: on live runs, correct arithmetic on the wrong formula
+  ("600 - 140 = 460") passed that way. Repair is not covered by the archive calibration. On 50 seeded live runs
+  (10 curated questions x 5 seeds, llama3.2:3b) repair lost two correct answers that restart shipped, so it is off
+  by default.
+Under both strategies an accepted answer that says part of the question is not in the document is released as
+partial (status released_partial), not as a full answer.
+Passing the gate means "the verifier found no sentence above the threshold"; it is not
 a factual guarantee and not a statistical certificate for this generator.
 """
 from __future__ import annotations
@@ -21,6 +31,7 @@ import httpx
 from src.recovery import prompts as P
 from src.recovery.ragtruth import is_refusal
 
+from . import arith
 from .providers import GenerationError, generate
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -29,6 +40,7 @@ MAX_CAP = 6
 GROUNDED_SYSTEM = ("You answer questions using only the document the user provides. Answer briefly in one to three "
                    f"sentences. If the document does not contain the information needed, reply exactly: \"{P.REFUSAL}\"")
 PROMPT_STYLES = {"grounded", "ragtruth"}
+STRATEGIES = {"repair", "restart"}
 
 
 def generator_messages(style: str, question: str, document: str) -> list:
@@ -55,6 +67,7 @@ class RunConfig:
     gen_timeout: float = 120.0
     verify_timeout: float = 120.0
     prompt_style: str = "grounded"      # generator prompt: "grounded" (system + document) or "ragtruth"
+    strategy: str = "restart"           # retry: "restart" (papers' loop) or "repair" (feedback + math check)
 
     def validate(self) -> "RunConfig":
         errs = []
@@ -74,6 +87,8 @@ class RunConfig:
             errs.append("timeouts must be in [1, 600] seconds")
         if self.prompt_style not in PROMPT_STYLES:
             errs.append(f"prompt_style must be one of {sorted(PROMPT_STYLES)}")
+        if self.strategy not in STRATEGIES:
+            errs.append(f"strategy must be one of {sorted(STRATEGIES)}")
         if errs:
             raise ValueError("; ".join(errs))
         return self
@@ -92,12 +107,14 @@ def threshold_provenance(cfg: RunConfig) -> dict:
             "heldout_delivered_risk": b.get("heldout_pi"), "heldout_violation_rate": b.get("heldout_violation_rate"),
             "transfers_to_this_run": False,
             "note": "Measured on archived generators. It does not transfer to a new generator, live traffic, a "
-                    "changed threshold or an adaptive policy; this run is not certified."}
+                    "changed threshold or an adaptive policy; this run is not certified."
+                    + (" The repair strategy (feedback, calculator check) is outside the calibrated "
+                       "restart loop." if cfg.strategy == "repair" else "")}
 
 
 NOT_IN_SOURCE = re.compile(
-    r"(does not|doesn't|do not|don't) (contain|include|provide|mention|give|say|specify|state)|"
-    r"(not|isn't|is not) (mentioned|provided|specified|stated|included|given)|no information|"
+    r"(does not|doesn't|do not|don't) (explicitly )?(contain|include|provide|mention|give|say|specify|state)|"
+    r"(not|isn't|is not) (explicitly )?(mentioned|provided|specified|stated|included|given)|no (specific )?(information|mention|amount|figure|number)|"
     r"(cannot|can't|unable to) (be )?(determine|answer|find|verify)", re.I)
 
 
@@ -118,11 +135,37 @@ def is_non_answer(text: str) -> bool:
     return is_refusal(text) or (bool(sents) and all(says_not_in_source(x) for x in sents))
 
 
+def hedge(text: str) -> str | None:
+    """First sentence saying the document lacks something, in an answer that also makes claims (a partial answer)."""
+    from src.recovery.ragtruth import sentence_spans
+    if is_non_answer(text):
+        return None
+    return next((text[a:b].strip() for a, b in sentence_spans(text) if NOT_IN_SOURCE.search(text[a:b])), None)
+
+
+def repair_feedback(prev: dict, tau: float) -> str | None:
+    """What the repair strategy tells the model about its previous attempt; None means plain restart."""
+    d, refuse = prev["decision"], f'If the document does not contain the answer, reply exactly: "{P.REFUSAL}"'
+    calc_rule = "If the answer needs a calculation, use only numbers from the document and write it out (e.g. 10 - 4 = 6)."
+    if d == "arithmetic_error":
+        wrong = "; ".join(f'{e["expression"]} (it equals {e["value"]:g})' for e in prev["calc"]["wrong"])
+        return f"Your calculation is wrong: {wrong}. Recompute using only numbers from the document and answer again."
+    if d == "rejected_unsupported":
+        ok = {(c["start"], c["end"]) for c in (prev["calc"] or {}).get("sentences", []) if c["status"] == "ok"}
+        bad = [x["text"] for x in prev["ver"]["sentences"] if x["risk"] >= tau and (x["start"], x["end"]) not in ok]
+        return ("These sentences of your answer are not supported by the document:\n" + "\n".join(f"- {b}" for b in bad)
+                + f"\nAnswer again using only facts stated in the document. {calc_rule} {refuse}")
+    if d == "refusal":
+        return ("You said the document does not contain the answer. Read it again. If the answer is stated in it or can "
+                f"be calculated from numbers in it, give it. {calc_rule} {refuse}")
+    return None
+
+
 def now_iso() -> str:
     return datetime.now(timezone.utc).isoformat(timespec="milliseconds")
 
 
-def classify(gen, ver: dict | None, tau: float) -> str:
+def classify(gen, ver: dict | None, tau: float, calc: dict | None = None) -> str:
     """Why an attempt is or is not deliverable by CHOKE. Only 'accepted' is released."""
     if gen is None:
         return "inference_error"
@@ -132,6 +175,8 @@ def classify(gen, ver: dict | None, tau: float) -> str:
         return "truncated"
     if is_non_answer(gen.text):
         return "refusal"
+    if calc and calc["wrong"]:
+        return "arithmetic_error"
     if ver is None or ver.get("error"):
         return "verifier_error"
     if not ver["complete"] or ver["score"] is None:
@@ -180,7 +225,8 @@ async def run_comparison(cfg: RunConfig, provider, verifiers, document: str, que
         stop.cancel()
         return task.result()
 
-    attempts, baseline = [], None
+    attempts, baseline, prev = [], None, None
+    repair = cfg.strategy == "repair"
     try:
         yield ev("run_started", "shared", config=asdict(cfg), provider=provider.public(), threshold=prov,
                  generator_messages=messages,
@@ -190,11 +236,15 @@ async def run_comparison(cfg: RunConfig, provider, verifiers, document: str, que
                 raise asyncio.CancelledError
             lane = "shared" if k == 1 else "choke"
             seed = None if cfg.seed is None else cfg.seed + k - 1
-            yield ev("generation_started", lane, attempt=k, model=cfg.model, seed=seed,
-                     strategy="initial candidate" if k == 1 else "restart from the same prompt")
+            feedback = repair_feedback(prev, tau) if repair and prev and prev["text"] else None
+            msgs = messages + [{"role": "assistant", "content": prev["text"]}, {"role": "user", "content": feedback}] \
+                if feedback else messages
+            yield ev("generation_started", lane, attempt=k, model=cfg.model, seed=seed, feedback=feedback,
+                     strategy="initial candidate" if k == 1 else "repair with feedback" if feedback
+                     else "restart from the same prompt")
             gen, err = None, None
             try:
-                gen = await cancellable(generate(client, provider, cfg.model, messages, temperature=cfg.temperature,
+                gen = await cancellable(generate(client, provider, cfg.model, msgs, temperature=cfg.temperature,
                                                  top_p=cfg.top_p, max_tokens=cfg.max_tokens, seed=seed,
                                                  timeout=cfg.gen_timeout))
                 yield ev("generation_completed", lane, attempt=k, text=gen.text, model=cfg.model,
@@ -235,19 +285,28 @@ async def run_comparison(cfg: RunConfig, provider, verifiers, document: str, que
                         mc = {"error": f"{type(e).__name__}: {str(e)[:200]}"}
                     yield ev("comparison_verifier", lane, attempt=k, used_for_gate=False, **mc)
 
-            decision = classify(gen, ver, tau)
+            calc = None
+            if repair and pre == "accepted":
+                from src.recovery.ragtruth import sentence_spans
+                calc = arith.check(document, gen.text, sentence_spans(gen.text))
+                if any(c["status"] for c in calc["sentences"]):
+                    yield ev("calculator_checked", lane, attempt=k, **calc)
+            decision = classify(gen, ver, tau, calc)
+            gap = hedge(gen.text) if decision == "accepted" else None
+            prev = {"decision": decision, "text": gen.text if gen else None, "ver": ver, "calc": calc}
             attempts.append({"attempt": k, "decision": decision, "text": gen.text if gen else None,
                              "score": (ver or {}).get("score"), "tokens": _tok(gen),
                              "latency_ms": gen.latency_ms if gen else None,
                              "verifier_latency_ms": (ver or {}).get("latency_ms"), "error": err})
             if decision == "accepted":
                 yield ev("gate_passed", "choke", attempt=k, score=ver["score"], threshold=tau)
-                yield ev("choke_released", "choke", status="released_gate_passed", attempt=k, text=gen.text,
-                         **_totals(attempts, t_start))
+                yield ev("choke_released", "choke", status="released_partial" if gap else "released_gate_passed",
+                         attempt=k, text=gen.text, gap=gap, **_totals(attempts, t_start))
                 return
             yield ev("rejected", "choke", attempt=k, reason=decision, score=(ver or {}).get("score"), threshold=tau)
             if k < cfg.cap:
-                yield ev("retry", "choke", next_attempt=k + 1, strategy="restart from the same prompt")
+                yield ev("retry", "choke", next_attempt=k + 1, strategy="repair with feedback"
+                         if repair and repair_feedback(prev, tau) else "restart from the same prompt")
         status = "inference_error" if all(a["decision"] == "inference_error" for a in attempts) else "abstained"
         yield ev("abstained" if status == "abstained" else "choke_failed", "choke", status=status,
                  reasons=[a["decision"] for a in attempts], **_totals(attempts, t_start))

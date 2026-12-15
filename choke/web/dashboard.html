@@ -396,7 +396,7 @@ footer .ic svg,footer .ic img{width:18px;height:18px}footer svg{fill:currentColo
   <div class="steps">
     <div><span class="n">1 · generate</span><b>One shared first answer</b>Same prompt, same settings, same answer for both arms.</div>
     <div><span class="n">2 · verify</span><b>Sentence-level check</b>LettuceDetect scores every sentence. The answer passes only if all are below τ and coverage is complete.</div>
-    <div><span class="n">3 · restart or abstain</span><b>Regenerate, then withhold</b>Fresh regeneration without feedback, up to a cap. If nothing passes, CHOKE abstains.</div>
+    <div><span class="n">3 · restart or abstain</span><b>Regenerate, then withhold</b>Fresh regeneration without feedback, up to a cap. An answer that says part is missing ships labelled partial. If nothing passes, CHOKE abstains.</div>
   </div>
   <div class="demo">
     <div class="box">
@@ -416,6 +416,7 @@ footer .ic svg,footer .ic img{width:18px;height:18px}footer svg{fill:currentColo
         <div><label class="f" for="temp">Temperature</label><input id="temp" type="number" step="0.1" min="0" max="2" value="0.7"></div>
         <div><label class="f" for="seed">Seed</label><input id="seed" type="number" placeholder="random"></div>
         <div><label class="f" for="pstyle">Prompt</label><select id="pstyle"><option value="grounded">Grounded</option><option value="ragtruth">RAGTruth</option></select></div>
+        <div><label class="f" for="strat">Retry</label><select id="strat"><option value="restart">Restart (papers' calibrated loop)</option><option value="repair">Repair (feedback + math check, experimental)</option></select></div>
         <div class="w"><label class="f" for="ref">Reference answer (for your judgement; never sent to the model)</label><textarea id="ref" rows="1"></textarea></div>
         <div class="w"><label class="f"><input type="checkbox" id="mc" style="width:auto;margin-right:6px">Also score each attempt with MiniCheck (trace only)</label></div>
         <div class="note" id="tauNote"></div>
@@ -680,13 +681,13 @@ $("#file").onchange=async()=>{const f=$("#file").files[0];if(!f)return;$("#formE
  try{const r=await api("/api/extract",{method:"POST",headers:{"content-type":f.type||"application/octet-stream"},body:await f.arrayBuffer()});$("#doc").value=r.text;unpick();docN();
   if(r.truncated)$("#formErr").textContent=`Only the first 30,000 of ${r.chars.toLocaleString()} characters were kept.`}
  catch(e){$("#formErr").textContent=e.message;docN()}finally{$("#file").value=""}};
-function config(){const c={provider:$("#prov").value,model:$("#model").value.trim(),temperature:+$("#temp").value,cap:+$("#cap").value,budget:$("#budget").value,minicheck:$("#mc").checked,prompt_style:$("#pstyle").value};
+function config(){const c={provider:$("#prov").value,model:$("#model").value.trim(),temperature:+$("#temp").value,cap:+$("#cap").value,budget:$("#budget").value,minicheck:$("#mc").checked,prompt_style:$("#pstyle").value,strategy:$("#strat").value};
  if($("#seed").value!=="")c.seed=+$("#seed").value;if($("#tau").value!=="")c.threshold=+$("#tau").value;return c}
 
 /* ---------- live run ---------- */
 const WORD={delivered_unchecked:"Shipped, unchecked.",delivered_refusal:"Shipped a non-answer.",delivered_empty:"Shipped nothing.",delivered_truncated:"Shipped a cut-off answer.",
- inference_error:"Model call failed.",released_gate_passed:"Verified, then shipped.",abstained:"Withheld. Could not verify.",cancelled:"Stopped.",running:"Generating…"};
-const WHY={rejected_unsupported:"unsupported",refusal:"non-answer",empty:"empty",truncated:"cut off",verifier_incomplete:"source too long",verifier_error:"checker error",inference_error:"call failed"};
+ inference_error:"Model call failed.",released_gate_passed:"Verified, then shipped.",released_partial:"Shipped as a partial answer.",abstained:"Withheld. Could not verify.",cancelled:"Stopped.",running:"Generating…"};
+const WHY={rejected_unsupported:"unsupported",refusal:"non-answer",empty:"empty",truncated:"cut off",verifier_incomplete:"source too long",verifier_error:"checker error",inference_error:"call failed",arithmetic_error:"wrong calculation"};
 function renderSents(el,text,sents){if(!sents||!sents.length||tau==null){el.textContent=text;return}let o="",i=0;
  sents.forEach(s=>{if(s.start==null||s.start<i)return;o+=esc(text.slice(i,s.start));const seg=esc(text.slice(s.start,s.end)),r=s.risk;
   const cls=r==null?"":r>=tau?"hi":r>=tau/2?"mid":"ok";o+=`<mark class="s ${cls}" data-risk="${r==null?"":r}" title="risk ${f2(r)} · click for evidence">${seg}</mark>`;i=s.end});
@@ -700,7 +701,7 @@ function reset(){runId=null;tau=null;lastVer=null;firstVer=null;events=0;RUN={re
 function trace(e){events++;$("#traceSum").textContent=`Full event trace (${events})`;const d=[];
  for(const [k,l] of [["model","model"],["attempt","attempt"],["score","risk"],["completion_tokens","tokens out"],["latency_ms","ms"],["finish_reason","finish"],["reason","reason"],["status","status"],["error","error"],["message","error"],["incomplete_reason","coverage"]])
   if(e[k]!=null&&e[k]!=="")d.push(`${l} ${esc(k==="score"?f2(e[k]):e[k])}`);
- const body=e.type==="generation_completed"?`<pre>${esc(e.text)||"(empty)"}</pre>`:(e.type==="verification_completed"||e.type==="comparison_verifier")&&e.sentences?`<pre>${e.type==="comparison_verifier"?"MiniCheck (not the gate)\n":""}${e.sentences.map(s=>f2(s.risk)+"  "+esc(s.text)).join("\n")}</pre>`:"";
+ const body=e.type==="generation_completed"?`<pre>${esc(e.text)||"(empty)"}</pre>`:e.type==="generation_started"&&e.feedback?`<pre>Feedback sent to the model:\n${esc(e.feedback)}</pre>`:e.type==="calculator_checked"?`<pre>${esc(e.sentences.flatMap(x=>x.equations.map(q=>`${q.expression}  ${q.correct?"correct":"WRONG, equals "+q.value}${q.grounded?"":"  (number not in the document)"}`)).join("\n"))}</pre>`:(e.type==="verification_completed"||e.type==="comparison_verifier")&&e.sentences?`<pre>${e.type==="comparison_verifier"?"MiniCheck (not the gate)\n":""}${e.sentences.map(s=>f2(s.risk)+"  "+esc(s.text)).join("\n")}</pre>`:"";
  $("#tl").insertAdjacentHTML("beforeend",`<div class="e"><span class="t">+${e.t_ms??0}ms</span><span class="mono">${esc(e.lane)}</span><div>${esc(e.type.replaceAll("_"," "))} · ${d.join(" · ")}${body}</div></div>`)}
 function onEvent(e){
  if(e.type==="run_created"){runId=e.run_id;$("#dl").href=`/api/runs/${runId}/trace.json`;return}
@@ -719,7 +720,7 @@ function onEvent(e){
  if(e.type==="rejected"){RUN.rejects.push(e.reason);att(e.attempt,"no",`#${e.attempt} ✕ ${WHY[e.reason]||e.reason}${e.score!=null?" "+f2(e.score):""}`);
   if(lastVer&&lastVer.attempt===e.attempt&&lastVer.sentences){$("#cText").className="answer";renderSents($("#cText"),$("#cText").textContent,lastVer.sentences)}}
  if(e.type==="gate_passed")att(e.attempt,"ok",`#${e.attempt} ✓ ${f2(e.score)} < ${tau}`);
- if(e.type==="choke_released"){setSt($("#cStatus"),WORD[e.status],"good");$("#cText").className="answer";renderSents($("#cText"),e.text,lastVer&&lastVer.sentences);done(e)}
+ if(e.type==="choke_released"){setSt($("#cStatus"),WORD[e.status],e.status==="released_partial"?"warn":"good");$("#cText").className="answer";renderSents($("#cText"),e.text,lastVer&&lastVer.sentences);done(e)}
  if(e.type==="abstained"||e.type==="choke_failed"){setSt($("#cStatus"),WORD[e.status]||e.status,e.type==="abstained"?"warn":"bad");$("#cText").className="answer empty";$("#cText").textContent="Nothing shipped; the user is told the answer could not be verified.";done(e)}
  if(e.type==="cancelled"){setSt($("#cStatus"),WORD.cancelled,"warn");if(!e.baseline_released)setSt($("#bStatus"),WORD.cancelled,"warn")}
  if(e.type==="error"){$("#formErr").textContent=e.message;setSt($("#cStatus"),WORD.inference_error,"bad")}}
@@ -727,8 +728,9 @@ function done(e){$("#cStats").innerHTML=stat("tokens",e.completion_tokens==null?
 function verdict(e){const b=RUN.base||{},bt=(b.tokens&&b.tokens.completion!=null)?(b.tokens.prompt||0)+b.tokens.completion:null,ct=e.completion_tokens!=null?(e.prompt_tokens||0)+e.completion_tokens:null;
  const x=e.attempts_used-1,cost=`Cost of checking: ${x?`+${x} model call${x>1?"s":""}, `:""}+${((e.wall_ms-(b.latency_ms||0))/1000).toFixed(1)} s${bt!=null&&ct!=null&&ct>bt?`, +${ct-bt} tokens`:""}.`;
  const ws=WHY[RUN.rejects[0]]||RUN.rejects[0];let t;
- if(e.status==="released_gate_passed"&&e.attempt===1)t=`Both arms shipped the same answer; it passed verification on the first attempt (risk ${f2(firstVer&&firstVer.score)} < τ ${tau}). ${cost}`;
- else if(e.status==="released_gate_passed")t=`<span class="flag">The first answer failed verification (${esc(ws)}).</span> Without CHOKE it shipped anyway; CHOKE regenerated it and shipped attempt ${e.attempt}. ${cost}`;
+ const gapNote=e.status==="released_partial"?` It says part of the question is not in the document ("${esc(e.gap)}"); it is shipped labelled partial, not counted as a full answer.`:"";
+ if(e.attempt===1&&e.status!=="abstained"&&e.status!=="inference_error")t=`Both arms shipped the same answer; it passed on the first attempt (risk ${f2(firstVer&&firstVer.score)}, τ ${tau}).${gapNote} ${cost}`;
+ else if(e.status==="released_gate_passed"||e.status==="released_partial")t=`<span class="flag">The first answer did not pass (${esc(ws)}).</span> Without CHOKE it shipped anyway; CHOKE retried and shipped attempt ${e.attempt}.${gapNote} ${cost}`;
  else if(e.status==="abstained")t=`<span class="flag">No attempt passed</span> (${RUN.rejects.map(r=>esc(WHY[r]||r)).join(", ")}). Without CHOKE, ${b.status==="delivered_unchecked"?"an unchecked answer shipped":esc((WORD[b.status]||b.status).toLowerCase().replace(/\.$/,""))}; CHOKE abstained. ${cost}`;
  else t=`The model call failed, so nothing was verified.`;
  $("#vText").innerHTML=t+` <span class="mute">Passing is not proof of correctness. Label both answers:</span>`;

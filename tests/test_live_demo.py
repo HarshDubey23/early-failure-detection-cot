@@ -193,7 +193,7 @@ def run_engine(monkeypatch, replies, **cfg):
 
 
 def test_shared_first_candidate_then_restart_and_release(monkeypatch):
-    evs, calls = run_engine(monkeypatch, ["It was WRONG in 1925.", "It was completed in 1889."], cap=3, seed=5)
+    evs, calls = run_engine(monkeypatch, ["It was WRONG in 1925.", "It was completed in 1889."], cap=3, seed=5, strategy="restart")
     types = [e["type"] for e in evs]
     base = next(e for e in evs if e["type"] == "baseline_released")
     assert base["text"] == "It was WRONG in 1925." and base["status"] == "delivered_unchecked"
@@ -432,3 +432,39 @@ def test_non_answers_are_not_substantive():
     assert C.baseline_status(gen("I'm sorry, but the passage does not provide that information.")) == "delivered_refusal"
     partial = "Ines Varga won the prize. The document does not mention any prize money."
     assert C.classify(gen(partial), ok, 0.5) == "accepted"
+
+
+def test_calculator_checks_written_out_arithmetic():
+    from choke import arith
+    doc = "The line opened with 14 stations. Four were closed. Two were added later."
+    ans = "It has 14 (initial) - 4 (closed) + 2 (new) = 12 stations. So 12 - 2 = 9. Also 14 - 3 = 11."
+    spans = [(0, 58), (59, 74), (75, 91)]
+    r = arith.check(doc, ans, spans)
+    assert [x["status"] for x in r["sentences"]] == ["ok", "wrong", "ungrounded"]   # 3 is not in the document
+    assert r["wrong"][0]["value"] == 10
+    assert arith.check(doc, "It had 14 stations.", [(0, 19)])["sentences"][0]["status"] is None
+    assert arith.equations("(600 - 3 x 140) / 2 = 90")[0]["correct"]
+
+
+def test_wrong_math_is_rejected_and_right_math_never_overrides_the_verifier():
+    gen = Generation("x", "m", "stop", 1, 1, 1)
+    ver = {"complete": True, "score": 0.99, "sentences": [{"start": 0, "end": 5, "text": "x", "risk": 0.99}]}
+    ok = {"sentences": [{"start": 0, "end": 5, "status": "ok", "equations": []}], "wrong": []}
+    assert C.classify(gen, ver, 0.86, ok) == "rejected_unsupported"
+    assert C.classify(gen, {**ver, "score": 0.01}, 0.86, {"sentences": [], "wrong": [{"expression": "1 + 1 = 3"}]}) \
+        == "arithmetic_error"
+
+
+def test_repair_sends_flagged_sentences_back(monkeypatch):
+    evs, calls = run_engine(monkeypatch, ["It was WRONG in 1925.", "It was completed in 1889."], cap=3, strategy="repair")
+    assert evs[-1]["type"] == "choke_released" and evs[-1]["status"] == "released_gate_passed"
+    m = calls[1]["messages"]
+    assert m[:-2] == calls[0]["messages"] and m[-2] == {"role": "assistant", "content": "It was WRONG in 1925."}
+    assert "It was WRONG in 1925." in m[-1]["content"] and "not supported" in m[-1]["content"]
+
+
+def test_partial_answer_ships_labelled_partial(monkeypatch):
+    part = "It was completed in 1889. The architect is not explicitly stated in the document."
+    evs, calls = run_engine(monkeypatch, [part], cap=3)
+    assert evs[-1]["status"] == "released_partial" and evs[-1]["attempt"] == 1 and len(calls) == 1
+    assert C.is_non_answer("The document does not explicitly state the cost.")

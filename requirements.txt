@@ -15,5 +15,9 @@ nbformat==5.11.1
 nbconvert==7.17.1
 ipykernel==7.3.0
 pymupdf==1.28.2
+# Runtime compatibility (separate from experiment dependencies).
 fastapi==0.165.0
 httpx==0.29.0
+# FastAPI 0.165.0's native request telemetry still calls the pre-1.46 get_logger
+# positional signature. Revisit this pin when upgrading FastAPI.
+opentelemetry-api==1.45.0

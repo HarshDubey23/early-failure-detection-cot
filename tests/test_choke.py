@@ -1,4 +1,4 @@
-"""choke.Guard: per-attempt thresholds, retry order, abstention, label-free adaptation, the exact bound."""
+"""choke.Guard: per-attempt thresholds, retry order, abstention, label-free adaptation, the exact retrospective bound."""
 import numpy as np
 
 from choke import Guard
@@ -13,9 +13,9 @@ def _guard(scores, order="decorrelated", seed=None):
     return Guard(models, lambda p, out: scores[out[-1]], CAL, budget=0.15, order=order, seed=seed)
 
 
-def test_first_pass_is_certified_with_its_attempt():
+def test_first_pass_is_accepted_uncertified_with_its_attempt():
     r = _guard({"a": 0.3, "b": 0.0, "c": 0.0}).run("q")
-    assert r.status == "certified" and r.output == "answer from a"
+    assert r.status == "accepted_uncertified" and r.output == "answer from a"
     assert r.certificate["attempt"] == 1 and r.certificate["threshold"] == 0.5
 
 
@@ -23,7 +23,7 @@ def test_fallback_skips_the_correlated_model_and_uses_the_stricter_retry_thresho
     # a fails; b is 0.9 correlated with a, c only 0.1, so c is tried next, against tau_2 = 0.2
     r = _guard({"a": 0.9, "b": 0.0, "c": 0.15}).run("q")
     assert [x.model for x in r.attempts] == ["a", "c"]
-    assert r.status == "certified" and r.attempts[-1].threshold == 0.2
+    assert r.status == "accepted_uncertified" and r.attempts[-1].threshold == 0.2
 
 
 def test_a_retry_score_that_would_pass_first_time_is_rejected():
@@ -46,11 +46,13 @@ def test_adapt_tracks_a_new_generator_without_labels():
     assert len(set(g.taus)) == 1 and g.taus[0] == t_bad       # one bar for the whole loop, not just attempt 1
 
 
-def test_calibrated_order_is_random_and_only_it_is_covered():
+def test_calibrated_order_is_random_but_never_certifies_live_traffic():
     firsts = {_guard({"a": 0.0, "b": 0.0, "c": 0.0}, "calibrated", s).run("q").attempts[0].model for s in range(30)}
     assert firsts == {"a", "b", "c"}                          # uniform over models, as stage 74 calibrates
     r = _guard({"a": 0.0, "b": 0.0, "c": 0.0}, "calibrated", 0).run("q")
-    assert r.certificate["covered"] and "delivers" in r.certificate["claim"]
+    assert r.status == "accepted_uncertified"
+    assert r.certificate["covered"] is False
+    assert "confidence" not in r.certificate and "claim" not in r.certificate
     assert not _guard({"a": 0.0, "b": 0.0, "c": 0.0}, "calibrated", 0).run("q", first="b").certificate["covered"]
     assert not _guard({"a": 0.0, "b": 0.0, "c": 0.0}).run("q").certificate["covered"]
 
@@ -62,3 +64,22 @@ def test_bound_uses_one_random_chain_per_source():
     assert pick.sum() == 50 and len(np.unique(q[pick])) == 50
     h = np.repeat(np.arange(50) < 5, 4)                       # 5 sources wrong on every chain
     assert risk.bound(w, h, np.ones(200, bool), 0.1) == risk.cp_upper(5, 50, 0.1)
+
+
+def test_certificate_required_abstains_without_generation_or_scoring():
+    def forbidden(*args):
+        raise AssertionError("strict mode must abstain before calling either callable")
+
+    g = Guard({"a": forbidden}, forbidden, CAL)
+    assert [(k, v.status) for k, v in g.stream("q", require_certificate=True)] == [("result", "abstained")]
+    r = g.run("q", require_certificate=True)
+    assert r.output is None and not r.attempts
+    assert r.certificate["reason"] == "certificate_required_but_unavailable"
+
+
+def test_empty_or_nonscalar_nonfinite_scores_do_not_pass():
+    for answer, score in [("", 0.1), ("   ", 0.1), ("a", None), ("a", np.nan), ("a", np.inf),
+                          ("a", -1), ("a", [0.1]), ("a", False), ("a", "0.1")]:
+        r = Guard({"a": lambda p: answer}, lambda p, o: score, CAL).run("q")
+        assert r.status == "abstained" and r.output is None
+        assert r.attempts[0].score is None and not r.attempts[0].accepted

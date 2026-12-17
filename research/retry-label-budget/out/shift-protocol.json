@@ -1,0 +1,12 @@
+{
+ "status": "local design lock before computing operating probabilities; exploratory",
+ "data": "same pinned archive of 450 RAGTruth sources, grouped by source_id",
+ "panels": {
+   "hash": "Rank unique IDs by sha256('retry-shift-v1|' + source_id); round robin into five disjoint 90-source folds; examine all 20 ordered distinct fold pairs.",
+   "task": "Examine all six ordered distinct task pairs (Data2txt, QA, Summary) from archive metadata; source labels come from one task, telemetry and true capped risk from another."
+ },
+ "grid": {"detectors": ["LettuceDetect", "MiniCheck"], "cutoffs": [0.3, 0.5, 0.7], "caps": [2, 3], "targets": [0.10, 0.20], "label_budgets": [32, 64, 128, 256]},
+ "main_metrics": "Exact probability of correct verdict and false clearance conditional on each finite empirical panel, over independently sampled with-replacement delivered labels; no synthetic Monte Carlo reps or new human annotations.",
+ "methods": ["direct-target: B labeled capped outputs sampled in target", "projected-target: B labeled first-attempt target outputs plus exact target coverage", "projected-transfer: B labeled first-attempt source outputs plus target coverage, transporting risk without justification", "transfer-slack05: same as transfer but expands source CI by five percentage points in both directions; guarantee conditional on shift <=0.05", "transfer-check: split B labels evenly between source and target first-attempt outputs; gate a half-budget transport by overlapping two-sided CIs, an illustrative check NOT a guarantee"],
+ "reporting": "Report max false clearance per panel/method over strictly unsafe cap/target cases; retain all rows and count cross-decision settings. Infer no deployment guarantee from shifted source labels or from an overlap check. The 0.05 sensitivity radius is fixed, not fit."
+}
